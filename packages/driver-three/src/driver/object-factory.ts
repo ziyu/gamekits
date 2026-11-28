@@ -1,7 +1,9 @@
+import { GameError } from "@gamekits/core";
 import type { RenderNodeDefinition, RenderObjectDefinition } from "@gamekits/renderer-core";
 import type { Object3D } from "three";
 import type { ThreeRenderRecord } from "./object-registry";
-import type { ThreeDriverRuntime } from "./runtime";
+import { disposeObjectTree, type ThreeDriverRuntime } from "./runtime";
+import type { ThreeObjectTarget } from "./structural-types";
 import { applyObjectDefinition } from "./target-state";
 
 export const SUPPORTED_OBJECT_TYPES = [
@@ -20,10 +22,6 @@ export function createThreeRenderRecord(
   definition: RenderObjectDefinition
 ): ThreeRenderRecord {
   const native = createThreeObject(runtime, definition);
-  markObject(native, "renderObjectId", id);
-  applyObjectDefinition(native, definition);
-  runtime.scene.add?.(native);
-
   const record: ThreeRenderRecord = {
     id,
     type: definition.type,
@@ -31,11 +29,20 @@ export function createThreeRenderRecord(
     nodes: new Map()
   };
 
-  for (const child of definition.children ?? []) {
-    attachChildNode(runtime, native, record, child, []);
+  try {
+    markObject(native, "renderObjectId", id);
+    applyObjectDefinition(native, definition);
+    if (definition.type === "model") indexModelNodes(record, native, []);
+    for (const child of definition.children ?? []) {
+      attachChildNode(runtime, native, record, child, []);
+    }
+    runtime.scene.add?.(native);
+    return record;
+  } catch (error) {
+    runtime.scene.remove?.(native);
+    disposeObjectTree(native as unknown as ThreeObjectTarget);
+    throw error;
   }
-
-  return record;
 }
 
 function attachChildNode(
@@ -47,14 +54,46 @@ function attachChildNode(
 ): void {
   const nodeId = definition.id ?? `${definition.type}-${record.nodes.size}`;
   const nodePath = [...pathPrefix, nodeId].join("/");
+  assertUniqueNode(record, nodePath);
   const native = createThreeObject(runtime, definition);
+  parent.add?.(native);
   markObject(native, "renderNodePath", nodePath);
   applyObjectDefinition(native, definition);
-  parent.add?.(native);
   record.nodes.set(nodePath, native);
+  if (definition.type === "model") indexModelNodes(record, native, [...pathPrefix, nodeId]);
 
   for (const child of definition.children ?? []) {
     attachChildNode(runtime, native, record, child, [...pathPrefix, nodeId]);
+  }
+}
+
+function indexModelNodes(record: ThreeRenderRecord, parent: Object3D, path: string[]): void {
+  const children = parent.children ?? [];
+  const nameCounts = new Map<string, number>();
+  for (const child of children) {
+    if (child.name) nameCounts.set(child.name, (nameCounts.get(child.name) ?? 0) + 1);
+  }
+  children.forEach((child, index) => {
+    // Escape separators and reserve ~2/~3 for unnamed nodes and duplicate-name suffixes.
+    const name = child.name?.replaceAll("~", "~0").replaceAll("/", "~1");
+    const segment = name
+      ? `${name}${nameCounts.get(child.name)! > 1 ? `~3${index}` : ""}`
+      : `~2${index}`;
+    const childPath = [...path, segment];
+    const nodePath = childPath.join("/");
+    assertUniqueNode(record, nodePath);
+    record.nodes.set(nodePath, child);
+    markObject(child, "renderNodePath", nodePath);
+    indexModelNodes(record, child, childPath);
+  });
+}
+
+function assertUniqueNode(record: ThreeRenderRecord, nodePath: string): void {
+  if (record.nodes.has(nodePath)) {
+    throw new GameError("renderer.duplicate_node", `Duplicate render node: ${nodePath}`, {
+      objectId: record.id,
+      nodePath
+    });
   }
 }
 

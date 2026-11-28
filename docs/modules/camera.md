@@ -48,18 +48,19 @@ export type CameraState2D = {
 };
 ```
 
-3D：
+3D 使用独立的 `CameraController3D`，不把 2D 与 3D 参数混成一个 union controller：
 
 ```ts
 export type CameraState3D = {
   mode: CameraMode;
   position: { x: number; y: number; z: number };
-  target?: { x: number; y: number; z: number };
-  rotation?: { x: number; y: number; z: number };
-  fov?: number;
-  zoom?: number;
-  near?: number;
-  far?: number;
+  target: { x: number; y: number; z: number };
+  up: { x: number; y: number; z: number };
+  projection:
+    | { kind: "perspective"; fovDegrees: number; near: number; far: number }
+    | { kind: "orthographic"; height: number; near: number; far: number };
+  viewport: { width: number; height: number };
+  zoom: number;
   targetEntity?: string | number;
 };
 ```
@@ -68,17 +69,17 @@ export type CameraState3D = {
 
 ```ts
 export type CameraController = {
-  getState(): CameraState2D | CameraState3D;
-  setState(state: Partial<CameraState2D | CameraState3D>): void;
+  getState(): CameraState2D;
+  setState(state: Partial<CameraState2D>): void;
 
   pan(dx: number, dy: number): void;
   zoom(delta: number, anchor?: { x: number; y: number }): void;
-  follow(entity: string | number, options?: FollowOptions): void;
+  follow(entity: string | number): void;
   stopFollow(): void;
 
-  shake(config: CameraShakeConfig): void;
-  flash(config: CameraFlashConfig): void;
-  moveTo(target: CameraMoveTarget, options?: CameraMoveOptions): Promise<void>;
+  shake(impulse: CameraShakeImpulse): void;
+  update(deltaMs: number): CameraState2D;
+  getDisplayState(): CameraState2D;
 
   worldToScreen(point: PointLike): PointLike;
   screenToWorld(point: PointLike): PointLike;
@@ -95,6 +96,19 @@ Camera Core 的 2D 坐标转换以 CameraState 为唯一来源：
 - `viewportToClientPoint(point, rect, viewport)`：camera viewport coordinate → browser client coordinate。
 
 这些方法必须考虑 `zoom`、`rotation` 和 viewport 尺寸。业务层、UI overlay、picking 和 renderer adapter 应复用同一套转换，避免 renderer 已应用的 display camera 与 UI/输入仍使用 target camera 造成错位。
+
+### 3D 坐标与控制
+
+`createCameraController3D({ viewport, state? })` 验证完整候选状态后才提交。所有坐标、视口、裁剪面与缩放必须有限；视口和 zoom 为正；`0 < near < far`；透视垂直视角以度表示且在 `(0, 180)` 内。position 与 target 不能相同，up 不能平行于视线。up 会归一化，因此 Y-up 与 Z-up 使用同一套行为。输入和返回状态均不会与 controller 内部共享可变对象。
+
+- `pan({ x, y, z })` 按世界单位同时平移位置和目标，并退出 follow。
+- `orbit(yawRadians, pitchRadians)` 围绕 up 轴和观察目标旋转；角度以弧度表示，正 pitch 抬高镜头，极点附近限制仰角以避免退化。
+- `dolly(factor)` 以正倍数改变到目标的距离；`zoom(factor)` 以正倍数改变投影缩放。两者不等价，也不同于 2D `zoom(delta)` 的增量 API。
+- `follow(entity)` 保存实体身份；`track(target)` 移动目标并保留镜头相对偏移，实体位置由调用方解析。
+- `worldToScreen3D` / controller 的 `worldToScreen` 返回 viewport 像素、沿视线方向的世界距离 `depth` 和视锥内 `visible`。透视镜头后方的点没有可用投影，返回 `undefined`。
+- `screenToRay3D` 返回世界坐标射线。`screenToWorld3D` 还要求显式平面 `{ normal, constant }`，方程为 `dot(normal, point) + constant = 0`；平行或交点在射线后方时返回 `undefined`。
+
+3D picking 对非平面场景应把 core 射线交给物理、导航或 driver 的 typed native 查询。Camera Core 不引入碰撞世界，也不默认假设所有游戏都以同一轴为地面。
 
 ## CameraRig
 
@@ -159,19 +173,36 @@ TCA action 可以发起镜头表现，但不依赖具体渲染器。
 
 Renderer adapter 负责把 camera state 应用到底层渲染器：
 
-```ts
-export type RendererCameraAdapter = {
-  applyCameraState(state: CameraState2D | CameraState3D): void;
-  worldToScreen(point: PointLike): PointLike;
-  screenToWorld(point: PointLike): PointLike;
-};
-```
+Phaser Driver 的 `camera` adapter 映射到 `Scene.cameras.main`。Three Driver 保留兼容 2D 的 `camera`，通过独立 `camera3D: CameraAdapter3D` 映射到 `PerspectiveCamera` / `OrthographicCamera`。同一视图选择一个 camera controller 作为状态来源，不交替使用两套 controller 推进同一 native camera。
 
-Phaser Driver 的 camera adapter 映射到 `Scene.cameras.main`，Three Driver 的 camera adapter 映射到 `PerspectiveCamera` / `OrthographicCamera` 和 controls。
+Three 的 `camera3D.applyCameraState` 复用 core 校验和投影函数。默认 runtime 支持两种 native camera 的切换，绘制始终使用当前相机；外部注入的 runtime 若要切换 projection，必须实现 `setCamera(camera)`。只需应用同类 native camera 时不要求此 hook。驱动不安装 OrbitControls、不监听 DOM，也没有私有 RAF。
+
+原生相机的父节点可以平移和旋转，但不允许缩放、镜像或 shear；否则相机的 native 投影与 core 的世界空间 picking 会分离。适配器会在修改相机前明确拒绝这种父变换。
+
+3D camera 更新和 render object/Animator 更新共享 driver 的 presentation scheduler；manual 模式在 host 的表现阶段统一 `renderer.native().flush()`。直接 native `render()`、boot/resize 属于显式生命周期或 escape hatch，不受这个合批保证约束。
 
 Adapter 映射必须尊重底层渲染器自己的 camera 语义，但不能改变 GameKits 的公共坐标模型。以 Phaser 为例，GameKits 的 `CameraState2D.x/y` 表示 viewport 中心对应的 world point；Driver 应先应用 native zoom，再通过 Phaser 的 center operation 把同一个 world point 放到 native viewport 中心。不要把 Camera Core 推导的 world-view top-left 直接当作 Phaser raw `scrollX/scrollY`：Phaser 的 scroll property 还受 native camera viewport 和 zoom 语义影响，在 backing-store pixel ratio 不为 1 时会产生稳定偏移。Legacy runtime 没有 center operation 时才使用经过该 runtime 语义验证的 scroll fallback。
 
 Renderer camera adapter 本身是 bridge，不拥有 gameplay camera state。它可以由 camera module 调用，也可以由 editor/devtools module 调用。
+
+### 3D GameModule 装配
+
+`createStandardCamera3DModule` 由 `@gamekits/app-host` 导出，接收 controller、可选 input action bindings、follow resolver 和 sync hook。bindings 只消费已归一化的 EventBus action payload，并可限定 phase；不解析原生 pointer 或 keyboard event。
+
+```ts
+const camera = createCameraController3D({ viewport: { width: 960, height: 540 } });
+const cameraModule = createStandardCamera3DModule({
+  controller: camera,
+  resolveFollowTarget: (entityId) => resolveActorPosition(entityId),
+  sync: (state) => driver.adapters().camera3D.applyCameraState(state),
+  actions: [
+    { actionId: "camera.follow", phases: ["started"], command: { type: "follow", entity: "hero" } },
+    { actionId: "camera.zoom_in", command: { type: "zoom", factor: 1.1 } }
+  ]
+});
+```
+
+安装只注册订阅和 system，不提前访问尚未 boot 的 native renderer。输入更新 controller，system 在 tick 时解析 follow 并同步状态；dispose 移除输入订阅。应用必须在开始 tick 前 boot driver，并在 resize 时更新 controller 的 viewport 与 driver 尺寸。编辑器若要求模拟暂停时仍可移动镜头，可以在自己的表现阶段同步 controller；不应为此启动第二个 gameplay clock。
 
 ## 最佳实践
 

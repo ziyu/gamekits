@@ -1,3 +1,4 @@
+import { assertClockRestoreInput } from "@gamekits/core";
 import { createCodecError, createCorruptedSaveError } from "./errors";
 import type { SaveCodec, SaveEnvelope } from "./types";
 
@@ -13,6 +14,7 @@ export function createJsonSaveCodec(options: CreateJsonSaveCodecOptions = {}): S
 
   return {
     encode(envelope) {
+      assertSaveEnvelope(envelope);
       try {
         const nextEnvelope = useChecksum ? withChecksum(envelope) : envelope;
         return textEncoder.encode(JSON.stringify(nextEnvelope));
@@ -89,17 +91,12 @@ export function assertSaveEnvelope(value: unknown): asserts value is SaveEnvelop
     }
   }
   const runtime = value.payload.runtime;
-  if (
-    !isRecord(runtime) ||
-    typeof runtime.seed !== "string" ||
-    !isRecord(runtime.clock) ||
-    typeof runtime.clock.ticks !== "number" ||
-    !Number.isSafeInteger(runtime.clock.ticks) ||
-    runtime.clock.ticks < 0 ||
-    typeof runtime.clock.elapsed !== "number" ||
-    !Number.isFinite(runtime.clock.elapsed) ||
-    runtime.clock.elapsed < 0
-  ) {
+  if (!isRecord(runtime) || typeof runtime.seed !== "string") {
+    throw createCorruptedSaveError("invalid runtime clock");
+  }
+  try {
+    assertClockRestoreInput(runtime.clock);
+  } catch {
     throw createCorruptedSaveError("invalid runtime clock");
   }
 }

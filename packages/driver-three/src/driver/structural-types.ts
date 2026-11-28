@@ -54,6 +54,7 @@ export type ThreeObjectTarget = ThreeTransformTarget &
     visible?: boolean;
     frustumCulled?: boolean;
     geometry?: ThreeDisposableTarget;
+    skeleton?: ThreeDisposableTarget;
     material?: ThreeMaterialSlot;
     color?: ThreeColorTarget;
     intensity?: number;

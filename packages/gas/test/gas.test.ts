@@ -2,6 +2,7 @@ import { createDataRegistry, type DataPack } from "@gamekits/data";
 import { createEventBus, type GameEvent } from "@gamekits/event-bus";
 import { createGame } from "@gamekits/game-runtime";
 import { describe, expect, it } from "vitest";
+import { createMutableDefinitionFixture } from "./definition-fixture";
 import {
   createGasDataTypes,
   createGasHandle,
@@ -743,6 +744,7 @@ describe("GAS periodic boundaries", () => {
       registry.registerPack(testPack);
       registry.registerPack({
         id: "boundary",
+        version: "1",
         entries: [
           {
             type: "gas.effect",
@@ -770,7 +772,7 @@ describe("GAS periodic boundaries", () => {
   );
 
   it("defensively rejects an invalid effect before runtime mutation", () => {
-    const registry = createDataRegistry();
+    const registry = createMutableDefinitionFixture(createDataRegistry());
     for (const type of createGasDataTypes()) registry.registerType(type);
     registry.registerPack(testPack);
     const definition = registry.getValue<{ periodMs?: number }>("gas.effect", "effect.regen");

@@ -17,6 +17,7 @@
     "lint": "oxlint ."
   },
   "dependencies": {
+    "@gamekits/animator-core": "workspace:*",
     "@gamekits/asset": "workspace:*",
     "@gamekits/camera-core": "workspace:*",
     "@gamekits/core": "workspace:*",
@@ -25,6 +26,7 @@
     "three": "^0.181.2"
   },
   "devDependencies": {
+    "@gamekits/data": "workspace:*",
     "@gamekits/test-utils": "workspace:*",
     "@types/three": "^0.184.1"
   },

@@ -171,7 +171,60 @@ Three Driver 可以暴露：
 - AssetLoaderAdapter：加载 texture、GLB/glTF 等资源进入共享 Three runtime cache。
 - InputSource：把 canvas pointer / raycast 结果归一化为 input event 或 picking fact。
 - RendererCameraAdapter：同步 2D/3D CameraState 到 Three camera。
+- AnimationPlaybackAdapter：与 renderer 共享模型实例和 mixer，执行 Animator Core 的 playback frame。
 - Typed native bridge：供 app presentation、Editor 后端专属面板或 DevTools renderer plugin 直接访问 Three renderer、scene、camera、object、mesh、material、AnimationMixer、post-processing 或 particle 等原生能力。
+
+### Three 动画执行与时间所有权
+
+`driver.adapters().animation` 与 `driver.adapters().renderer.animation` 是同一个 adapter，可以注入 `createAnimatorRuntime({ dataRegistry, adapter })`。Clip 从目标自身或所属模型祖先的 `Object3D.animations` 读取，兼容已有 `userData.assetAnimations`；`backendClip` 优先于 `clipId` 匹配原生 clip 名称。Driver 不选择 graph state，不计算 transition、one-shot 队列或 gameplay phase。
+
+Three adapter 声明 `framePolicy: "continuous"`，由 Animator Core 在每次 update 提供当前进度。Playback frame 使用 `normalizedTime * nativeClip.duration` 精确采样，允许语义 clip 时长与原生资源时长不同。`speed` 已经体现在 Core 给出的进度中，driver 不再次累积时间。连续 frame 和 backward seek 都写入绝对 pose；调用宿主的 `updateAnimations` 不会推进这些 controller 持有的动作。每个 layer 有独立 action，即使多个 layer 使用同一个原生 clip，也可以在不同进度采样。
+
+Three adapter 执行 `replace` layer 的 weight 混合，以及 `additive` layer 的增量混合，weight 的有效范围为 0 到 1。普通 clip 用作 additive 时，以第一帧为参考转换独立副本；已经声明 additive blend mode 的 clip 保持其增量含义。Additive 支持数值、向量、颜色与四元数 track；字符串和布尔 track 会在整帧写入前拒绝。源 clip 和源模型不被改写。Frame 和 `applyBatch` 在写入任何 pose 前校验目标、clip、layer mode、weight 和进度；非法输入明确失败，不能静默退回到记录命令。一个动画目标只能有一个播放所有者，父子重叠目标也不能由多个 mixer 同时写入；切换到另一 controller 或命令播放前应先 unbind 或 stop。
+
+表现层直接播放原生 clip 时，renderer 支持以下命令。它们同样执行真实 `AnimationMixer`，时间单位统一为毫秒：
+
+| 命令               | 参数与行为                                                                                                                                                           |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `animation.play`   | `args.clip` 或兼容的 `args.animationId` 指定 clip；可选 `timeMs`、`speed`、`weight`、`loop`。默认从 0 开始、倍率和权重为 1、循环播放。每次命令明确重新开始这次播放。 |
+| `animation.sample` | 以 `timeMs` 精确采样并保持 pose；默认不循环，超过末尾时固定在最后一帧；`loop: true` 按 clip 时长取模。后续宿主 tick 不会推进该采样。                                 |
+| `animation.stop`   | 停止目标的命令播放，释放 action 与 mixer，并恢复 mixer 接管前的 pose。                                                                                               |
+
+命令的 `target` 选择 render node；没有 target 时使用 render object 根节点。只有一个 clip 时可以省略 clip 名称。目标没有 clip、名称不存在或有重名歧义时抛出明确错误。`renderer.native().updateAnimations(deltaMs)` 只推进 `animation.play` 创建的动作，没有独立 RAF 或 wall-clock。宿主应在表现更新阶段传入自己的 delta；暂停时不推进，Editor scrubbing 使用 sample。
+
+Controller reset 清除旧动作并记录 generation，旧 generation frame 不会复活动作。Unbind、对象销毁和 renderer 销毁释放对应 mixer 的 action、绑定缓存和 controller 引用。`animationSnapshot()` 只返回 mixer、action、正在播放动作和 controller 的数量，不把原生引用带进业务数据。
+
+### Three 批量表现更新
+
+Renderer 默认 `renderMode: "immediate"`，保持单次创建、命令和状态写入后立即绘制的行为。一次宿主帧涉及多个对象时，用 `renderer.native().batch(callback)` 包住同步表现更新，嵌套 batch 在最外层结束时最多绘制一次。`animation.applyBatch(frames)` 自动使用同一个边界；driver 的 `camera3D` 同步也参加该合批。Batch 合并绘制请求，不回滚已写入的对象状态；回调抛错时仍会恢复调度深度。
+
+绘制回调中产生的新请求保留到下次 flush，不能在当前调用栈递归 render。绘制失败时待绘制标记保留，宿主可以处理错误后重试；若 batch 回调与最终绘制同时失败，`AggregateError` 保留两个错误，并以回调错误作为 cause。
+
+Diagnostic observer 是旁路：其异常不会阻止对象操作或 teardown。Renderer 销毁会尝试动画和各对象的清理并清空 registry；driver 在 renderer cleanup 或最终绘制失败时，仍会尝试释放自己创建的 native runtime 并进入 disposed 状态，注入的 runtime 仍由调用方管理。单个操作错误按原对象抛出，多个错误通过 `AggregateError` 保留。会话销毁应调用 `driver.dispose()` 或 `renderer.destroy()`；`native.destroy()` 仅直通底层 runtime，不代替 renderer/driver 的所有权清理。
+
+`createThreeDriver({ renderer: { renderMode: "manual" } })` 或独立 renderer 的同名选项，把绘制边界完全交给宿主。对象变更、动画采样、相机同步只标记待绘制；在 transforms、动画与相机都同步之后调用 `native.flush()`。没有待绘制变化的 flush 不产生额外 render 调用。Batch 内的 flush 不提前绘制，手动模式须在最外层 batch 返回后调用 flush。`native.render()` 保留为直接原生逃生口；driver start、resize 等生命周期操作不承诺遵守表现更新的批次边界。
+
+```ts
+const { renderer, camera3D } = driver.adapters();
+const native = renderer.native();
+
+// 宿主的一次 presentation update；driver 以 manual 模式创建。
+native.batch(() => {
+  native.applyObjectState("actor", { transform: { position: { x: 12, y: 0, z: 8 } } });
+  animator.update(deltaMs, elapsedMs);
+  native.updateAnimations(deltaMs);
+  camera3D.applyCameraState(cameraState);
+});
+native.flush();
+```
+
+### Three 模型实例与节点路径
+
+GLTF 模型通过骨骼感知的克隆产生实例：geometry 和纹理仍由资源缓存共享，material、skeleton 和 bone 层级各实例独立。销毁一个 render object 只释放它拥有的 material 和 skeleton GPU 资源，不释放缓存共享的 geometry、纹理或其他实例。资源 unload 负责释放缓存源资源，宿主应先解除仍在使用该资源的对象。实例保留源模型的 `frustumCulled` 设置，不能为所有模型默认关闭剔除。
+
+Driver 管理的动画采样、播放推进以及 stop/reset/unbind 恢复 pose 后，会更新所属 render object 的世界矩阵，并使受影响 SkinnedMesh 的实例 bounding sphere/box 失效，交由 Three 的视锥、raycast 或 bounds 查询按需重算。骨骼关联会覆盖 `target` 是 Rig/Bone、mesh 位于同模型兄弟分支的情况；不会清除共享 geometry 的 bounds 或无关模型实例的缓存。直接修改 native 骨骼/层级的表现代码仍负责对应的 bounds 更新，保守包围体等专属优化也由该层明确处理。
+
+显式 RenderNode 的 id 路径保持不变。模型内部节点也进入索引，例如根模型的 `Rig/Hand`，或显式 `body` 模型下的 `body/Rig/Hand`，可以用于挂点、动画 target 与 `native.node()`。原生名称中的 `~` 和 `/` 分别编码为 `~0`、`~1`；无名子节点使用 `~2<childIndex>`，同父节点下的同名节点使用 `<escapedName>~3<childIndex>`，避免静默选中错误节点。`native.nodePaths(objectId)` 返回该实例实际可寻址的路径副本。显式节点与导入节点路径冲突会使整个对象构造失败并清理已创建的子树，不留下半成品 scene object。
 
 ## 与 App Host 的关系
 

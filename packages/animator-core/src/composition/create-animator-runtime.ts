@@ -141,7 +141,8 @@ export function createAnimatorRuntime(options: CreateAnimatorRuntimeOptions): An
           state,
           elapsed,
           limits.markerHistoryLimit,
-          limits.maxMarkerEventsPerControllerUpdate
+          limits.maxMarkerEventsPerControllerUpdate,
+          options.adapter.framePolicy === "continuous"
         );
         for (const transition of update.transitions) {
           traceStore.push("transition", "animator.state_transition", state.binding.controllerId, {

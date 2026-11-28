@@ -1,10 +1,20 @@
 import { GameError } from "@gamekits/core";
 import type { RenderCommand } from "@gamekits/renderer-core";
 import type { Object3D } from "three";
+import type { ThreeAnimationRuntime } from "./animation";
 import type { ThreeRenderRecord } from "./object-registry";
 
-export function applyRenderCommand(record: ThreeRenderRecord, command: RenderCommand): void {
-  if (command.type === "animation.play" || command.type === "animation.sample") {
+export function applyRenderCommand(
+  record: ThreeRenderRecord,
+  command: RenderCommand,
+  animations: ThreeAnimationRuntime
+): void {
+  if (
+    command.type === "animation.play" ||
+    command.type === "animation.sample" ||
+    command.type === "animation.stop"
+  ) {
+    animations.command(record, command);
     const target = resolveCommandTarget(record, command.target);
     target.userData ??= {};
     target.userData.lastRenderCommand = {

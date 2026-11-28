@@ -1,3 +1,5 @@
+import type { ClockRestoreInput } from "@gamekits/core";
+
 export type SaveVersion = string;
 export type SaveSlotId = string;
 export type SaveDiagnosticSeverity = "info" | "warning" | "error";
@@ -35,10 +37,7 @@ export type SaveCompatibilityMetadata = {
 
 export type RuntimeSaveSection = {
   seed: string;
-  clock: {
-    ticks: number;
-    elapsed: number;
-  };
+  clock: ClockRestoreInput;
   rng?: unknown;
 };
 

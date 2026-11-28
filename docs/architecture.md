@@ -23,6 +23,8 @@ Core-first 不表示把第三方底层能力重写进 core。Room、matchmaker�
 
 决策背景与跨包执行规则见 `docs/adr/0026-core-first-domain-semantic-ownership.md`。
 
+内容发布、模拟时间与表现提交也遵守同一所有权：DataRegistry 只原子发布定义；Clock 是模拟步长与剩余时间的唯一来源；Camera Core 定义 3D 状态和投影；Three Driver 执行 native camera 与 Animator 播放并按 host 边界提交绘制。定义发布不隐式迁移正在运行的会话，固定步长不隐式创建另一个主循环。边界与兼容性见 [ADR 0060](adr/0060-composable-runtime-foundations.md)。
+
 ## 总体分层
 
 ```txt

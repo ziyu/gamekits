@@ -147,6 +147,8 @@ export type SaveSection<TData = unknown> = {
 
 `@gamekits/save` 只定义 section 协议，不直接理解 `gas`、`tca` 或具体游戏 section 的内部结构。
 
+固定步长存档必须保留完整 `clock.snapshot()`，包含 `timing.stepMs`、`timing.accumulatorMs` 与 `timing.timeScale`；恢复规则见 [Core Runtime 的 Clock 快照与继续游戏](core-runtime.md)。只保存 `elapsed/ticks` 的旧快照不能恢复尚未消费的时间。
+
 ## Save Contributor
 
 模块通过 contributor 显式声明 capture / restore / validate 行为。

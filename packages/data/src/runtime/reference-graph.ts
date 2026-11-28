@@ -1,3 +1,4 @@
+import { dataKeyIdentity } from "./data-key";
 import type { DataKey, DataReference } from "./types";
 
 export function dataKeyString(key: DataKey): string {
@@ -8,7 +9,16 @@ export class DataReferenceGraph {
   private readonly edges: DataReference[] = [];
 
   add(reference: DataReference): void {
-    this.edges.push(reference);
+    const edge: DataReference = {
+      from: Object.freeze({ type: reference.from.type, id: reference.from.id }),
+      to: Object.freeze({ type: reference.to.type, id: reference.to.id }),
+      path: reference.path,
+      optional: reference.optional
+    };
+    if (reference.sourcePackId !== undefined) {
+      edge.sourcePackId = reference.sourcePackId;
+    }
+    this.edges.push(Object.freeze(edge));
   }
 
   addMany(references: DataReference[]): void {
@@ -22,13 +32,13 @@ export class DataReferenceGraph {
   }
 
   referencesFrom(key: DataKey): DataReference[] {
-    const from = dataKeyString(key);
-    return this.edges.filter((reference) => dataKeyString(reference.from) === from);
+    const from = dataKeyIdentity(key);
+    return this.edges.filter((reference) => dataKeyIdentity(reference.from) === from);
   }
 
   referencesTo(key: DataKey): DataReference[] {
-    const to = dataKeyString(key);
-    return this.edges.filter((reference) => dataKeyString(reference.to) === to);
+    const to = dataKeyIdentity(key);
+    return this.edges.filter((reference) => dataKeyIdentity(reference.to) === to);
   }
 
   clear(): void {

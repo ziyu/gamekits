@@ -948,6 +948,9 @@ importers:
 
   packages/driver-three:
     dependencies:
+      '@gamekits/animator-core':
+        specifier: workspace:*
+        version: link:../animator-core
       '@gamekits/asset':
         specifier: workspace:*
         version: link:../asset
@@ -967,6 +970,9 @@ importers:
         specifier: ^0.181.2
         version: 0.181.2
     devDependencies:
+      '@gamekits/data':
+        specifier: workspace:*
+        version: link:../data
       '@gamekits/test-utils':
         specifier: workspace:*
         version: link:../test-utils

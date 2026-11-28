@@ -17,6 +17,7 @@ import {
   type GasRuntime
 } from "../src";
 import { createGame } from "@gamekits/game-runtime";
+import { createMutableDefinitionFixture } from "./definition-fixture";
 
 describe("GAS ability execution data", () => {
   it("validates execution durations, concurrency, commit and phase policies", () => {
@@ -61,7 +62,7 @@ describe("GAS ability execution runtime", () => {
   it.each(["missing-reference", "invalid-period"])(
     "preflights every effect before accepting a request: %s",
     (failure) => {
-      const dataRegistry = createRegistry(false);
+      const dataRegistry = createMutableDefinitionFixture(createRegistry(false));
       dataRegistry.registerPack(structuredClone(EXECUTION_PACK));
       const ability = dataRegistry.getValue<GasAbilityDefinition>("gas.ability", "ability.timed");
       ability.execution = {
@@ -101,7 +102,7 @@ describe("GAS ability execution runtime", () => {
   );
 
   it("cancels a prepared execution if an effect becomes invalid before commit", () => {
-    const dataRegistry = createRegistry(false);
+    const dataRegistry = createMutableDefinitionFixture(createRegistry(false));
     dataRegistry.registerPack(structuredClone(EXECUTION_PACK));
     const runtime = createGasRuntime({
       world: createMemoryWorld(),

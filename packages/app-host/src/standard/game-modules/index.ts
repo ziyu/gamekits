@@ -1,6 +1,7 @@
 export * from "./ai-module";
 export * from "./animator-module";
 export * from "./camera-module";
+export * from "./camera3d-module";
 export * from "./combat-module";
 export * from "./create-standard-game-modules";
 export * from "./gas-module";

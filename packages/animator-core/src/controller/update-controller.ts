@@ -25,7 +25,8 @@ export function updateAnimatorController(
   state: AnimatorControllerState,
   elapsed: number,
   markerHistoryLimit: number,
-  maxMarkerEventsPerControllerUpdate: number
+  maxMarkerEventsPerControllerUpdate: number,
+  continuousFrames = false
 ): AnimatorControllerUpdate {
   const markers: AnimatorMarkerEvent[] = [];
   const markerTruncations: string[] = [];
@@ -45,6 +46,7 @@ export function updateAnimatorController(
     );
   }
   const shouldEmit =
+    continuousFrames ||
     wasDirty ||
     state.dirty ||
     markers.length > 0 ||

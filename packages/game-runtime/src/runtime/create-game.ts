@@ -2,9 +2,11 @@ import {
   Clock,
   Registry,
   createSeededRng,
+  type ClockSnapshot,
   type GameModule,
   type GameModuleInstallResult
 } from "@gamekits/core";
+import { runSystems } from "./run-systems";
 import { createSystemRegistry } from "./system-registry";
 import type {
   CreateGameConfig,
@@ -14,13 +16,16 @@ import type {
 } from "./types";
 
 export function createGame(config: CreateGameConfig): GameRuntime {
-  const clock = new Clock();
+  const clock = new Clock(config.timing);
   const rng = createSeededRng(config.seed);
   const systemRegistry = createSystemRegistry();
   const installedModules = new Registry<GameModule<GameInstallContext>>();
   const cleanups: Array<() => void> = [];
   let profiler: GameRuntimeProfiler | undefined = config.profiler;
   let disposed = false;
+  const runStep = (snapshot: ClockSnapshot): void => {
+    runSystems(systemRegistry.values(), config.world, snapshot, profiler, config.onProfilerError);
+  };
 
   const installContext: GameInstallContext = {
     world: config.world,
@@ -86,52 +91,11 @@ export function createGame(config: CreateGameConfig): GameRuntime {
         return;
       }
 
-      const snapshot = clock.tick(delta);
-      if (!snapshot.running) {
-        return;
-      }
-
-      const frameHandle = profiler?.startFrame?.({
-        tick: snapshot.ticks,
-        deltaMs: snapshot.delta,
-        timestamp: snapshot.elapsed
-      });
-      try {
-        for (const system of systemRegistry.values()) {
-          const startedAt = Date.now();
-          const spanHandle = profiler?.beginSystem?.({
-            systemId: system.id,
-            tick: snapshot.ticks,
-            ...(frameHandle === undefined ? {} : { frameId: frameHandle.id }),
-            startedAt
-          });
-          try {
-            system.update({
-              world: config.world,
-              delta: snapshot.delta,
-              elapsed: snapshot.elapsed,
-              tick: snapshot.ticks
-            });
-            if (spanHandle) {
-              profiler?.endSystem?.(spanHandle, {
-                durationMs: Math.max(0, Date.now() - startedAt)
-              });
-            }
-          } catch (error) {
-            if (spanHandle) {
-              profiler?.endSystem?.(spanHandle, {
-                durationMs: Math.max(0, Date.now() - startedAt),
-                error
-              });
-            }
-            throw error;
-          }
-        }
-      } finally {
-        if (frameHandle) {
-          profiler?.endFrame?.(frameHandle);
-        }
-      }
+      clock.advance(delta, runStep);
+    },
+    step() {
+      if (disposed) return;
+      clock.step(runStep);
     },
     setProfiler(nextProfiler) {
       profiler = nextProfiler;
