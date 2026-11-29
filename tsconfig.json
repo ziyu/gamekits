@@ -3,6 +3,7 @@
   "references": [
     { "path": "./packages/core" },
     { "path": "./packages/save-indexeddb" },
+    { "path": "./packages/workspace" },
     { "path": "./packages/world" },
     { "path": "./packages/world-koota" },
     { "path": "./packages/event-bus" },

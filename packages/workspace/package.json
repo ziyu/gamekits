@@ -1,0 +1,61 @@
+{
+  "name": "@gamekits/workspace",
+  "version": "0.1.0-alpha.10",
+  "private": false,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./browser": {
+      "types": "./dist/browser/index.d.ts",
+      "import": "./dist/browser/index.js"
+    },
+    "./node": {
+      "types": "./dist/node/index.d.ts",
+      "import": "./dist/node/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "gamekits-workspace": "./dist/node/cli.js"
+  },
+  "scripts": {
+    "build": "node ../../scripts/build-library-package.mjs",
+    "test": "vitest run --root ../.. --config packages/workspace/vitest.config.ts packages/workspace/test",
+    "lint": "oxlint ."
+  },
+  "gamekitsBuild": {
+    "bundleDts": false,
+    "releaseInputs": [
+      "tsdown.config.ts"
+    ],
+    "entries": [
+      "src/index.ts",
+      "src/browser/index.ts",
+      "src/node/index.ts",
+      "src/node/cli.ts"
+    ]
+  },
+  "dependencies": {
+    "@gamekits/core": "workspace:*",
+    "@gamekits/data": "workspace:*"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ziyu/gamekits",
+    "directory": "packages/workspace"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "public"
+  ],
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public"
+  }
+}

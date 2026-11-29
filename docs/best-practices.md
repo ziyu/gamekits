@@ -13,6 +13,8 @@
 
 模块专属实践入口：
 
+- Workspace：[共享内容目录](modules/workspace.md)
+
 - Core / EventBus / GameRuntime：`docs/modules/core-runtime.md`
 - World / ECS Adapter：`docs/modules/world.md`
 - Data：`docs/modules/data.md`
