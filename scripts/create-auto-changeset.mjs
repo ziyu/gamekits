@@ -121,6 +121,23 @@ function resolveAffectedPackages(files, packages) {
 function isReleaseRelevantPackageFile(file, packageFile) {
   if (packageFile.startsWith("src/")) return true;
   if (packageFile === "README.md") return true;
+  const packageDir = file.slice(0, -packageFile.length);
+  const manifest = JSON.parse(readFileSync(join(root, packageDir, "package.json"), "utf8"));
+  const releaseInputs = manifest.gamekitsBuild?.releaseInputs ?? [];
+  if (
+    !Array.isArray(releaseInputs) ||
+    releaseInputs.some(
+      (input) =>
+        typeof input !== "string" ||
+        input.includes("*") ||
+        input.split("/").some((part) => !part || part === "." || part === "..")
+    )
+  ) {
+    throw new Error(
+      `${packageDir}gamekitsBuild.releaseInputs must contain exact package-relative file paths.`
+    );
+  }
+  if (releaseInputs.includes(packageFile)) return true;
   if (packageFile !== "package.json") return false;
 
   const changedLines = git(["diff", "-U0", baseRef, "HEAD", "--", file])

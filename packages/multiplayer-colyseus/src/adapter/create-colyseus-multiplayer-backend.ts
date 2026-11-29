@@ -1,4 +1,5 @@
-import { Client as ColyseusClient, type Room as ColyseusRoom } from "@colyseus/sdk";
+import { Client as ColyseusClient } from "@colyseus/sdk";
+import type { Room as ColyseusRoom } from "../sdk";
 import {
   clonePeer,
   cloneSession,

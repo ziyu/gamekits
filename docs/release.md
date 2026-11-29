@@ -29,6 +29,9 @@ GameKits 使用多包 lockstep 发布。workspace 和 npm 包统一使用 `@game
    - `packages/<slug>/src/**`
    - `packages/<slug>/README.md`
    - `packages/<slug>/package.json` 中除 `version` 外的发布相关字段
+   - 包的 `gamekitsBuild.releaseInputs` 声明的生产构建输入。该数组使用相对于包目录的精确
+     文件路径，不接受通配符或父目录；构建脚本、声明来源记录等会改变发布产物的文件应显式列入，
+     测试夹具不列入。
 2. 需要覆盖 bump 级别时给 PR 加一个 label：
    - `changeset:major`、`semver-major` 或 `release:major`
    - `changeset:minor`、`semver-minor` 或 `release:minor`

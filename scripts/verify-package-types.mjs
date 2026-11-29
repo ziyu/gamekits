@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
+import { colyseusConsumerSource, verifyColyseusSdkRuntime } from "./colyseus-consumer-fixtures.mjs";
 
 const require = createRequire(import.meta.url);
 
@@ -26,6 +27,16 @@ export function releaseConsumerNativeDependencies(manifests) {
       throw new Error(`Native consumer requires ${manifest.name} to declare ${dependency}`);
     }
     dependencies[dependency] = range;
+  }
+  const colyseus = manifests.find((entry) => entry.name === "@gamekits/multiplayer-colyseus");
+  if (colyseus) {
+    const range = colyseus.dependencies?.["@colyseus/better-call"];
+    if (typeof range !== "string") {
+      throw new Error(
+        "Colyseus native route consumer requires the adapter's better-call dependency"
+      );
+    }
+    dependencies["@colyseus/better-call"] = range;
   }
   return dependencies;
 }
@@ -151,6 +162,9 @@ assert.equal(typeof three.adapters().camera3D.screenToRay, "function");
 three.dispose();
 `);
   }
+  if (packages.has("@gamekits/multiplayer-colyseus")) {
+    source.push(colyseusConsumerSource);
+  }
   source.push(
     `console.log("Published type/runtime consumer passed (${specifiers.length} public entries)");\n`
   );
@@ -264,6 +278,9 @@ export function verifyPackageTypes({ consumerDir, packageNames, env = process.en
       types: ["node"],
       env
     });
+  }
+  if (packageNames.includes("@gamekits/multiplayer-colyseus")) {
+    verifyColyseusSdkRuntime({ consumerDir, env });
   }
   console.log(
     `Verified strict NodeNext and Bundler declarations for ${specifiers.length} public entries`

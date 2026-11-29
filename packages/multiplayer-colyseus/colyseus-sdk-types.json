@@ -1,0 +1,10 @@
+{
+  "name": "@colyseus/sdk",
+  "version": "0.17.43",
+  "declarationCount": 23,
+  "declarationsSha256": "87b78e382a7a3e89307a4e36b2708cc8dac14c1c7ae7602625769949ea01d6c7",
+  "licenseSha256": "58f5d8920f8d425a9eec9e8cb07f9d0ac5ac08d2aba15f98270c0caddb9de3e4",
+  "source": "https://www.npmjs.com/package/@colyseus/sdk/v/0.17.43",
+  "tarballIntegrity": "sha512-aXefQuh7esEZbtd11TzKMqoLmUjKIfWVDr7ytPR7atV2QgnVyOHof3WIX7B8MDfr9ShyFFVEy2BseCGIfzzvBA==",
+  "patch": "HTTP.del: HTTP<R>[\"delete\"]"
+}
