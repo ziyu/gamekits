@@ -15,4 +15,4 @@
 "@gamekits/world-koota": minor
 ---
 
-feat: add transactional data and shared runtime foundations
+feat: harden runtime foundations and package consumers
