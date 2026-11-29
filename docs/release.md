@@ -29,6 +29,9 @@ GameKits 使用多包 lockstep 发布。workspace 和 npm 包统一使用 `@game
    - `packages/<slug>/src/**`
    - `packages/<slug>/README.md`
    - `packages/<slug>/package.json` 中除 `version` 外的发布相关字段
+   - 包的 `gamekitsBuild.releaseInputs` 声明的生产构建输入。该数组使用相对于包目录的精确
+     文件路径，不接受通配符或父目录；构建脚本、声明来源记录等会改变发布产物的文件应显式列入，
+     测试夹具不列入。
 2. 需要覆盖 bump 级别时给 PR 加一个 label：
    - `changeset:major`、`semver-major` 或 `release:major`
    - `changeset:minor`、`semver-minor` 或 `release:minor`
@@ -91,6 +94,11 @@ Version PR 是唯一应该把 package version 推进到下一版的 PR。合并�
 `Release Verify`，默认验证 `GAMEKITS_RELEASE_WAVE=all`。这条检查用于在合并前发现 workspace
 测试发现不了的发布产物问题，例如 scope 重写、tarball 内容、外部安装、peer dependency 和公共 API
 消费路径不一致。
+
+类型检查从独立 consumer 安装后的 manifest 发现全部公开类型入口，分别用严格 NodeNext 和
+Bundler 编译并执行生成的 consumer。两种配置都使用 `skipLibCheck: false`，没有 workspace
+源码 aliases；因此缺失的声明目标、类型依赖或公共出口会直接使 Release Verify 失败。
+构建声明产物规则见 `docs/adr/0061-node-compatible-declaration-artifacts.md`。
 
 发布前排障、受控 backfill 或只验证指定 wave/package 时，也可以手动运行 `Release Verify`
 workflow。

@@ -13,6 +13,8 @@ export type AnimationPlaybackAdapterSnapshot = {
 
 export type AnimationPlaybackAdapter = {
   id: string;
+  /** Continuous sampling keeps Core as the sole playback clock; omitted means change-driven. */
+  framePolicy?: "changes" | "continuous" | undefined;
   bind(
     controllerId: string,
     binding: AnimatorBindingDefinition,

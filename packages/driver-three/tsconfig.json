@@ -7,6 +7,7 @@
   },
   "include": ["src"],
   "references": [
+    { "path": "../animator-core" },
     { "path": "../asset" },
     { "path": "../camera-core" },
     { "path": "../core" },

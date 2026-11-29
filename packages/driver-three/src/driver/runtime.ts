@@ -1,5 +1,7 @@
 import type { DriverBootContext } from "@gamekits/driver-core";
+import { normalizeCameraState3D, type CameraState3D } from "@gamekits/camera-core";
 import type { Camera, Object3D, Scene, Texture, WebGLRenderer } from "three";
+import { createThreeCamera3D, isThreeSpatialCamera } from "./camera3d";
 import { cloneObjectMaterialInstances } from "./model-materials";
 import type {
   ThreeCameraSyncTarget,
@@ -54,6 +56,8 @@ export type ThreeDriverRuntime = {
   view: HTMLCanvasElement;
   scene: Scene;
   camera: Camera;
+  /** Injected runtimes can opt into native camera replacement for projection changes. */
+  setCamera?(camera: Camera): void;
   renderer?: WebGLRenderer;
   resources: ThreeRuntimeResources;
   factories: ThreeRuntimeFactories;
@@ -66,6 +70,7 @@ export type ThreeDriverRuntimeOptions = {
   backgroundColor: string | number;
   clearAlpha: number;
   cameraZ: number;
+  camera?: CameraState3D;
   assetLoadTimeoutMs: number;
   dracoDecoderPath: string;
 };
@@ -74,6 +79,12 @@ export async function createThreeDriverRuntime(
   ctx: DriverBootContext,
   options: ThreeDriverRuntimeOptions
 ): Promise<ThreeDriverRuntime> {
+  const initialCamera = options.camera
+    ? normalizeCameraState3D({
+        ...options.camera,
+        viewport: { width: ctx.width, height: ctx.height }
+      })
+    : undefined;
   const THREE = await import("three");
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: options.clearAlpha < 1 });
   renderer.setSize(ctx.width, ctx.height);
@@ -81,7 +92,10 @@ export async function createThreeDriverRuntime(
   renderer.shadowMap.enabled = true;
 
   const scene = new THREE.Scene();
-  const camera = createOrthographicCamera(THREE, ctx.width, ctx.height, options.cameraZ);
+  const camera = initialCamera
+    ? createThreeCamera3D(initialCamera)
+    : createOrthographicCamera(THREE, ctx.width, ctx.height, options.cameraZ);
+  let spatialCamera = options.camera !== undefined;
   const resources = createThreeRuntimeResources(THREE, {
     assetLoadTimeoutMs: options.assetLoadTimeoutMs,
     dracoDecoderPath: options.dracoDecoderPath
@@ -96,6 +110,14 @@ export async function createThreeDriverRuntime(
     view: renderer.domElement,
     scene,
     camera,
+    setCamera(nextCamera) {
+      if (runtime.camera !== nextCamera) {
+        runtime.camera.removeFromParent();
+        scene.add(nextCamera);
+        runtime.camera = nextCamera;
+      }
+      spatialCamera = true;
+    },
     renderer,
     resources,
     factories: {
@@ -114,11 +136,13 @@ export async function createThreeDriverRuntime(
     },
     resize(width, height) {
       renderer.setSize(width, height);
-      resizeOrthographicCamera(camera, width, height);
+      if (spatialCamera || isThreeSpatialCamera(runtime.camera))
+        resizeThreeCamera3D(runtime.camera, width, height);
+      else resizeOrthographicCamera(runtime.camera, width, height);
       runtime.render();
     },
     render() {
-      renderer.render(scene, camera as any);
+      renderer.render(scene, runtime.camera);
     },
     destroy() {
       disposeObjectTree(scene as unknown as ThreeObjectTarget);
@@ -130,6 +154,23 @@ export async function createThreeDriverRuntime(
 
   runtime.render();
   return runtime;
+}
+
+function resizeThreeCamera3D(camera: Camera, width: number, height: number): void {
+  const perspective = camera as import("three").PerspectiveCamera;
+  if (perspective.isPerspectiveCamera) {
+    perspective.aspect = width / height;
+    perspective.updateProjectionMatrix();
+    return;
+  }
+  const orthographic = camera as import("three").OrthographicCamera;
+  if (orthographic.isOrthographicCamera) {
+    const halfHeight = (orthographic.top - orthographic.bottom) / 2;
+    const center = (orthographic.left + orthographic.right) / 2;
+    orthographic.left = center - (halfHeight * width) / height;
+    orthographic.right = center + (halfHeight * width) / height;
+    orthographic.updateProjectionMatrix();
+  }
 }
 
 function createOrthographicCamera(
@@ -299,6 +340,7 @@ export function createThreeRuntimeResources(
         });
       }
       await loaderSetup;
+      const { clone } = await import("three/examples/jsm/utils/SkeletonUtils.js");
       signal.throwIfAborted();
       const gltf = await withAssetLoadTimeout(gltfLoader!.loadAsync(url), {
         id,
@@ -328,7 +370,7 @@ export function createThreeRuntimeResources(
         scenes: [...(gltf.scenes ?? [scene])],
         animations,
         cloneModel() {
-          const instance = scene.clone(true);
+          const instance = clone(scene);
           cloneObjectMaterialInstances(instance as unknown as ThreeObjectTarget);
           return instance;
         },
@@ -365,18 +407,11 @@ function prepareLoadedModel(
   model.userData.assetModel = true;
   model.userData.assetAnimations = animations;
   model.userData.assetClipNames = animations.map((clip) => clip.name).filter((name) => name);
+  model.animations = [...animations];
   model.traverse((child) => {
     child.castShadow = true;
     child.receiveShadow = true;
-    if (isRenderableObject(child)) {
-      child.frustumCulled = false;
-    }
   });
-}
-
-function isRenderableObject(object: ThreeObjectTarget): boolean {
-  const record = object as ThreeObjectTarget & { isMesh?: boolean; isSkinnedMesh?: boolean };
-  return record.isMesh === true || record.isSkinnedMesh === true || object.geometry !== undefined;
 }
 
 function normalizeModelInstance(
@@ -546,7 +581,8 @@ export function disposeObjectTree(
   disposeObjectTreeNode(object, {
     allowAssetResourceSkip: options.forceNativeResourceDispose !== true,
     insideAssetModel: false,
-    disposedMaterials: new Set()
+    disposedMaterials: new Set(),
+    disposedSkeletons: new Set()
   });
 }
 
@@ -556,6 +592,7 @@ function disposeObjectTreeNode(
     allowAssetResourceSkip: boolean;
     insideAssetModel: boolean;
     disposedMaterials: Set<object>;
+    disposedSkeletons: Set<object>;
   }
 ): void {
   const insideAssetModel = options.insideAssetModel || object.userData?.assetModel === true;
@@ -564,7 +601,8 @@ function disposeObjectTreeNode(
     disposeObjectTreeNode(child, {
       allowAssetResourceSkip: options.allowAssetResourceSkip,
       insideAssetModel,
-      disposedMaterials: options.disposedMaterials
+      disposedMaterials: options.disposedMaterials,
+      disposedSkeletons: options.disposedSkeletons
     });
   }
 
@@ -573,6 +611,10 @@ function disposeObjectTreeNode(
   }
   if (!skipSharedAssetResourceDispose || object.userData?.assetInstanceMaterial === true) {
     disposeMaterial(object.material, options.disposedMaterials);
+  }
+  if (object.skeleton && !options.disposedSkeletons.has(object.skeleton)) {
+    options.disposedSkeletons.add(object.skeleton);
+    object.skeleton.dispose?.();
   }
   object.dispose?.();
 }

@@ -1,4 +1,4 @@
-import type { Clock, GameModule, Rng } from "@gamekits/core";
+import type { Clock, ClockOptions, GameModule, Rng } from "@gamekits/core";
 import type { EventBus } from "@gamekits/event-bus";
 import type { GameWorld, WorldSystem } from "@gamekits/world";
 
@@ -24,6 +24,8 @@ export type GameRuntime = {
   start(): void;
   stop(): void;
   tick(delta: number): void;
+  /** Runs exactly one simulation step while a fixed-step runtime is stopped. */
+  step(): void;
   setProfiler(profiler: GameRuntimeProfiler | undefined): void;
   dispose(): void;
   isRunning(): boolean;
@@ -65,5 +67,8 @@ export type CreateGameConfig = {
   world: GameWorld;
   eventBus: EventBus;
   seed: string;
+  timing?: ClockOptions | undefined;
   profiler?: GameRuntimeProfiler | undefined;
+  /** Optional observer for profiler failures; its own failures are isolated too. */
+  onProfilerError?: ((error: unknown) => void) | undefined;
 };

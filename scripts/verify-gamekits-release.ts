@@ -17,6 +17,11 @@ import {
   assertLockstepWorkspaceState,
   assertPreparedReleaseState
 } from "./release-workspace-state.mjs";
+import {
+  releaseConsumerNativeDependencies,
+  releaseConsumerTypeDependencies,
+  verifyPackageTypes
+} from "./verify-package-types.mjs";
 
 type PackageManifest = {
   name: string;
@@ -911,8 +916,15 @@ try {
     name: `gamekits-wave-${releaseWave}-release-smoke`,
     private: true,
     type: "module",
+    packageManager: JSON.parse(readFileSync(join(root, "package.json"), "utf8")).packageManager,
+    devDependencies: releaseConsumerTypeDependencies(),
     dependencies: {
       ...localTarballDependencies,
+      ...releaseConsumerNativeDependencies(
+        preparedDirs.map((directory) =>
+          JSON.parse(readFileSync(join(directory, "package.json"), "utf8"))
+        )
+      ),
       ...(releaseWave === "3" || releaseWave === "all"
         ? { react: "^18.3.1", "react-dom": "^18.3.1" }
         : {}),
@@ -959,6 +971,11 @@ module.exports = {
     ],
     consumerDir
   );
+  verifyPackageTypes({
+    consumerDir,
+    packageNames: packageSlugs.map(workspaceName),
+    env: commandEnv
+  });
   runInherit("node", ["smoke.mjs"], consumerDir);
   if (runTestUtilsSmoke) {
     runInherit(

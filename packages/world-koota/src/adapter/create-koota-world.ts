@@ -1,14 +1,22 @@
 import { GameError } from "@gamekits/core";
-import type { CheckpointGameWorld, ComponentDef, EntityId } from "@gamekits/world";
+import type { ComponentDef, EntityId } from "@gamekits/world";
 import { createWorld as createKootaNativeWorld, trait } from "koota";
 import type { KootaEntity, KootaNativeWorld, KootaTrait } from "./koota-types";
+import type { KootaGameWorld } from "./types";
 
-export function createKootaWorld(): CheckpointGameWorld {
+export function createKootaWorld(): KootaGameWorld {
   const nativeWorld = createKootaNativeWorld() as unknown as KootaNativeWorld;
   const traitByComponentId = new Map<string, KootaTrait>();
   const entityById = new Map<EntityId, KootaEntity>();
   const idByEntity = new Map<KootaEntity, EntityId>();
   let nextEntityId = 0;
+  let disposed = false;
+
+  const assertOpen = (): void => {
+    if (disposed) {
+      throw new GameError("world.disposed", "World has been disposed");
+    }
+  };
 
   const getTrait = <T extends object>(component: ComponentDef<T>): KootaTrait => {
     let kootaTrait = traitByComponentId.get(component.id);
@@ -21,6 +29,7 @@ export function createKootaWorld(): CheckpointGameWorld {
   };
 
   const requireEntity = (entityId: EntityId): KootaEntity => {
+    assertOpen();
     const entity = entityById.get(entityId);
     if (!entity || !nativeWorld.has(entity)) {
       throw new GameError("world.missing_entity", `Missing entity: ${String(entityId)}`, {
@@ -67,9 +76,11 @@ export function createKootaWorld(): CheckpointGameWorld {
 
   return {
     spawn() {
+      assertOpen();
       return spawnEntity(nextGeneratedId());
     },
     spawnWithId(entityId) {
+      assertOpen();
       if (
         (typeof entityId === "string" && entityId.trim().length === 0) ||
         (typeof entityId === "number" && !Number.isSafeInteger(entityId))
@@ -87,6 +98,7 @@ export function createKootaWorld(): CheckpointGameWorld {
       idByEntity.delete(entity);
     },
     has(entityId) {
+      assertOpen();
       const entity = entityById.get(entityId);
       return Boolean(entity && nativeWorld.has(entity));
     },
@@ -97,6 +109,7 @@ export function createKootaWorld(): CheckpointGameWorld {
       entity.add((kootaTrait as any)(initialState));
     },
     get(entityId, component) {
+      assertOpen();
       const entity = entityById.get(entityId);
       if (!entity || !nativeWorld.has(entity)) {
         return undefined;
@@ -125,6 +138,7 @@ export function createKootaWorld(): CheckpointGameWorld {
       }
     },
     query(components = []) {
+      assertOpen();
       const traits = components.map((component) => getTrait(component));
       return nativeWorld
         .query(...traits)
@@ -132,7 +146,22 @@ export function createKootaWorld(): CheckpointGameWorld {
         .filter((entityId): entityId is EntityId => entityId !== undefined);
     },
     count() {
+      assertOpen();
       return entityById.size;
+    },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      try {
+        nativeWorld.destroy();
+      } finally {
+        entityById.clear();
+        idByEntity.clear();
+        traitByComponentId.clear();
+      }
+    },
+    isDisposed() {
+      return disposed;
     }
   };
 }

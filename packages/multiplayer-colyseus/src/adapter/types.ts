@@ -1,4 +1,4 @@
-import type { Client as ColyseusClient, ClientOptions, Room as ColyseusRoom } from "@colyseus/sdk";
+import type { Client as ColyseusClient, ClientOptions, Room as ColyseusRoom } from "../sdk";
 import type {
   MultiplayerAuthorityMode,
   MultiplayerBackendAdapter,

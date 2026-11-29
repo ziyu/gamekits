@@ -8,9 +8,12 @@ import type {
   RendererBootContext
 } from "@gamekits/renderer-core";
 import { Box3, type Object3D, Vector3 } from "three";
+import { createThreeAnimationRuntime } from "./animation";
+import { createThreeCleanup } from "./cleanup";
 import { applyRenderCommand } from "./command-handlers";
 import { createThreeRenderRecord, SUPPORTED_OBJECT_TYPES } from "./object-factory";
 import { requireRenderRecord, resolveNodePath, type ThreeRenderRecord } from "./object-registry";
+import { createThreeRenderScheduler } from "./render-scheduler";
 import { disposeObjectTree, type ThreeDriverRuntime } from "./runtime";
 import type { ThreeMaterialSlot, ThreeObjectTarget } from "./structural-types";
 import { applyThreeRenderTargetState } from "./target-state";
@@ -24,14 +27,24 @@ import type {
 export type ThreeRendererOptions = {
   id?: string;
   runtime: ThreeDriverRuntime | (() => ThreeDriverRuntime | undefined);
+  renderMode?: "immediate" | "manual";
 };
 
 export function createThreeRenderer(options: ThreeRendererOptions): ThreeRendererAdapter {
+  return createThreeRendererWithScheduler(options);
+}
+
+/** Internal driver composition entry; the package exports only createThreeRenderer. */
+export function createThreeRendererWithScheduler(
+  options: ThreeRendererOptions,
+  scheduler?: ReturnType<typeof createThreeRenderScheduler>
+): ThreeRendererAdapter {
   const rendererId = options.id ?? "renderer.three";
   const liveObjects = new Set<RenderObjectId>();
   const objects = new Map<string, ThreeRenderRecord>();
   let nextObjectId = 0;
   let bootContext: RendererBootContext | undefined;
+  let destroying = false;
 
   const getRuntime = (): ThreeDriverRuntime | undefined => {
     return typeof options.runtime === "function" ? options.runtime() : options.runtime;
@@ -60,16 +73,31 @@ export function createThreeRenderer(options: ThreeRendererOptions): ThreeRendere
   };
 
   const emitDiagnostic = (type: string, payload: Record<string, unknown>): void => {
-    bootContext?.onDiagnostic?.({ type, payload, source: rendererId });
+    try {
+      bootContext?.onDiagnostic?.({ type, payload, source: rendererId });
+    } catch {
+      // Diagnostic observers cannot interrupt native operations or resource cleanup.
+    }
   };
 
-  const renderNow = (): void => {
-    getRuntime()?.render();
-  };
+  const renders =
+    scheduler ??
+    createThreeRenderScheduler({
+      mode: options.renderMode ?? "immediate",
+      render: () => getRuntime()?.render()
+    });
+  const renderNow = renders.request;
+  const animations = createThreeAnimationRuntime({
+    id: `${rendererId}.animation`,
+    record: (objectId) => requireRenderRecord(objects, objectId),
+    requestRender: renderNow,
+    batch: renders.batch
+  });
 
   return {
     id: rendererId,
     kind: "three",
+    animation: animations.adapter,
     async boot(ctx) {
       if (bootContext) {
         return;
@@ -80,16 +108,28 @@ export function createThreeRenderer(options: ThreeRendererOptions): ThreeRendere
       emitDiagnostic("renderer.booted", { rendererId, width: ctx.width, height: ctx.height });
     },
     destroy() {
-      emitDiagnostic("renderer.destroyed", { rendererId });
-      const runtime = getRuntime();
-      for (const record of objects.values()) {
-        runtime?.scene.remove?.(record.native);
-        disposeObjectTree(record.native as unknown as ThreeObjectTarget);
+      if (destroying) return;
+      destroying = true;
+      const cleanup = createThreeCleanup();
+      try {
+        emitDiagnostic("renderer.destroyed", { rendererId });
+        cleanup.attempt(() => animations.clear());
+        let runtime: ThreeDriverRuntime | undefined;
+        cleanup.attempt(() => {
+          runtime = getRuntime();
+        });
+        for (const record of objects.values()) {
+          cleanup.attempt(() => runtime?.scene.remove?.(record.native));
+          cleanup.attempt(() => disposeObjectTree(record.native as unknown as ThreeObjectTarget));
+        }
+      } finally {
+        objects.clear();
+        liveObjects.clear();
+        bootContext = undefined;
+        cleanup.attempt(renderNow);
+        destroying = false;
       }
-      objects.clear();
-      liveObjects.clear();
-      bootContext = undefined;
-      renderNow();
+      cleanup.finish("Three renderer cleanup failed");
     },
     getView() {
       return requireRuntime().view;
@@ -120,6 +160,7 @@ export function createThreeRenderer(options: ThreeRendererOptions): ThreeRendere
       requireObject(objectId);
       const runtime = requireRuntime();
       const record = requireRenderRecord(objects, objectId);
+      animations.releaseObject(objectId);
       runtime.scene.remove?.(record.native);
       disposeObjectTree(record.native as unknown as ThreeObjectTarget);
       objects.delete(objectId);
@@ -129,7 +170,7 @@ export function createThreeRenderer(options: ThreeRendererOptions): ThreeRendere
     },
     command(objectId, command: RenderCommand) {
       requireObject(objectId);
-      applyRenderCommand(requireRenderRecord(objects, objectId), command);
+      applyRenderCommand(requireRenderRecord(objects, objectId), command, animations);
       renderNow();
     },
     native(): ThreeRendererNative {
@@ -137,18 +178,27 @@ export function createThreeRenderer(options: ThreeRendererOptions): ThreeRendere
       return {
         view: runtime.view,
         scene: runtime.scene as unknown as ThreeRendererNative["scene"],
-        camera: runtime.camera as unknown as ThreeRendererNative["camera"],
+        get camera() {
+          return runtime.camera as unknown as ThreeRendererNative["camera"];
+        },
         renderer: runtime.renderer as unknown as ThreeRendererNative["renderer"],
         resources: runtime.resources,
         factories: runtime.factories,
         resize: runtime.resize,
         render: runtime.render,
         destroy: runtime.destroy,
+        batch: renders.batch,
+        flush: renders.flush,
+        updateAnimations: animations.update,
+        animationSnapshot: animations.snapshot,
         object(objectId) {
           return requireRenderRecord(objects, objectId).native as unknown as ThreeNativeObject;
         },
         node(objectId, nodePath) {
           return requireNode(objects, objectId, nodePath) as unknown as ThreeNativeObject;
+        },
+        nodePaths(objectId) {
+          return [...requireRenderRecord(objects, objectId).nodes.keys()];
         },
         inspectObject(objectId) {
           return inspectThreeTarget(requireRenderRecord(objects, objectId).native);

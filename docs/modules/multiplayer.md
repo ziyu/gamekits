@@ -555,6 +555,11 @@ continuity，不能替代 simulation。
 - 如果一个 provider 支持核心 baseline 之外的能力，adapter capabilities 应明确声明支持等级和限制；调用方必须按 capability 检测启用，而不是假设所有 backend 等价。
 - 完整 backend adapter 测试除 core conformance 外，还应覆盖 provider-native bridge 的 source gate、resync、reconnect cleanup、room isolation、redaction 和 dispose。
 
+Colyseus client SDK 的受支持 typed native 入口是 `@gamekits/multiplayer-colyseus/sdk`。
+Adapter 和调用方从此入口共享 Client、Room、HTTP 泛型及其声明身份；JavaScript 仍是 adapter
+所持有官方 SDK 实例的完整导出。服务端类型继续使用 `@colyseus/core` 与 server subpath。
+声明分发、原始 SDK 类型导入的迁移边界和维护规则见 [ADR 0063](../adr/0063-owned-colyseus-sdk-declarations.md)。
+
 ## GameModule Bridge
 
 Multiplayer GameModule bridge 把 App Service 的连接事实接入 GameRuntime：
@@ -758,6 +763,10 @@ Multiplayer diagnostics 应回答：
 - 字段级 provider state model 优先保持 app-owned；只有第二个稳定应用出现相同 mapping、partition 或 interest-management 需求，并通过真实 benchmark 验证后，才评估下沉 backend package 或 core。
 
 ### 模块使用
+
+- 使用 Colyseus native client 时，值、类型和自定义子类统一从 `@gamekits/multiplayer-colyseus/sdk`
+  导入，再通过 backend 的 `client` 配置或 `native()` 访问。不要混用原始 SDK 的另一份
+  protected/private class 声明，也不要用 cast 隐藏导入路径不一致。
 
 - 游戏代码发送语义命令，不发送 backend frame。命令应小、可序列化、可验证，并能关联 tick、peer、player 和 correlation id。
 - Standard Multiplayer module 派生 accepted/rejected/expired/overflow EventBus fact 时保留 message `correlationId`，并把 message id 作为 `parentId`；后续 Physics/GAS/TCA/app fact 应沿这条显式链继续传播。

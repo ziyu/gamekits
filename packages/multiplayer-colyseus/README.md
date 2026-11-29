@@ -53,6 +53,30 @@ const multiplayer = createMultiplayerRuntime({
 });
 ```
 
+Native client composition uses the supported SDK entry:
+
+```ts
+import { Client, type Room } from "@gamekits/multiplayer-colyseus/sdk";
+
+const client = new Client("http://localhost:2567");
+const backend = createColyseusMultiplayerBackend({
+  endpoint: "http://localhost:2567",
+  roomName: "tiny_camp",
+  client
+});
+const nativeClient: Client = backend.native().client;
+const nativeRoom: Room | undefined = backend.native().currentRoom();
+```
+
+Use this entry for both SDK values and types. It re-exports the complete official client SDK runtime and
+ships reviewed declarations generated from the pinned official SDK, with the `HTTP.del` alias fixed.
+Ordinary installation requires no consumer patch or compiler waiver. The adapter and `/sdk` share one
+declaration origin; protected/private classes imported separately from `@colyseus/sdk` are not a
+supported nominal type identity. Existing typed native callers should change their client SDK imports
+to `/sdk`. JavaScript exports remain the exact values from the adapter's official SDK dependency.
+The source checks, license, migration contract and upgrade gates are recorded in
+`docs/adr/0063-owned-colyseus-sdk-declarations.md`.
+
 The server entry is server-only and may expose Colyseus Room / server harness helpers:
 
 ```ts

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { AnimationClip, Group, NumberKeyframeTrack } from "three";
 import { defineRendererConformanceTests } from "@gamekits/test-utils";
 import {
   createThreeDriver,
@@ -9,6 +10,7 @@ import {
 import { cloneObjectMaterialInstances } from "../src/driver/model-materials";
 import { disposeObjectTree } from "../src/driver/runtime";
 import type { ThreeMaterialTarget, ThreeObjectTarget } from "../src/driver/structural-types";
+import { createHeadlessThreeRuntime } from "./headless-runtime";
 
 type FakeThreeMaterial = Omit<ThreeMaterialTarget, "clone"> & {
   metalness?: number;
@@ -227,7 +229,17 @@ function createTestContainer(): HTMLElement {
 }
 
 defineRendererConformanceTests("Three", () =>
-  createThreeRenderer({ runtime: createFakeThreeRuntime().runtime })
+  createThreeRenderer({
+    runtime: createHeadlessThreeRuntime({
+      createGroup() {
+        const group = new Group();
+        group.animations = [
+          new AnimationClip("idle", 1, [new NumberKeyframeTrack(".position[x]", [0, 1], [0, 0])])
+        ];
+        return group;
+      }
+    }).runtime
+  })
 );
 
 describe("createThreeRenderer", () => {
@@ -457,7 +469,7 @@ describe("createThreeDriver", () => {
     expect(driver.snapshot()).toMatchObject({
       id: "test.three",
       kind: "three",
-      adapters: ["renderer", "assetLoader", "camera"]
+      adapters: ["renderer", "assetLoader", "camera", "camera3D", "animation"]
     });
   });
 

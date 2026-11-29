@@ -189,9 +189,7 @@ const standardServiceDefinitions: Record<string, StandardServiceFactoryCreator |
                   registry.registerType(type);
                 }
               }
-              for (const pack of options.dataPacks?.(ctx) ?? []) {
-                registry.registerPack(pack);
-              }
+              registry.registerPacks(options.dataPacks?.(ctx) ?? []);
             },
             snapshot() {
               return registry.snapshot();

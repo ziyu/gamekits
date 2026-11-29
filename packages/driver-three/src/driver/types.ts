@@ -1,5 +1,6 @@
 import type { AssetLoaderAdapter } from "@gamekits/asset";
-import type { CameraState2D, PointLike } from "@gamekits/camera-core";
+import type { AnimationPlaybackAdapter } from "@gamekits/animator-core/playback";
+import type { CameraAdapter3D, CameraState2D, PointLike } from "@gamekits/camera-core";
 import type { DriverAdapterMap, GameDriver } from "@gamekits/driver-core";
 import type {
   RenderNodePath,
@@ -66,6 +67,13 @@ export type ThreeNativeScene = Scene;
 export type ThreeNativeCamera = Camera;
 export type ThreeNativeRenderer = WebGLRenderer;
 
+export type ThreeAnimationSnapshot = {
+  mixers: number;
+  actions: number;
+  playingActions: number;
+  boundControllers: number;
+};
+
 export type ThreeRendererNative<TScene = ThreeNativeScene, TObject = ThreeNativeObject> = Omit<
   ThreeDriverRuntime,
   "scene" | "camera" | "renderer"
@@ -75,6 +83,7 @@ export type ThreeRendererNative<TScene = ThreeNativeScene, TObject = ThreeNative
   renderer?: ThreeNativeRenderer | undefined;
   object(id: RenderObjectId): TObject;
   node(objectId: RenderObjectId, nodePath: RenderNodePath): TObject;
+  nodePaths(objectId: RenderObjectId): string[];
   inspectObject(id: RenderObjectId): ThreeRenderTargetDiagnostics;
   inspectNode(objectId: RenderObjectId, nodePath: RenderNodePath): ThreeRenderTargetDiagnostics;
   applyObjectState(id: RenderObjectId, state: ThreeRenderTargetState): void;
@@ -84,14 +93,25 @@ export type ThreeRendererNative<TScene = ThreeNativeScene, TObject = ThreeNative
     state: ThreeRenderTargetState
   ): void;
   applyTargetState(target: TObject, state: ThreeRenderTargetState): void;
+  /** Coalesce synchronous presentation changes into one render at the outermost boundary. */
+  batch<T>(callback: () => T): T;
+  /** Render pending presentation changes. A clean flush does not render. */
+  flush(): void;
+  /** Advance animation.play actions in milliseconds; animator-core frames remain authoritative. */
+  updateAnimations(deltaMs: number): void;
+  animationSnapshot(): ThreeAnimationSnapshot;
 };
 
-export type ThreeRendererAdapter = RendererAdapter<ThreeRendererNative, ThreeNativeObject>;
+export type ThreeRendererAdapter = RendererAdapter<ThreeRendererNative, ThreeNativeObject> & {
+  animation: AnimationPlaybackAdapter;
+};
 
 export type ThreeDriverAdapters = DriverAdapterMap & {
   renderer: ThreeRendererAdapter;
   assetLoader: AssetLoaderAdapter;
   camera: ThreeDriverCameraAdapter;
+  camera3D: CameraAdapter3D;
+  animation: AnimationPlaybackAdapter;
 };
 
 export type ThreeGameDriver = GameDriver<ThreeDriverAdapters> & {

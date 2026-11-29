@@ -104,6 +104,7 @@ Animation marker 只驱动脚步、弹壳、枪口闪光、衣物等表现。伤
 
 ```ts
 export type AnimationPlaybackAdapter = {
+  framePolicy?: "changes" | "continuous";
   bind(controllerId: string, binding: AnimatorBindingDefinition, renderObjectId: string): void;
   apply(controllerId: string, frame: AnimationPlaybackFrame): void;
   unbind(controllerId: string): void;
@@ -112,6 +113,8 @@ export type AnimationPlaybackAdapter = {
 ```
 
 Phaser backend 由共享 Driver/Renderer runtime 创建 animation、控制 Sprite playback 并解析 atlas/spritesheet frames。Three backend 使用 AnimationMixer/Action。Adapter 不拥有 gameplay controller state。
+
+`framePolicy` 省略或为 `changes` 时，Core 保持按 parameter/state 变化、marker 或 active one-shot/gameplay phase 提交 frame 的策略，适合能够继续原生播放的 backend。绝对采样 backend 声明 `continuous` 后，每次 `AnimatorRuntime.update` 都收到各绑定 controller 的当前进度，即使 stable state 没有变化。Three adapter 采用该策略，按 `normalizedTime * nativeClip.duration` 写入 pose，不再额外累积 controller 的播放时钟。连续提交不会把 `seek` 变为 true，也不重复发出 marker；暂停、倍速与单步仍由宿主推进的 Core 时间决定。记录、诊断等 adapter 装饰层应透传被包装 adapter 的 `framePolicy`。
 
 Playback frame 的 layer `weight` 和 `mode` 是 backend capability contract。能够混合的 backend 必须执行对应语义；不能执行的 backend 必须在任何 native mutation 前明确拒绝，不能静默忽略。Phaser Sprite playback 只支持 `weight: 1` 的 `replace` layer；需要并行播放时应绑定到独立 RenderNode。weighted/additive layer 应使用具有混合能力的 backend。
 
@@ -234,7 +237,7 @@ contracts / graph definitions / playback contracts
 ## 性能
 
 - Graph 在 controller bind 时编译 state/transition/one-shot/clip 索引并预排序 transition，运行时不逐帧解析字符串表达式或重建排序数组。
-- Controller 按 dirty parameter 或 active transition 更新；静止且无 one-shot 的 controller 不写 backend。
+- `changes` adapter 下 stable controller 没有 dirty parameter、marker 或 active one-shot/gameplay phase 时不写 backend；`continuous` adapter 按宿主 update 持续接收绝对进度，整批提交给 backend。
 - 同一帧对 renderer 的更新批量提交，支持 caller-owned frame buffer。
 - Marker、trace 和 queued one-shot 均有界。`markerHistoryLimit` 限制去重历史；`maxMarkerEventsPerControllerUpdate` 限制单个 controller 每次 update 的补发量，默认保留最近 64 个 marker 并按时间顺序发布。被截断的旧表现 marker 不在后续帧重放，并产生 `animator.marker_catch_up_truncated` diagnostic。
 - benchmark 覆盖 500 active / 1,000 mostly-idle controller、state churn、late-join rebuild 和 dispose retained state。

@@ -23,6 +23,8 @@ Core-first 不表示把第三方底层能力重写进 core。Room、matchmaker�
 
 决策背景与跨包执行规则见 `docs/adr/0026-core-first-domain-semantic-ownership.md`。
 
+内容发布、模拟时间与表现提交也遵守同一所有权：DataRegistry 只原子发布定义；Clock 是模拟步长与剩余时间的唯一来源；Camera Core 定义 3D 状态和投影；Three Driver 执行 native camera 与 Animator 播放并按 host 边界提交绘制。定义发布不隐式迁移正在运行的会话，固定步长不隐式创建另一个主循环。边界与兼容性见 [ADR 0060](adr/0060-composable-runtime-foundations.md)。
+
 ## 总体分层
 
 ```txt
@@ -271,6 +273,9 @@ App Host 可以提供“标准游戏模块”装配入口，但标准游戏模�
 | `@gamekits/world`                                                                        | Runtime facade                                | ECS facade；基础 `GameWorld` 保持最小 CRUD/query，可选 `CheckpointGameWorld` 提供稳定 identity restore。                                                                                   |
 | `@gamekits/world-koota`                                                                  | Runtime adapter                               | Koota adapter；实现基础 facade 与可选稳定 identity checkpoint capability。                                                                                                                 |
 | `@gamekits/core` / `@gamekits/event-bus` / `@gamekits/game-runtime`                      | Core Runtime                                  | 薄内核、事件、GameModule lifecycle。                                                                                                                                                       |
+
+创建 Koota world 的 app/session 持有 `KootaGameWorld.dispose()` 的释放责任；GameRuntime 借用 `GameWorld`
+执行系统，不销毁注入的世界。具体生命周期与释放后的访问约束见 `docs/modules/world.md` 和 ADR 0062。
 
 ## 模块设计索引
 

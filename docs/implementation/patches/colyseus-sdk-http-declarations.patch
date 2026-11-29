@@ -1,0 +1,7 @@
+diff --git a/src/HTTP.ts b/src/HTTP.ts
+--- a/src/HTTP.ts
++++ b/src/HTTP.ts
+@@ -257,2 +257,2 @@ export class HTTP<R extends Router | Router["endpoints"]> {
+     // alias "del()" to "delete()"
+-    public del = this.delete;
++    public del: HTTP<R>["delete"] = this.delete;
