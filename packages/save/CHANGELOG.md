@@ -1,5 +1,14 @@
 # @gamekits/save
 
+## 0.1.0-alpha.10
+
+### Patch Changes
+
+- 3aa7266: Complete runtime foundation and strict package contracts for Lingshan
+- Updated dependencies [3aa7266]
+  - @gamekits/core@0.1.0-alpha.10
+  - @gamekits/platform-core@0.1.0-alpha.10
+
 ## 0.1.0-alpha.9
 
 ### Patch Changes

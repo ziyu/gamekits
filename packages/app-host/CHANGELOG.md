@@ -1,5 +1,34 @@
 # @gamekits/app-host
 
+## 0.1.0-alpha.10
+
+### Patch Changes
+
+- 3aa7266: Complete runtime foundation and strict package contracts for Lingshan
+- Updated dependencies [3aa7266]
+  - @gamekits/animator-core@0.1.0-alpha.10
+  - @gamekits/camera-core@0.1.0-alpha.10
+  - @gamekits/core@0.1.0-alpha.10
+  - @gamekits/data@0.1.0-alpha.10
+  - @gamekits/game-runtime@0.1.0-alpha.10
+  - @gamekits/save@0.1.0-alpha.10
+  - @gamekits/ai-core@0.1.0-alpha.10
+  - @gamekits/asset@0.1.0-alpha.10
+  - @gamekits/audio-core@0.1.0-alpha.10
+  - @gamekits/combat@0.1.0-alpha.10
+  - @gamekits/devtools@0.1.0-alpha.10
+  - @gamekits/driver-core@0.1.0-alpha.10
+  - @gamekits/gas@0.1.0-alpha.10
+  - @gamekits/input-core@0.1.0-alpha.10
+  - @gamekits/multiplayer-core@0.1.0-alpha.10
+  - @gamekits/navigation-core@0.1.0-alpha.10
+  - @gamekits/physics-core@0.1.0-alpha.10
+  - @gamekits/platform-core@0.1.0-alpha.10
+  - @gamekits/tca@0.1.0-alpha.10
+  - @gamekits/ui-core@0.1.0-alpha.10
+  - @gamekits/world@0.1.0-alpha.10
+  - @gamekits/renderer-core@0.1.0-alpha.10
+
 ## 0.1.0-alpha.9
 
 ### Patch Changes
