@@ -153,9 +153,9 @@ npm token fallback 要求：
 当前发布脚本会在发布前检查 npm registry。尚不存在的 `@gamekits/*` 新包会排在已有包之前，
 通过 `NPM_TOKEN` 和 npm CLI 首发；如果发现新包但没有 token，workflow 会在发布任何包之前失败。
 已有包优先通过 npm CLI 使用 Trusted Publishing/OIDC 发布；若 OIDC 环境不存在、包没有对应
-Trusted Publisher 或 npm CLI 返回认证失败，并且存在 `NPM_TOKEN`，才回退到 token publish /
-dist-tag。token 只写入发布 job 的临时 npm userconfig，不能写入仓库、日志、命令参数、PR 描述或
-issue。
+Trusted Publisher 或 npm CLI 返回认证失败，并且存在 `NPM_TOKEN`，才回退到 token publish。
+单独修改 dist-tag 需要对目标包有写权限的 `NPM_TOKEN`。token 只写入发布 job 的临时 npm
+userconfig，不能写入仓库、日志、命令参数、PR 描述或 issue。
 
 新包首发通常不会带 Trusted Publishing provenance；首发后仍建议在 npm package settings 中补
 Trusted Publisher。未补 Trusted Publisher 的包后续版本仍会依赖 `NPM_TOKEN` fallback 发布。
@@ -178,10 +178,13 @@ prerelease 版本标记为 `latest`，也会拒绝通过 additional dist-tag 把
 prerelease。稳定版进入默认安装入口时，发布不带 prerelease 后缀的版本，并直接使用
 `dist-tag=latest`。
 
-Release workflow 会把“版本已存在但 dist-tag 过期”视为需要发布，并走幂等 retag 路径。重复
-发布同一版本时，npm 可能返回 `409 cannot modify pre-existing version` 或
-`403 You cannot publish over the previously published versions`；这两种情况都应继续同步
-dist-tag，而不是失败退出。
+`npm publish --tag` 成功时，npm 同时写入版本和主 dist-tag。此时 registry 读取可能仍返回旧值，
+发布脚本会直接处理下一个包。额外标签在所有包发布后统一检查。
+
+重跑时，预检发现目标版本已存在就跳过上传。如果预检后发生并发发布，npm 返回 `409 cannot
+modify pre-existing version` 或 `403 You cannot publish over the previously published versions`
+也会进入同一恢复路径。主标签已经指向目标版本时继续处理其余包；确需修复标签时，使用
+`npm-release` 环境中对该包有写权限的 `NPM_TOKEN` 执行 `npm dist-tag add`。
 
 ## 故障排查
 
@@ -231,8 +234,10 @@ Publish job 报 E422 provenance / repository mismatch：
 
 Publish job 报版本已经发布：
 
-- 若日志继续出现 `already exists` 和 `tagged ... as ...`，这是幂等 retag 路径，属于正常恢复。
-- 若脚本在 retag 前退出，先修发布脚本，再重新运行失败 job。
+- `already exists` 后直接处理下一个包，表示该版本和主标签已就绪。`tagged ... via NPM_TOKEN`
+  表示脚本修复了标签。
+- 若发布脚本已修复并合入，使用包含修复且 workspace 仍为目标版本的 `main` 触发 Release。
+  GitHub Actions 对原失败 run 执行 **Re-run jobs** 会检出旧提交。
 
 GitHub Release 没创建：
 

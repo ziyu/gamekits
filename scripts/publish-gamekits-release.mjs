@@ -8,6 +8,7 @@ import {
   resolveRequiredDistTags,
   validateDistTagPolicy
 } from "./release-dist-tags.mjs";
+import { fetchPackageMetadata } from "./release-registry.mjs";
 import {
   assertLockstepWorkspaceState,
   assertPreparedReleaseState
@@ -27,7 +28,6 @@ assertLockstepWorkspaceState({ releaseVersion: version, root });
 const packages = resolvePackages();
 const trustedPublisher = hasTrustedPublisherEnvironment();
 const token = resolveToken();
-const publishedNames = [];
 
 if (packages.length === 0) {
   throw new Error("No packages to publish.");
@@ -47,115 +47,34 @@ if (!trustedPublisher && !token) {
 
 const workDir = mkdtempSync(join(tmpdir(), "gamekits-publish-"));
 
-async function publish(plan) {
-  const { isNewPackage, name, slug } = plan;
-  let authMode;
-
-  if (isNewPackage) {
-    console.log(`${name} is new in npm registry; bootstrapping first publish with NPM_TOKEN.`);
-    await publishWithToken(slug);
-    authMode = "token";
-  } else if (trustedPublisher) {
+function publish(plan) {
+  if (!plan.isNewPackage && trustedPublisher) {
     try {
-      await publishWithTrustedPublisher(slug);
-      authMode = "trusted";
+      return publishTarball(plan, "Trusted Publisher");
     } catch (error) {
-      if (!token || !isNpmAuthFailure(error)) {
-        throw error;
-      }
-
+      if (!token || !isNpmAuthFailure(error)) throw error;
       console.warn(
-        `Trusted Publisher publish for @gamekits/${slug}@${version} was not authorized; falling back to NPM_TOKEN.`
+        `Trusted Publisher publish for ${plan.name}@${version} was not authorized; falling back to NPM_TOKEN.`
       );
     }
   }
-
-  if (!authMode) {
-    await publishWithToken(slug);
-    authMode = "token";
-  }
-
-  await syncPrimaryDistTag(name, authMode);
-  publishedNames.push(name);
+  return publishTarball(plan, "NPM_TOKEN");
 }
 
-async function publishWithTrustedPublisher(slug) {
-  const name = `@gamekits/${slug}`;
-  const tarballPath = join(releaseDir, "tarballs", `gamekits-${slug}-${version}.tgz`);
+function publishTarball({ name, slug }, authMode) {
+  const tarball = join(releaseDir, "tarballs", `gamekits-${slug}-${version}.tgz`);
+  const args = ["publish", tarball, "--tag", distTag, "--access", "public", "--registry", registry];
+  if (authMode === "NPM_TOKEN") args.push("--userconfig", writeNpmTokenConfig(slug, "publish"));
+  args.push("--loglevel", "warn");
 
   try {
-    execFileSync(
-      "npm",
-      [
-        "publish",
-        tarballPath,
-        "--tag",
-        distTag,
-        "--access",
-        "public",
-        "--registry",
-        registry,
-        "--loglevel",
-        "warn"
-      ],
-      {
-        encoding: "utf8",
-        stdio: "pipe"
-      }
-    );
-    console.log(`published ${name}@${version} via Trusted Publisher`);
+    execFileSync("npm", args, { encoding: "utf8", stdio: "pipe" });
   } catch (error) {
-    if (isNpmAlreadyPublished(error)) {
-      console.log(`${name}@${version} already exists`);
-    } else {
-      throw error;
-    }
+    if (isNpmAlreadyPublished(error)) return "already-published";
+    throw new Error(`${name}@${version} publish failed via ${authMode}: ${commandOutput(error)}`);
   }
-}
-
-async function publishWithToken(slug) {
-  if (!token) {
-    throw new Error(
-      `Cannot publish @gamekits/${slug}@${version}: Trusted Publisher is unavailable and NPM_TOKEN is not set.`
-    );
-  }
-
-  const name = `@gamekits/${slug}`;
-  const tarballPath = join(releaseDir, "tarballs", `gamekits-${slug}-${version}.tgz`);
-  const userConfigPath = writeNpmTokenConfig(slug, "publish");
-
-  try {
-    execFileSync(
-      "npm",
-      [
-        "publish",
-        tarballPath,
-        "--tag",
-        distTag,
-        "--access",
-        "public",
-        "--registry",
-        registry,
-        "--userconfig",
-        userConfigPath,
-        "--loglevel",
-        "warn"
-      ],
-      {
-        encoding: "utf8",
-        stdio: "pipe"
-      }
-    );
-  } catch (error) {
-    if (isNpmAlreadyPublished(error)) {
-      console.log(`${name}@${version} already exists`);
-      return;
-    }
-
-    throw new Error(`${name}@${version} publish failed via NPM_TOKEN: ${commandOutput(error)}`);
-  }
-
-  console.log(`published ${name}@${version} via NPM_TOKEN`);
+  console.log(`published ${name}@${version} via ${authMode}`);
+  return "published";
 }
 
 try {
@@ -188,99 +107,35 @@ try {
   }
 
   for (const plan of orderedPackagePlans) {
-    await publish(plan);
+    // A successful npm publish --tag writes the version and its primary tag together.
+    if (!plan.versionExists && publish(plan) === "published") continue;
+    console.log(`${plan.name}@${version} already exists`);
+    if (!plan.primaryTagCurrent) await syncDistTags(plan.name, [distTag]);
   }
-  await syncDeferredDistTags();
+  await syncDeferredDistTags(orderedPackagePlans);
 } finally {
   rmSync(workDir, { recursive: true, force: true });
 }
 
-async function syncDeferredDistTags() {
-  const uniqueNames = [...new Set(publishedNames)].sort();
-  const preferredAuthMode = trustedPublisher ? "trusted" : "token";
-
-  for (const name of uniqueNames) {
-    const metadata = await fetchPackageMetadata(name);
-    const tags = resolveRequiredDistTags({
-      additionalDistTags,
-      distTag,
-      version
-    }).filter((tag) => tag !== distTag && metadata?.["dist-tags"]?.[tag] !== version);
-
-    if (tags.length === 0) {
-      continue;
-    }
-
-    console.log(`Synchronizing deferred dist-tag(s) ${tags.join(", ")} for ${name}@${version}.`);
-    await syncDistTags(name, tags, preferredAuthMode);
-  }
-}
-
-async function syncPrimaryDistTag(name, authMode) {
-  const metadata = await fetchPackageMetadata(name);
-  if (metadata?.["dist-tags"]?.[distTag] === version) {
-    return;
-  }
-
-  await syncDistTags(name, [distTag], authMode);
-}
-
-async function syncDistTags(name, tags, authMode) {
-  for (const tag of tags) {
-    if (authMode === "trusted") {
-      try {
-        setDistTagWithTrustedPublisher(name, tag);
-        continue;
-      } catch (error) {
-        if (!token || !isNpmAuthFailure(error)) {
-          throw error;
-        }
-
-        console.warn(
-          `Trusted Publisher dist-tag sync for ${name}@${version} was not authorized; falling back to NPM_TOKEN.`
-        );
-      }
-    }
-
-    setDistTagWithToken(name, tag);
-  }
-}
-
-async function fetchPackageMetadata(name) {
-  const response = await fetch(registryPackageUrl(name), {
-    headers: {
-      Accept: "application/json"
-    }
-  });
-
-  if (response.status === 200) {
-    return response.json();
-  }
-
-  if (response.status === 404) {
-    return undefined;
-  }
-
-  const body = await response.text();
-  throw new Error(`Unable to read ${name} metadata: HTTP ${response.status}: ${body}`);
-}
-
-function setDistTagWithTrustedPublisher(name, tag) {
-  execFileSync(
-    "npm",
-    ["dist-tag", "add", `${name}@${version}`, tag, "--registry", registry, "--loglevel", "warn"],
-    {
-      encoding: "utf8",
-      stdio: "pipe"
-    }
+async function syncDeferredDistTags(plans) {
+  const tags = resolveRequiredDistTags({ additionalDistTags, distTag }).filter(
+    (tag) => tag !== distTag
   );
-  console.log(`tagged ${name}@${version} as ${tag} via Trusted Publisher`);
+  if (tags.length === 0) return;
+  for (const { name } of plans) await syncDistTags(name, tags);
+}
+
+async function syncDistTags(name, tags) {
+  const metadata = await fetchPackageMetadata(registry, name);
+  for (const tag of tags) {
+    if (metadata?.["dist-tags"]?.[tag] !== version) setDistTagWithToken(name, tag);
+  }
 }
 
 function setDistTagWithToken(name, tag) {
   if (!token) {
     throw new Error(
-      `Cannot set ${name}@${version} dist-tag "${tag}": Trusted Publisher is unavailable and NPM_TOKEN is not set.`
+      `Cannot set ${name}@${version} dist-tag "${tag}": Trusted Publisher only authorizes publish. NPM_TOKEN is not set. Configure a token with write access to this package in npm-release.`
     );
   }
 
@@ -307,17 +162,17 @@ function setDistTagWithToken(name, tag) {
       }
     );
   } catch (error) {
+    if (isNpmAuthFailure(error)) {
+      throw new Error(
+        `Cannot set ${name}@${version} dist-tag "${tag}": npm rejected NPM_TOKEN. Configure a valid token with write access to this package in npm-release. ${commandOutput(error)}`
+      );
+    }
     throw new Error(
       `${name}@${version} dist-tag "${tag}" failed via NPM_TOKEN: ${commandOutput(error)}`
     );
   }
 
   console.log(`tagged ${name}@${version} as ${tag} via NPM_TOKEN`);
-}
-
-function registryPackageUrl(name) {
-  const base = registry.endsWith("/") ? registry : `${registry}/`;
-  return `${base}${encodeURIComponent(name)}`;
 }
 
 function nameToSlug(name) {
@@ -328,9 +183,11 @@ async function resolvePackagePlans(slugs) {
   const plans = [];
   for (const slug of slugs) {
     const name = `@gamekits/${slug}`;
-    const metadata = await fetchPackageMetadata(name);
+    const metadata = await fetchPackageMetadata(registry, name);
     plans.push({
       isNewPackage: metadata === undefined,
+      versionExists: Boolean(metadata?.versions?.[version]),
+      primaryTagCurrent: metadata?.["dist-tags"]?.[distTag] === version,
       name,
       slug
     });
@@ -378,7 +235,6 @@ function writeNpmTokenConfig(slug, purpose) {
       `registry=${registryUrl}`,
       `@gamekits:registry=${registryUrl}`,
       `${npmAuthConfigKey(registryUrl)}:_authToken=${token}`,
-      "always-auth=true",
       ""
     ].join("\n")
   );

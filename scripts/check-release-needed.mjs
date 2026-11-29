@@ -7,6 +7,7 @@ import {
   resolveRequiredDistTags,
   validateDistTagPolicy
 } from "./release-dist-tags.mjs";
+import { fetchPackageMetadata } from "./release-registry.mjs";
 import { assertLockstepWorkspaceState } from "./release-workspace-state.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -22,7 +23,7 @@ const packageNames = resolvePackageNames();
 const missingPackages = [];
 const staleDistTags = [];
 for (const packageName of packageNames) {
-  const metadata = await fetchPackageMetadata(packageName);
+  const metadata = await fetchPackageMetadata(registry, packageName);
   if (!metadata?.versions?.[version]) {
     missingPackages.push(packageName);
     continue;
@@ -60,31 +61,6 @@ if (shouldPublish) {
   console.log(
     `All ${packageNames.length} @gamekits package(s) are already published and tagged at ${version}.`
   );
-}
-
-async function fetchPackageMetadata(name) {
-  const response = await fetch(registryPackageUrl(name), {
-    headers: {
-      Accept: "application/json"
-    }
-  });
-
-  if (response.status === 200) {
-    return response.json();
-  }
-
-  if (response.status === 404) {
-    return undefined;
-  }
-
-  const body = await response.text();
-  throw new Error(`Unable to check ${name} in npm registry: HTTP ${response.status} ${body}`);
-}
-
-function registryPackageUrl(name) {
-  const base = registry.endsWith("/") ? registry : `${registry}/`;
-  const encodedName = encodeURIComponent(name);
-  return `${base}${encodedName}`;
 }
 
 function resolvePackageNames() {
