@@ -186,6 +186,7 @@
 
 - TypeScript project references 继续声明包依赖图；Turbo 负责按图构建 library package。App build 使用 `tsc -p tsconfig.json --noEmit` 只检查当前 app，不能递归 emit 引用包；需要输出自身产物的 private package 使用 `tsc -p tsconfig.json`。
 - 发布用 library bundler 输出可被 Node ESM 和主流 bundler 消费的 JS、类型声明和 CSS 产物。
+- 保留 declaration tree 的包也必须从真实 tarball 通过严格 NodeNext 与 Bundler 消费检查；相对声明引用和 declaration map 的产物规范化规则见 `docs/adr/0061-node-compatible-declaration-artifacts.md`。不得用消费方源码 aliases 或 `skipLibCheck` 隐藏发布类型错误。
 - Rolldown 系工具链优先通过 `tsdown` 试点和接入；若不能满足 package dry-run、d.ts、external、CSS 和 smoke test 门禁，再回退到直接 Rolldown 配置或其他成熟 library bundler。
 - 所有内部 `@gamekits/*` 依赖和大型第三方 runtime 在 library build 中保持 external，不把相邻包或 Phaser、React、Tauri 等 runtime 打进 facade 包。
 - package build helper 复制 CSS 或其他静态发布入口时，应在 bundler clean 和 JS/d.ts 输出完成后执行，避免 `dist` 被后续 clean 步骤清空。

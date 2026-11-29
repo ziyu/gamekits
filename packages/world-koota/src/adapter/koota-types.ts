@@ -10,6 +10,7 @@ export type KootaEntity = {
 };
 
 export type KootaNativeWorld = {
+  destroy: () => void;
   spawn: (...traits: any[]) => KootaEntity;
   has: (entity: KootaEntity) => boolean;
   query: (...traits: any[]) => KootaEntity[];

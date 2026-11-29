@@ -2,9 +2,9 @@
 
 日期：2026-11-29。
 
-状态：首批框架基础改造完成全仓回归和定向发布产物消费验证；全量联网安装等待 Release Verify，游戏与编辑器迁移仍为后续工作。
+状态：首批框架基础改造已完成；第二批推进领域内容契约、真实恢复会话与编辑器消费，并补齐发布类型检查和世界释放。全量发布仍受 Colyseus SDK 上游声明错误阻塞，不能把已通过的领域消费路径等同于全部包可发布。
 
-基准：GameKits `96c6ad65182675356703f21d141721921c8281e4`。本工作流只修改 GameKits，不修改 Lingshan、LingshanCore 或两个编辑器的仓库，也不发布新版本。
+首批基准：GameKits `96c6ad65182675356703f21d141721921c8281e4`。首批仅修改 GameKits；第二批在各自仓库推进 LingshanCore 与两个编辑器，领域私有实现仍留在其所属仓库。各批均通过可审阅分支交付，不直接发布 npm。
 
 ## 目标与所有权
 
@@ -44,7 +44,7 @@
 
 ## 接入顺序与完成条件
 
-以下是后续迁移工作，不算作本批已经实现的能力。每一步应以实际游戏/编辑器 fixture 验收，不能只靠 API 名称对齐。
+以下完成条件覆盖全面迁移；第二批的具体推进见文末，不能把一个领域模块或编辑器内容接入视为整条迁移已经结束。每一步应以实际游戏/编辑器 fixture 验收，不能只靠 API 名称对齐。
 
 ### 1. 统一领域内容契约
 
@@ -89,7 +89,7 @@
 - GPU/WebGL 驱动、浏览器模型加载及 Lingshan 的实际美术资产仍须在真实目标环境验收；CPU Three 对照不能替代它们。
 - 不自动把整个 LingshanCore 搬进 GameKits，也不在该公共仓库存放游戏私有源码或内容。
 
-## 验证记录
+## 首批验证记录（历史）
 
 环境：Node 24、仓库锁定的 pnpm 11.1.2。所有性能门槛保留仓库原预算。
 
@@ -112,3 +112,42 @@
 类型消费采用与仓库一致的 ESNext + Bundler、strict + skipLibCheck。额外的 NodeNext 探测未通过：AppHost 当前 `bundleDts=false` 的声明使用无扩展名目录 re-export，导致 `createStandardCamera3DModule` 类型出口无法解析；JS 出口及 Bundler 模式正常。需要直接以 NodeNext 消费类型的应用，应先补齐声明打包兼容，不能把本次 Bundler smoke 当作该模式的验收。
 
 最终源码已重建 GitNexus 索引，`detect_changes(scope: "all")` 完整返回 81 个变更文件、934 个 symbols、74 条受影响 flows，风险为 CRITICAL，`partial=false`、`truncated=false`。重点复核了 Data、Clock/GameRuntime、Save、Animator、Three 和标准 AppHost 的调用范围。当前环境的 FTS 扩展不可用，不影响本次图查询；静态 flow 提取本身仍有上限，动态属性分派和 UNKNOWN 结果通过文本调用链与实际运行测试补证，不能把未列出的调用理解为无影响。
+
+## 第二批：真实消费与生命周期
+
+### 实现边界
+
+- 声明产物按 AST 定位真实相对模块引用，解析到已生成的包内声明后写入 Node 兼容扩展名，并同步调整 declaration map。共享构建脚本进入 Turbo 的全局依赖，避免复用旧声明。发布验收在独立 tarball 项目对公开入口运行 NodeNext 与 Bundler strict 检查，`skipLibCheck=false`。具体策略见 ADR 0061。
+- 发布包补齐实际公开类型引用需要的 Three、React 与 Colyseus 环境声明依赖。Rapier 使用官方 0.20.0 包，保留 native 类型身份，并在公开声明显式引入其需要的标准 `esnext.disposable` 类型库；两维 adapter 原有 19 项测试通过。
+- Outpost 状态投影的集合参数只约束实际使用的 `keys/delete/set`，不再错误要求 Colyseus `MapSchema` 实现原生 `Map` 的全部迭代器能力；同步算法不变。
+- `KootaGameWorld.dispose()` 由创建方显式调用，清理 native world 和 adapter 索引；释放后的旧引用不能访问后来复用的世界 ID。GameRuntime 仍借用注入的 world，所有权见 ADR 0062。
+- LingshanCore 统一角色 v5、战斗项目 v3 和历史迁移；原游戏模拟作为真正的 GameKits GameModule/SaveContributor 接入，不创建第二个 Core Runtime。编辑器从同一固定 Core 包消费内容、规范化与战斗执行器，实际角色 envelope 进入战斗预览和导出。
+
+### 真实领域验收
+
+正常安装的独立项目消费 25 个实际 GameKits 候选 tarball 和 Core 包，12 项运行场景、NodeNext 与 Bundler 两种严格类型检查均通过。营造中途存档保留 850 ms 未消费时间，在不同工作预算的独立候选会话恢复后，完整领域状态、命令序号与 RNG 精确延续。损坏或缺失 section、后置 restore、activate、RNG 和 timing 失败均保留当前会话。
+
+该验收实际暴露了原 Koota adapter 缺少释放入口的问题：第 17 次创建失败。修复后，40 次交替成功/失败恢复及 24 次候选安装失败全部归还 world；adapter 自身另有 40 次创建/释放与旧引用隔离回归。独立重构前旧 v1 存档的暂停、倍速、采集、营造全状态结果也通过对比，不使用新实现生成自己的预期值。
+
+角色/战斗 canonical、编辑器操作和 UI 验收保存在所属私有仓库。该进展不代表正式游戏宿主、Three Driver 表现或正式战斗都已完成切换；战斗预览 read-model snapshot 仍不能代替完整续战 checkpoint。
+
+### 第二批全库回归
+
+以下检查在同一最终实现上顺序执行，避免并行构建清理彼此的 `dist`。子任务也使用仓库固定的 pnpm 11.1.2。
+
+| 检查                   | 结果                                                                                                                                                              |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `corepack pnpm build`  | 52/52 tasks 通过                                                                                                                                                  |
+| `corepack pnpm test`   | 95/95 tasks 通过；48 个包/应用、203 个文件中的 1,232 项 Vitest 测试通过，另有 11 项 root 测试通过；无失败或跳过                                                   |
+| `corepack pnpm lint`   | 95/95 tasks 通过                                                                                                                                                  |
+| `corepack pnpm format` | 全仓格式检查通过                                                                                                                                                  |
+| world 基准             | 10,000 实体、5,000 移动实体：spawn/add 24.09 ms，query/update 10.06 ms；仅为当前环境单次观测                                                                      |
+| Outpost 实际页面       | dev server 与 Colyseus 启动、HTTP 200、React 大厅与操作按钮正常；Chromium/WebGL2，无 page error、console error、请求失败或 Vite error overlay；范围不包含对战流程 |
+
+当前执行环境限制 tsx CLI 的 IPC socket，world 基准使用 `TSX_TSCONFIG_PATH=tsconfig.base.json node --import tsx scripts/world-benchmark.ts` 运行相同脚本，没有修改基准代码或预算。
+
+第二批提交前已重建 GitNexus 索引，并对全部已暂存改动执行 `detect_changes(scope: "all")`；结果无 `partial` 或 `truncated`，检测到的流程风险为 medium。另行检查的 `createKootaWorld` upstream 影响范围为 CRITICAL，已在实现前报告并覆盖生命周期回归。静态流程提取仍存在候选和分支上限，不能把未列出的动态调用视为无影响；声明消费、真实会话和全库测试为其提供运行证据。
+
+### 发布状态
+
+本批不会以 `skipLibCheck`、环境中的第三方声明修改或删除失败包来伪造完整发布通过。Colyseus SDK 的 `HTTP.del` 生成声明存在两处上游 TS2344，普通完整消费者仍会遇到；严格全包 Release Verify 保留该失败。已修复的包、明确标注的定向诊断及上游最小修复建议见 [声明消费验收记录](declaration-consumer-acceptance.md)。

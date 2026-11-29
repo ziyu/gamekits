@@ -27,6 +27,8 @@
     "@colyseus/ws-transport": "^0.17.13",
     "@gamekits/core": "workspace:*",
     "@gamekits/multiplayer-core": "workspace:*",
+    "@types/debug": "^4.1.13",
+    "@types/express": "^5.0.6",
     "express": "^5.2.1"
   },
   "files": [

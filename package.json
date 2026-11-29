@@ -18,8 +18,9 @@
     "dev:three": "turbo run dev --filter=three-demo",
     "dev:physics2d": "turbo run dev --filter=physics-2d-lab",
     "dev:physics3d": "turbo run dev --filter=physics-3d-lab",
-    "test": "node --test scripts/release-workspace-state.test.mjs && turbo run test",
+    "test": "node --test scripts/release-workspace-state.test.mjs scripts/declaration-artifacts.test.mjs && turbo run test",
     "test:release-state": "node --test scripts/release-workspace-state.test.mjs",
+    "test:declarations": "node --test scripts/declaration-artifacts.test.mjs",
     "test:multiplayer": "turbo run test --filter=multiplayer-demo",
     "test:outpost": "turbo run test --filter=multiplayer-outpost-siege-demo",
     "test:arena": "turbo run test --filter=multiplayer-physics-arena-demo",
@@ -92,6 +93,7 @@
   },
   "devDependencies": {
     "@changesets/cli": "^2.31.0",
+    "@jridgewell/sourcemap-codec": "1.5.5",
     "@types/node": "^22.15.17",
     "oxfmt": "0.48.0",
     "oxlint": "1.63.0",

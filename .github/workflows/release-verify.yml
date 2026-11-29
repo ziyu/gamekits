@@ -7,8 +7,12 @@ on:
       - "packages/**/README.md"
       - "packages/**/package.json"
       - "scripts/build-library-package.mjs"
+      - "scripts/declaration-artifacts*.mjs"
       - "scripts/*release*.mjs"
       - "scripts/verify-gamekits-release.ts"
+      - "scripts/verify-package-types.mjs"
+      - "package.json"
+      - "turbo.json"
       - "pnpm-lock.yaml"
       - ".github/workflows/release-verify.yml"
   workflow_dispatch:

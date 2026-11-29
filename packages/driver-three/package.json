@@ -23,12 +23,12 @@
     "@gamekits/core": "workspace:*",
     "@gamekits/driver-core": "workspace:*",
     "@gamekits/renderer-core": "workspace:*",
+    "@types/three": "^0.184.1",
     "three": "^0.181.2"
   },
   "devDependencies": {
     "@gamekits/data": "workspace:*",
-    "@gamekits/test-utils": "workspace:*",
-    "@types/three": "^0.184.1"
+    "@gamekits/test-utils": "workspace:*"
   },
   "files": [
     "dist"

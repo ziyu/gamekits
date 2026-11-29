@@ -61,6 +61,11 @@ export type GameWorld = {
 - 不向公共 API 暴露 Koota 类型。
 - 必须通过 world conformance tests，包括 stable-id spawn、精确 component membership、scope 外状态保留和失败前验证。
 
+`createKootaWorld()` 返回 `KootaGameWorld`，在 `CheckpointGameWorld` 上增加幂等 `dispose()` 与
+`isDisposed()`。释放会销毁 native world、归还底层世界实例名额并清理 adapter 索引；只 despawn 实体不能替代释放。
+释放后所有 world 读写、查询和 checkpoint 实体操作都抛出 `world.disposed`，防止旧引用访问已重新分配的 native ID。
+创建 world 的 app/session 持有释放责任；GameRuntime 接收的是借用的 `GameWorld`，不会在自己的 dispose 中销毁它。
+
 替换 ECS 时，业务代码不应重写。
 
 ## System 边界
@@ -104,6 +109,7 @@ Save 仍负责版本迁移、跨内容版本兼容和业务 identity mapping。
 
 - World adapter 必须持续跑 conformance tests。新增 adapter 时先证明 spawn/despawn/add/get/set/remove/query/count 行为一致，再优化底层性能。
 - 游戏或 App Host 集成 World 时只暴露 `GameWorld` facade 给 GameModule，不把 Koota、bitecs 或其他 ECS 后端实例传给业务层。
+- 创建 Koota world 的会话在所有 GameModule 清理完成后，于 `finally` 中释放 world；候选会话创建失败也必须归还 native world 名额。
 - Save 集成 World 时通过显式可保存组件和 entity mapping，不让 `@gamekits/world` 强行规定完整存档 schema。
 - Multiplayer rollback 集成只把实际参与该 domain 的 entity/component 交给 checkpoint controller；使用独立 Physics
   contributor 时，World contributor 不再重复拥有 Physics component。

@@ -274,6 +274,9 @@ App Host 可以提供“标准游戏模块”装配入口，但标准游戏模�
 | `@gamekits/world-koota`                                                                  | Runtime adapter                               | Koota adapter；实现基础 facade 与可选稳定 identity checkpoint capability。                                                                                                                 |
 | `@gamekits/core` / `@gamekits/event-bus` / `@gamekits/game-runtime`                      | Core Runtime                                  | 薄内核、事件、GameModule lifecycle。                                                                                                                                                       |
 
+创建 Koota world 的 app/session 持有 `KootaGameWorld.dispose()` 的释放责任；GameRuntime 借用 `GameWorld`
+执行系统，不销毁注入的世界。具体生命周期与释放后的访问约束见 `docs/modules/world.md` 和 ADR 0062。
+
 ## 模块设计索引
 
 - Core / Runtime：`docs/modules/core-runtime.md`

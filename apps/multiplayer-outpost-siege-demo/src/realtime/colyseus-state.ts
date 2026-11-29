@@ -1098,7 +1098,16 @@ function collectionEntries(value: unknown): Array<[string, unknown]> | undefined
   );
 }
 
-function removeMissingKeys<T>(collection: Map<string, T>, desired: ReadonlySet<string>): void {
+interface MutableStringCollection<T> {
+  keys(): Iterable<string>;
+  delete(key: string): boolean;
+  set(key: string, value: T): unknown;
+}
+
+function removeMissingKeys<T>(
+  collection: MutableStringCollection<T>,
+  desired: ReadonlySet<string>
+): void {
   for (const key of collection.keys()) {
     if (!desired.has(key)) {
       collection.delete(key);
@@ -1106,7 +1115,10 @@ function removeMissingKeys<T>(collection: Map<string, T>, desired: ReadonlySet<s
   }
 }
 
-function syncNumberMap(collection: Map<string, number>, desired: Record<string, number>): void {
+function syncNumberMap(
+  collection: MutableStringCollection<number>,
+  desired: Record<string, number>
+): void {
   const keys = new Set<string>();
   for (const [key, value] of Object.entries(desired)) {
     keys.add(key);

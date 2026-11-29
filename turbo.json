@@ -1,5 +1,6 @@
 {
   "$schema": "https://turbo.build/schema.json",
+  "globalDependencies": ["scripts/build-library-package.mjs", "scripts/declaration-artifacts.mjs"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],

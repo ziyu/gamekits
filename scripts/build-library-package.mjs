@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { rewriteDeclarationImports } from "./declaration-artifacts.mjs";
 
 const packageRoot = process.cwd();
 const manifest = JSON.parse(readFileSync(join(packageRoot, "package.json"), "utf8"));
@@ -89,3 +90,4 @@ execFileSync(
 
 removeBuildInfo(packageRoot);
 copyConfiguredFiles();
+rewriteDeclarationImports(join(packageRoot, "dist"));
