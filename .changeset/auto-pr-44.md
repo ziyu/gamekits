@@ -1,18 +1,18 @@
 ---
-"@gamekits/animator-core": minor
-"@gamekits/app-host": minor
-"@gamekits/camera-core": minor
-"@gamekits/core": minor
-"@gamekits/data": minor
-"@gamekits/devtools-ui": minor
-"@gamekits/driver-three": minor
-"@gamekits/game-runtime": minor
-"@gamekits/multiplayer-colyseus": minor
-"@gamekits/physics-rapier2d": minor
-"@gamekits/physics-rapier3d": minor
-"@gamekits/react-ui": minor
-"@gamekits/save": minor
-"@gamekits/world-koota": minor
+"@gamekits/animator-core": patch
+"@gamekits/app-host": patch
+"@gamekits/camera-core": patch
+"@gamekits/core": patch
+"@gamekits/data": patch
+"@gamekits/devtools-ui": patch
+"@gamekits/driver-three": patch
+"@gamekits/game-runtime": patch
+"@gamekits/multiplayer-colyseus": patch
+"@gamekits/physics-rapier2d": patch
+"@gamekits/physics-rapier3d": patch
+"@gamekits/react-ui": patch
+"@gamekits/save": patch
+"@gamekits/world-koota": patch
 ---
 
-feat: harden runtime foundations and package consumers
+Complete runtime foundation and strict package contracts for Lingshan
