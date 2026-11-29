@@ -1,5 +1,13 @@
 # @gamekits/navigation-navmesh
 
+## 0.1.0-alpha.10
+
+### Patch Changes
+
+- Updated dependencies [3aa7266]
+  - @gamekits/data@0.1.0-alpha.10
+  - @gamekits/navigation-core@0.1.0-alpha.10
+
 ## 0.1.0-alpha.9
 
 ### Patch Changes

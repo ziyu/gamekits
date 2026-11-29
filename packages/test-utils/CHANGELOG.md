@@ -1,5 +1,19 @@
 # @gamekits/test-utils
 
+## 0.1.0-alpha.10
+
+### Patch Changes
+
+- Updated dependencies [3aa7266]
+  - @gamekits/animator-core@0.1.0-alpha.10
+  - @gamekits/ai-core@0.1.0-alpha.10
+  - @gamekits/audio-core@0.1.0-alpha.10
+  - @gamekits/navigation-core@0.1.0-alpha.10
+  - @gamekits/platform-core@0.1.0-alpha.10
+  - @gamekits/event-bus@0.1.0-alpha.10
+  - @gamekits/world@0.1.0-alpha.10
+  - @gamekits/renderer-core@0.1.0-alpha.10
+
 ## 0.1.0-alpha.9
 
 ### Patch Changes

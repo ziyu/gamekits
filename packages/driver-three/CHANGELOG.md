@@ -1,5 +1,18 @@
 # @gamekits/driver-three
 
+## 0.1.0-alpha.10
+
+### Patch Changes
+
+- 3aa7266: Complete runtime foundation and strict package contracts for Lingshan
+- Updated dependencies [3aa7266]
+  - @gamekits/animator-core@0.1.0-alpha.10
+  - @gamekits/camera-core@0.1.0-alpha.10
+  - @gamekits/core@0.1.0-alpha.10
+  - @gamekits/asset@0.1.0-alpha.10
+  - @gamekits/driver-core@0.1.0-alpha.10
+  - @gamekits/renderer-core@0.1.0-alpha.10
+
 ## 0.1.0-alpha.9
 
 ### Patch Changes
