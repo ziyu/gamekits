@@ -44,6 +44,7 @@ import type {
   SaveContributorPolicy,
   SaveManager,
   SaveMigrationRegistry,
+  SaveSectionMigrationRegistry,
   SaveStore,
   SaveVersion
 } from "@gamekits/save";
@@ -196,6 +197,7 @@ export type StandardSaveOptions<TContext> = {
   store?: StandardValue<SaveStore, TContext> | undefined;
   codec?: StandardValue<SaveCodec, TContext> | undefined;
   migrations?: StandardValue<SaveMigrationRegistry, TContext> | undefined;
+  sectionMigrations?: StandardValue<SaveSectionMigrationRegistry, TContext> | undefined;
   serviceContext?: StandardValue<StandardSaveServiceContextOptions, TContext> | undefined;
   contributorPolicy?: StandardValue<SaveContributorPolicy, TContext> | undefined;
   contributors?(

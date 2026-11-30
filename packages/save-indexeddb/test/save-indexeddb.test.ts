@@ -49,6 +49,50 @@ async function write(store: IndexedDbSaveStore, value: number, id = "slot") {
 }
 
 describe("IndexedDB transactional saves", () => {
+  it("exports and replaces metadata without granting a stale session write authority", async () => {
+    const f = fixture(),
+      current = f.open(),
+      stale = f.open(),
+      unread = f.open();
+    await write(current, 1);
+    await stale.read("slot");
+    await write(current, 2);
+    expect(await stale.peek("slot")).toEqual(bytes(2));
+    await stale.replace("slot", bytes(2), bytes(3), { id: "slot", label: "Renamed" });
+    await expect(write(stale, 4)).rejects.toMatchObject({ code: "save.write_conflict" });
+    expect(await unread.peek("slot")).toEqual(bytes(3));
+    await expect(write(unread, 4)).rejects.toMatchObject({ code: "save.write_conflict" });
+    expect(await current.peek("slot")).toEqual(bytes(3));
+  });
+  it("carries an accepted checkpoint lease across its own rename and keeps the gameplay backup", async () => {
+    const f = fixture(),
+      current = f.open();
+    await write(current, 1);
+    await write(current, 2);
+    await current.replace("slot", bytes(2), bytes(3), { id: "slot", label: "Renamed" });
+    expect(await f.open().readBackup("slot")).toEqual(bytes(1));
+    await write(current, 4);
+    const observer = f.open();
+    expect(await observer.read("slot")).toEqual(bytes(4));
+    expect(await observer.readBackup("slot")).toEqual(bytes(3));
+  });
+  it("only commits one concurrent metadata replacement of the same bytes", async () => {
+    const f = fixture(),
+      a = f.open(),
+      b = f.open();
+    await write(a, 1);
+    const results = await Promise.allSettled([
+      a.replace("slot", bytes(1), bytes(2), { id: "slot", label: "A" }),
+      b.replace("slot", bytes(1), bytes(3), { id: "slot", label: "B" })
+    ]);
+    expect(results.filter(({ status }) => status === "fulfilled")).toHaveLength(1);
+    expect(results.filter(({ status }) => status === "rejected")).toHaveLength(1);
+    const winner = await a.peek("slot");
+    await expect(a.replace("slot", bytes(1), bytes(9), { id: "slot" })).rejects.toMatchObject({
+      code: "save.write_conflict"
+    });
+    expect(await a.peek("slot")).toEqual(winner);
+  });
   it("persists data, metadata and one previous revision across connections", async () => {
     const f = fixture(),
       first = f.open();

@@ -13,6 +13,13 @@ export type IndexedDbSaveStoreOptions = {
   onDiagnostic?(event: IndexedDbSaveDiagnostic): void;
 };
 export type IndexedDbSaveStore = SaveStore & {
+  peek(slotId: string): Promise<Uint8Array>;
+  replace(
+    slotId: string,
+    expectedData: Uint8Array,
+    data: Uint8Array,
+    metadata: SaveSlotSummary
+  ): Promise<void>;
   readBackup(slotId: string): Promise<Uint8Array>;
   dispose(): Promise<void>;
 };

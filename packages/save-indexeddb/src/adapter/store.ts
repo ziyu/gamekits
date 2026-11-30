@@ -80,9 +80,9 @@ export function createIndexedDbSaveStore(options: IndexedDbSaveStoreOptions): In
       { slotId: record.id }
     );
   }
-  async function read(id: string, backupOnly = false): Promise<Uint8Array> {
+  async function read(id: string, backupOnly = false, observe = true): Promise<Uint8Array> {
     const record = await readSlot(await database(), id);
-    revisions.set(id, record?.revision);
+    if (observe) revisions.set(id, record?.revision);
     validateRecord(record, id);
     return new Uint8Array((await selectVersion(record, backupOnly)).data);
   }
@@ -126,6 +126,9 @@ export function createIndexedDbSaveStore(options: IndexedDbSaveStoreOptions): In
       return summaries;
     },
     read,
+    peek(id) {
+      return read(id, false, false);
+    },
     readBackup(id) {
       return read(id, true);
     },
@@ -150,6 +153,35 @@ export function createIndexedDbSaveStore(options: IndexedDbSaveStoreOptions): In
         await commitSlot(db, id, previous?.revision, next);
         revisions.set(id, next.revision);
         emit({ code: "save.committed", slotId: id, message: "Committed save and backup" });
+      });
+    },
+    replace(id, expectedData, data, metadata) {
+      const expected = new Uint8Array(expectedData);
+      const copy = new Uint8Array(data);
+      const summary = structuredClone({ ...metadata, id });
+      return mutate(async () => {
+        if (options.maxSaveBytes !== undefined && copy.byteLength > options.maxSaveBytes) {
+          throw new GameError("save.size_exceeded", "Save exceeds maxSaveBytes", { slotId: id });
+        }
+        const db = await database();
+        const previous = await readSlot(db, id);
+        validateRecord(previous, id);
+        const version = await selectVersion(previous);
+        if (
+          version.data.byteLength !== expected.byteLength ||
+          !version.data.every((value, index) => value === expected[index])
+        )
+          throw conflict(id);
+        const next: StoredSlot = {
+          ...previous,
+          revision: crypto.randomUUID(),
+          current: await createStoredVersion(copy, summary)
+        };
+        await commitSlot(db, id, previous.revision, next);
+        // A rename may carry an already accepted checkpoint lease forward. A stale or
+        // merely observing session must not acquire authority over newer gameplay.
+        if (revisions.get(id) === previous.revision) revisions.set(id, next.revision);
+        emit({ code: "save.metadata_committed", slotId: id, message: "Replaced save metadata" });
       });
     },
     delete(id) {

@@ -35,7 +35,11 @@ import {
   createPhysicsHandle,
   createPhysicsInterpolationStore
 } from "@gamekits/physics-core";
-import { createMemorySaveStore } from "@gamekits/save";
+import {
+  createJsonSaveCodec,
+  createMemorySaveStore,
+  createSaveSectionMigrationRegistry
+} from "@gamekits/save";
 import { type GameWorld } from "@gamekits/world";
 import { createTcaHandle, createTcaRuleDataType } from "@gamekits/tca";
 import { createUiRuntime } from "@gamekits/ui-core";
@@ -443,6 +447,59 @@ describe("configured app host", () => {
       id: "save",
       standard: "save"
     });
+  });
+
+  it("passes section migration policy through the standard save service", async () => {
+    const store = createMemorySaveStore();
+    await store.write(
+      "old",
+      await createJsonSaveCodec().encode({
+        format: "gamekits.save",
+        formatVersion: "2",
+        appId: "section-save",
+        gameId: "section-save",
+        gameVersion: "old",
+        createdAt: 10,
+        updatedAt: 20,
+        slot: { id: "old" },
+        compatibility: {},
+        payload: {
+          runtime: { seed: "s", clock: { ticks: 1, elapsed: 10 } },
+          sections: { progress: { id: "progress", version: "1", data: { coins: 8 } } }
+        }
+      }),
+      { id: "old" }
+    );
+    const configured = createConfiguredAppHost({
+      app: defineGameApp({ id: "section-save", services: [{ id: "save" }] }),
+      profile: createStandardAppProfile({
+        id: "standard",
+        services: {
+          save: {
+            store,
+            formatVersion: "2",
+            sectionMigrations: createSaveSectionMigrationRegistry([
+              {
+                id: "progress-1-2",
+                sectionId: "progress",
+                from: "1",
+                to: "2",
+                migrate(section) {
+                  return { ...section, version: "2" };
+                }
+              }
+            ]),
+            contributors: () => [{ id: "progress", version: "2", capture: () => undefined }]
+          }
+        }
+      }),
+      context: {}
+    });
+    await configured.host.boot();
+    const loaded = await configured.host.services.save!.load("old");
+    expect(loaded.migrated).toBe(true);
+    expect(loaded.envelope.payload.sections.progress?.version).toBe("2");
+    await configured.host.dispose();
   });
 
   it("exposes a configurable service context to save contributors", async () => {
