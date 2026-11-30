@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Accepted. The initial lockstep version strategy is superseded by [ADR 0065](0065-independent-package-releases.md); the package boundaries and build toolchain decisions remain in effect.
 
 ## Context
 

@@ -14,14 +14,18 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  assertLockstepWorkspaceState,
-  assertPreparedReleaseState
+  assertWorkspaceReleaseState,
+  assertPreparedReleaseState,
+  resolvePublishDependencyRange,
+  resolveReleasePackages
 } from "./release-workspace-state.mjs";
+import { parsePackageSlugs } from "./release-plan.mjs";
 import {
   releaseConsumerNativeDependencies,
   releaseConsumerTypeDependencies,
   verifyPackageTypes
 } from "./verify-package-types.mjs";
+import { verifyWorkspaceConsumer } from "./workspace-consumer-fixtures.mjs";
 
 type PackageManifest = {
   name: string;
@@ -30,6 +34,11 @@ type PackageManifest = {
   type?: string;
   main?: string;
   types?: string;
+  bin?: string | Record<string, string>;
+  files?: string[];
+  scripts?: Record<string, string>;
+  devDependencies?: Record<string, string>;
+  gamekitsBuild?: unknown;
   exports?: unknown;
   repository?: {
     type: "git";
@@ -46,11 +55,8 @@ type PackageManifest = {
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const releaseRepositoryUrl = "https://github.com/ziyu/gamekits";
-const workspaceVersion = (
-  JSON.parse(readFileSync(join(root, "packages/core/package.json"), "utf8")) as PackageManifest
-).version;
-const releaseVersion = process.env.GAMEKITS_RELEASE_VERSION ?? workspaceVersion;
-assertLockstepWorkspaceState({ releaseVersion, root });
+const workspacePackages = assertWorkspaceReleaseState({ root });
+const releaseVersion = process.env.GAMEKITS_RELEASE_VERSION;
 const releaseDir =
   process.env.GAMEKITS_RELEASE_DIR ?? mkdtempSync(join(tmpdir(), "gamekits-release-"));
 const shouldCleanReleaseDir = process.env.GAMEKITS_RELEASE_DIR === undefined;
@@ -616,38 +622,42 @@ function resolveWorkspacePackageClosure(packageSlugs: string[]): string[] {
 }
 
 function resolvePackageSlugs(): string[] {
-  const explicitPackages = process.env.GAMEKITS_RELEASE_PACKAGES;
-  if (explicitPackages) {
-    return resolveWorkspacePackageClosure(
-      unique(
-        explicitPackages
-          .split(",")
-          .map((slug) => slug.trim())
-          .filter(Boolean)
-      )
-    );
-  }
-
-  if (releaseWave === "2") {
-    return resolveWorkspacePackageClosure([...wave2SupportPackageSlugs, ...wave2PackageSlugs]);
-  }
-
-  if (releaseWave === "3") {
-    return resolveWorkspacePackageClosure([...wave3SupportPackageSlugs, ...wave3PackageSlugs]);
-  }
-
-  if (releaseWave === "all") {
-    return resolveWorkspacePackageClosure(allPackageSlugs);
-  }
-
-  if (releaseWave !== "1") {
+  const explicitPackages = parsePackageSlugs(
+    process.env.GAMEKITS_RELEASE_PACKAGES,
+    "GAMEKITS_RELEASE_PACKAGES"
+  );
+  let requested: string[];
+  if (explicitPackages !== undefined) {
+    requested = explicitPackages;
+  } else if (releaseWave === "2") {
+    requested = [...wave2SupportPackageSlugs, ...wave2PackageSlugs];
+  } else if (releaseWave === "3") {
+    requested = [...wave3SupportPackageSlugs, ...wave3PackageSlugs];
+  } else if (releaseWave === "all") {
+    requested = allPackageSlugs;
+  } else if (releaseWave === "1") {
+    requested = wave1PackageSlugs;
+  } else {
     throw new Error(`Unknown GAMEKITS_RELEASE_WAVE: ${releaseWave}`);
   }
-
-  return resolveWorkspacePackageClosure(wave1PackageSlugs);
+  // The optional version is an assertion about selected packages, never a version override.
+  // Dependency packages retain their own versions and are included only for verification.
+  const selected = resolveReleasePackages({
+    packages: workspacePackages,
+    packageSlugs: explicitPackages ?? unique(requested),
+    releaseVersion
+  });
+  return resolveWorkspacePackageClosure(selected.map((entry) => entry.slug));
 }
 
-function resolveSmokeSource(): string {
+function resolveSmokeSource(packageSlugs: string[]): string {
+  if (process.env.GAMEKITS_RELEASE_PACKAGES) {
+    // A selected package must be verifiable without installing unrelated wave packages.
+    // test-utils imports Vitest and is exercised inside Vitest below instead of plain Node.
+    const specifiers = packageSlugs.filter((slug) => slug !== "test-utils").map(workspaceName);
+    return `for (const specifier of ${JSON.stringify(specifiers)}) await import(specifier);
+console.log("Selected package runtime imports passed");\n`;
+  }
   if (releaseWave === "2") {
     return `${wave2BaseSmokeSource}\n${wave2SmokeSource}`;
   }
@@ -669,6 +679,7 @@ function shouldRunTestUtilsSmoke(packageSlugs: string[]): boolean {
   }
 
   return (
+    Boolean(process.env.GAMEKITS_RELEASE_PACKAGES) ||
     process.env.GAMEKITS_RUN_TEST_UTILS_SMOKE === "1" ||
     releaseWave === "1" ||
     releaseWave === "all"
@@ -702,13 +713,10 @@ function mapDependencies(dependencies: Record<string, string> | undefined) {
   }
 
   const mapped = Object.fromEntries(
-    Object.entries(dependencies).map(([name, range]) => {
-      if (name.startsWith("@gamekits/")) {
-        return [name, releaseVersion];
-      }
-
-      return [name, range];
-    })
+    Object.entries(dependencies).map(([name, range]) => [
+      name,
+      resolvePublishDependencyRange(name, range, workspacePackages)
+    ])
   );
 
   return Object.keys(mapped).length > 0 ? mapped : undefined;
@@ -819,19 +827,23 @@ function preparePackage(slug: string, packagesDir: string): string {
   const sourceDist = join(sourceDir, "dist");
   const targetDist = join(targetDir, "dist");
 
-  if (manifest.version !== releaseVersion) {
-    throw new Error(
-      `${manifest.name} has workspace version ${manifest.version}; expected lockstep release version ${releaseVersion}.`
-    );
-  }
-
   if (!existsSync(sourceDist)) {
     throw new Error(`Missing dist for ${manifest.name}. Run build before release verification.`);
   }
 
   rmSync(targetDir, { recursive: true, force: true });
   mkdirSync(targetDir, { recursive: true });
-  cpSync(sourceDist, targetDist, { recursive: true });
+  // Let npm apply the source manifest's actual files whitelist, including bin targets,
+  // README/license defaults and non-dist runtime assets such as the workspace launcher.
+  const preview = JSON.parse(
+    run("npm", ["pack", "--dry-run", "--json", "--ignore-scripts"], sourceDir)
+  ) as Array<{ files: Array<{ path: string }> }>;
+  for (const file of preview[0]!.files) {
+    if (file.path === "package.json") continue;
+    const target = join(targetDir, file.path);
+    mkdirSync(dirname(target), { recursive: true });
+    cpSync(join(sourceDir, file.path), target);
+  }
   removeBuildInfo(targetDist);
   rewritePackageScope(targetDist);
 
@@ -839,18 +851,14 @@ function preparePackage(slug: string, packagesDir: string): string {
     files: string[];
     publishConfig: { access: "public" };
   } = {
-    name: manifest.name,
-    version: releaseVersion,
-    type: manifest.type,
-    main: manifest.main,
-    types: manifest.types,
-    exports: manifest.exports,
+    ...manifest,
+    version: manifest.version,
     repository: {
       type: "git",
       url: releaseRepositoryUrl,
       directory: `packages/${slug}`
     },
-    files: ["dist"],
+    files: manifest.files ?? ["dist"],
     sideEffects: manifest.sideEffects ?? false,
     publishConfig: { access: "public" },
     dependencies: mapDependencies(manifest.dependencies),
@@ -859,6 +867,10 @@ function preparePackage(slug: string, packagesDir: string): string {
     optionalDependencies: mapDependencies(manifest.optionalDependencies),
     optionalPeerDependencies: mapDependencies(manifest.optionalPeerDependencies)
   };
+  delete publishManifest.private;
+  delete publishManifest.scripts;
+  delete publishManifest.devDependencies;
+  delete publishManifest.gamekitsBuild;
 
   for (const key of [
     "dependencies",
@@ -896,7 +908,11 @@ try {
 
   const preparedDirs = packageSlugs.map((slug) => preparePackage(slug, packagesDir));
   const tarballs = preparedDirs.map((preparedDir) => {
-    const output = run("npm", ["pack", "--pack-destination", packDir], preparedDir).trim();
+    const output = run(
+      "npm",
+      ["pack", "--ignore-scripts", "--pack-destination", packDir],
+      preparedDir
+    ).trim();
     const tarball = join(packDir, output.split("\n").at(-1)!);
     assertTarballContents(tarball);
     return tarball;
@@ -904,7 +920,7 @@ try {
   assertPreparedReleaseState({
     packageSlugs,
     releaseDir,
-    releaseVersion
+    workspacePackages
   });
 
   const localTarballDependencies = Object.fromEntries(
@@ -925,7 +941,7 @@ try {
           JSON.parse(readFileSync(join(directory, "package.json"), "utf8"))
         )
       ),
-      ...(releaseWave === "3" || releaseWave === "all"
+      ...(packageSlugs.includes("react-ui") || packageSlugs.includes("devtools-ui")
         ? { react: "^18.3.1", "react-dom": "^18.3.1" }
         : {}),
       ...(runTestUtilsSmoke ? { vitest: "^3.1.3" } : {})
@@ -956,7 +972,7 @@ module.exports = {
 };
 `
   );
-  writeFileSync(join(consumerDir, "smoke.mjs"), resolveSmokeSource());
+  writeFileSync(join(consumerDir, "smoke.mjs"), resolveSmokeSource(packageSlugs));
   writeFileSync(join(consumerDir, "test-utils-smoke.test.mjs"), testUtilsSmokeSource);
 
   runInherit(
@@ -977,6 +993,9 @@ module.exports = {
     env: commandEnv
   });
   runInherit("node", ["smoke.mjs"], consumerDir);
+  if (packageSlugs.includes("workspace")) {
+    verifyWorkspaceConsumer({ consumerDir, env: commandEnv });
+  }
   if (runTestUtilsSmoke) {
     runInherit(
       "corepack",

@@ -91,6 +91,7 @@ packages/
   driver-three/
 
   data/
+  workspace/
   asset/
   tca/
   gas/
@@ -431,6 +432,10 @@ Data 是全局内容数据层。DataPack 是数据交付单元，不是完整 Co
 GameKits 只要求进入 DataRegistry 的数据有 `type + id` 这类弱约束，不强制开发者采用框架预设的 hero、monster、building、quest 模板。游戏可以自由定义 `game.hero`、`game.monster`、`game.building` 等类型，并选择性引用 GAS、TCA、Renderer、Asset 等内置类型。
 
 详细设计见 `docs/modules/data.md`。
+
+### Workspace
+
+Workspace 是可选的作者内容 App Service，负责挂载目录、文件内容修订、预期修订保存和变更通知。它通过原生 DataRegistry 的类型注册和批量事务构建独立内容候选，不建立第二套资源注册表。Node 文件系统与本机 HTTP 服务、浏览器 HTTP 客户端和用户选择目录的 provider 位于独立入口；薄 GameRuntime 不依赖文件系统、工作区或编辑器。AssetManager 继续拥有加载和释放。长期协议及集成实践见 [Workspace 模块](modules/workspace.md)，决策见 [ADR 0064](adr/0064-shared-authoring-workspace.md)。
 
 ### Assets
 

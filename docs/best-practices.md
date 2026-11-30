@@ -13,6 +13,8 @@
 
 模块专属实践入口：
 
+- Workspace：[共享内容目录](modules/workspace.md)
+
 - Core / EventBus / GameRuntime：`docs/modules/core-runtime.md`
 - World / ECS Adapter：`docs/modules/world.md`
 - Data：`docs/modules/data.md`
@@ -161,9 +163,9 @@
 - CSS 入口只能从发布产物导出，例如 `./dist/styles.css`；有 CSS 或必要副作用的包不能盲目声明 `sideEffects: false`。
 - React UI 类包应把 `react` 和 `react-dom` 声明为 peer dependency，并在本仓库保留 dev dependency 用于构建和测试；发布 smoke 必须确认 consumer 复用顶层 React。
 - 纯 TypeScript 包、React TSX 包、adapter/driver 包都必须通过外部安装 smoke test，验证它们离开 workspace alias 后仍能被消费。
-- 初期版本采用 lockstep 发布，先走 alpha tag 验证 tarball、Node ESM、Vite、peer dependency 和真实 app dogfood，再进入 latest。
-- lockstep 期间，所有非私有 `packages/*` 必须位于同一个 Changesets fixed group，且 workspace manifest version 必须完全一致。新增 public package 的同一个 PR 必须同时补 fixed group，不能依赖后续人工记忆。
-- workspace manifest 是发布版本事实来源；release staging 可以把 workspace dependency range 改写为 lockstep 版本号，但不能把版本漂移的 package 静默改写为 core 版本。registry check、tarball verify、publish 和 GitHub Release 创建前都应执行同一套 lockstep 校验。
+- 每个公开包独立版本，Changesets 不设置 fixed/linked 分组。只有发布内容变化和必要的内部依赖更新才推进版本；保持 prerelease 消费历史，不重放已消费 changeset。
+- 每个 workspace manifest 是该包发布版本的事实来源；staging 保留自身版本，内部 workspace 依赖落成被依赖包的真实版本和范围，不能统一改写成 core 版本。
+- 发布计划、构建验证闭包、npm 上传集合应分别表达。为验证某个包而构建依赖，不意味着这些依赖也需要重新发布。无待发布版本时不构建，只有标签需要更新时只做 retag。
 - prerelease 只更新 `alpha`、`beta` 或 `rc`，不得同步或覆盖 `latest`。稳定版进入默认安装入口时，直接用不带 prerelease 后缀的版本和 `dist-tag=latest` 发布。
 - Release workflow 应以通用 `release` 命名，`alpha`、`beta`、`rc`、`latest` 只是 dist-tag 参数；不要把当前阶段固化为 workflow 身份。
 - Changesets 自动化应先创建 version PR，再由合并后的 main 发布。alpha 阶段使用 Changesets pre mode，正式发布前显式 `pre exit`。
@@ -171,7 +173,7 @@
 - Changesets pre mode 会在 `.changeset/pre.json` 记录已消费 changeset；判断是否存在待发布 changeset 时必须排除这些已消费 id，不能只看 `.changeset/*.md` 文件是否存在。
 - 自动 publish 只在没有待消费 changeset 且当前包版本尚未发布到 registry 时运行；检测应基于 registry 中的实际发布状态，不依赖 merge commit 标题或单次 push 的文件列表。
 - 自动 publish 还必须检测 npm dist-tag 是否指向当前版本；若版本已存在但 tag 仍停在旧版本，发布脚本应走幂等 retag 路径而不是重新上传 tarball。
-- npm package 发布成功后必须创建 `v<version>` Git tag 和 GitHub Release；`alpha`、`beta`、`rc` 等预发布版本在 GitHub Release 中标记为 prerelease。tag/release 创建逻辑必须幂等，不能移动已经存在且指向不同 commit 的版本 tag。
+- npm package 发布成功后按 `@gamekits/<slug>@<version>` 创建 Git tag 和 GitHub Release；预发布版本标记为 prerelease。创建逻辑必须幂等、来源可追溯，保留历史整体版本 tag，不能把未变包的 tag 移到后续提交。
 
 依赖实践：
 

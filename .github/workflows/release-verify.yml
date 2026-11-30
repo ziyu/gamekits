@@ -7,21 +7,27 @@ on:
       - "packages/**/README.md"
       - "packages/**/package.json"
       - "packages/**/scripts/**"
+      - "packages/**/public/**"
+      - "packages/**/tsdown.config.ts"
       - "packages/multiplayer-colyseus/colyseus-sdk-types.json"
       - "scripts/build-library-package.mjs"
       - "scripts/declaration-artifacts*.mjs"
       - "scripts/*release*.mjs"
+      - "scripts/create-auto-changeset*.mjs"
       - "scripts/verify-gamekits-release.ts"
       - "scripts/verify-package-types.mjs"
       - "scripts/colyseus-consumer-fixtures.mjs"
+      - "scripts/workspace-consumer-fixtures.mjs"
       - "package.json"
       - "turbo.json"
       - "pnpm-lock.yaml"
+      - ".changeset/config.json"
+      - ".github/workflows/release.yml"
       - ".github/workflows/release-verify.yml"
   workflow_dispatch:
     inputs:
       version:
-        description: Release version. Defaults to packages/core version.
+        description: Optional expected version of selected packages. Defaults to each manifest's version.
         required: false
         type: string
       wave:
@@ -62,31 +68,33 @@ jobs:
       - name: Install
         run: corepack pnpm install --frozen-lockfile
 
-      - name: Resolve Release Version
-        shell: bash
+      - name: Resolve Release Inputs
+        env:
+          RELEASE_VERSION_INPUT: ${{ inputs.version }}
+          RELEASE_WAVE_INPUT: ${{ inputs.wave }}
+          RELEASE_PACKAGES_INPUT: ${{ inputs.packages }}
         run: |
-          if [ -n "${{ inputs.version }}" ]; then
-            echo "GAMEKITS_RELEASE_VERSION=${{ inputs.version }}" >> "$GITHUB_ENV"
-          else
-            VERSION="$(node -e 'console.log(JSON.parse(require("fs").readFileSync("packages/core/package.json", "utf8")).version)')"
-            echo "GAMEKITS_RELEASE_VERSION=$VERSION" >> "$GITHUB_ENV"
-          fi
-          echo "GAMEKITS_RELEASE_DIR=${{ runner.temp }}/gamekits-release" >> "$GITHUB_ENV"
-          if [ -n "${{ inputs.wave }}" ]; then
-            echo "GAMEKITS_RELEASE_WAVE=${{ inputs.wave }}" >> "$GITHUB_ENV"
-          else
-            echo "GAMEKITS_RELEASE_WAVE=all" >> "$GITHUB_ENV"
-          fi
-          if [ -n "${{ inputs.packages }}" ]; then
-            echo "GAMEKITS_RELEASE_PACKAGES=${{ inputs.packages }}" >> "$GITHUB_ENV"
-          fi
+          node --input-type=module <<'NODE'
+          import { appendFileSync } from "node:fs";
+          for (const [name, value] of [
+            ["GAMEKITS_RELEASE_VERSION", process.env.RELEASE_VERSION_INPUT],
+            ["GAMEKITS_RELEASE_WAVE", process.env.RELEASE_WAVE_INPUT || "all"],
+            ["GAMEKITS_RELEASE_PACKAGES", process.env.RELEASE_PACKAGES_INPUT]
+          ]) {
+            if (!value) continue;
+            if (!value.trim() || /[\r\n]/.test(value)) throw new Error(`Invalid ${name}.`);
+            appendFileSync(process.env.GITHUB_ENV, `${name}=${value.trim()}\n`);
+          }
+          NODE
 
       - name: Verify Release Artifacts
         run: corepack pnpm verify:release:gamekits
+        env:
+          GAMEKITS_RELEASE_DIR: ${{ runner.temp }}/gamekits-release
 
       - name: Upload Release Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: gamekits-release-${{ env.GAMEKITS_RELEASE_VERSION }}
-          path: ${{ env.GAMEKITS_RELEASE_DIR }}
+          name: gamekits-release-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/gamekits-release
           if-no-files-found: error
