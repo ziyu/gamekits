@@ -27,7 +27,7 @@ Save 不是 DataPack、Content Package、Asset bundle 或编辑器工程文件�
 
 ## 设计目标
 
-- 统一 save / load / list / delete / migrate / inspect 能力。
+- 统一 save / load / list / delete / migrate / inspect / metadata / export 能力。
 - 支持 Web、Tauri 和未来平台，不直接依赖 localStorage、Tauri FS 或浏览器私有 API。
 - 通过 module contributor 机制保存 World、GameRuntime、TCA、GAS、Physics 和游戏自定义状态，避免 `@gamekits/save` 依赖具体 gameplay 包。
 - 支持版本迁移，旧存档缺失迁移路径时给出明确错误。
@@ -104,6 +104,8 @@ export type SaveCompatibilityMetadata = {
 ```
 
 `formatVersion` 描述 Save schema 版本，不等同于 game version。`gameVersion` 可以辅助 UI 和诊断，但迁移应以 `formatVersion` 和 payload schema 版本为准。
+
+Slot 列表通过 `SaveSlotSummary` 返回 `createdAt`、`updatedAt`、`bytes`、`formatVersion`、`gameVersion` 和可读名称 `label`。`bytes` 是编码后的实际字节数。覆盖保存保留创建时间及未显式覆盖的名称等元数据；重命名不修改表示游戏进度最后提交时间的 `updatedAt`。`createSaveSlotSummary(envelope, bytes?)` 供 store/catalog adapter 统一投影摘要。
 
 ## Save Payload
 
@@ -280,7 +282,14 @@ SaveStore 负责持久化，不直接暴露 localStorage 或 Tauri FS。
 export type SaveStore = {
   list(): Promise<SaveSlotSummary[]>;
   read(slotId: SaveSlotId): Promise<Uint8Array>;
+  peek?(slotId: SaveSlotId): Promise<Uint8Array>;
   write(slotId: SaveSlotId, data: Uint8Array, metadata: SaveSlotMetadata): Promise<void>;
+  replace?(
+    slotId: SaveSlotId,
+    expectedData: Uint8Array,
+    data: Uint8Array,
+    metadata: SaveSlotSummary
+  ): Promise<void>;
   delete(slotId: SaveSlotId): Promise<void>;
   exists(slotId: SaveSlotId): Promise<boolean>;
 };
@@ -304,6 +313,8 @@ export type SaveStore = {
 - File store 使用单个 `.slot` 记录封装 opaque bytes 与 summary，先写临时文件，再通过 Platform 原子替换同时提交数据和 metadata。缺少 replaceFile/remove 能力时在写入前报错。旧 `.save` / `.json` 保持读取兼容，新记录优先；删除同时清理旧副本。
 - File store 写入/替换失败不能破坏已有可读存档。PlatformStorage store 的修改在共享平台对象的包装实例间串行化，但多 key 存储不提供崩溃或跨窗口事务保证。
 - Store 层报告权限、容量、路径不可用、编码失败等稳定错误。
+
+`peek` 是不接受新 checkpoint revision 的只读能力，供导出和管理使用。`replace` 必须原子比较 `expectedData` 与当前可读 bytes，再同时提交 bytes 与 summary；竞争返回 `save.write_conflict`。没有该能力时不得用普通 read/write 模拟 compare-and-swap。Memory 和 IndexedDB store 提供该能力；普通 PlatformStorage/PlatformFileSystem 缺少跨连接 compare-and-swap 原语时只提供 `peek`，元数据修改明确返回能力不足。
 
 ## Codec
 
@@ -360,6 +371,10 @@ export type SaveMigrationRegistry = {
 - Migration 可以更新 envelope、payload section 版本和 section data。
 - Contributor 可以提供 section-level migration，但 SaveMigrationRegistry 负责全局迁移编排。
 
+Envelope 与 contributor schema 独立演进。`createSaveSectionMigrationRegistry()` 注册 `{ id, sectionId, from, to, migrate(section, envelope) }`，仅转换指定 section；`plan(sectionId, from, to)` 查找显式迁移路径，`migrate(envelope, targets)` 对隔离副本执行迁移。没有路径时返回 `save.section_migration_missing`，不能根据版本字符串大小猜测升级或降级。每步结果必须保持 section identity 并精确到达目标版本，错误包含 migration/section/from/to 上下文。
+
+`CreateSaveManagerOptions.sectionMigrations` 与 App Host 的 `standard.save.sectionMigrations` 注入注册表。Load 先迁移 envelope，再按本次选中的 contributor 版本迁移 section，然后完整预校验、恢复；`restore: false` 仍完成所需迁移，适用于隔离候选会话。`migrate: false` 禁止这两类转换。未选中的 section 原样保留；普通 `restore(envelope)` 只接受已准备好的精确版本，不隐式迁移。
+
 迁移失败后原始存档必须仍可保留，除非用户显式确认覆盖。
 
 ## SaveManager
@@ -375,6 +390,9 @@ export type SaveManager = {
   load(slotId: SaveSlotId, options?: LoadOptions): Promise<LoadResult>;
   delete(slotId: SaveSlotId): Promise<void>;
   inspect(slotId: SaveSlotId): Promise<SaveInspection>;
+  updateMetadata(slotId: SaveSlotId, patch: SaveMetadataPatch): Promise<SaveResult>;
+  rename(slotId: SaveSlotId, label: string): Promise<SaveResult>;
+  export(slotId: SaveSlotId): Promise<Uint8Array>;
   snapshot(): SaveManagerSnapshot;
 };
 ```
@@ -404,6 +422,12 @@ read bytes from SaveStore
 ```
 
 SaveManager 不直接 tick GameRuntime。App Host 或 game app 决定保存前是否 pause，以及 load 后是否 resume。
+
+### 存档管理
+
+`updateMetadata` 只编辑标准 slot 字段，不 capture/restore、不迁移 payload、不修改游戏时间戳。Patch 的缺省字段保留，`null` 删除可选字段；`id` 和未知字段拒绝。名称去除两端空白，限 120 个 Unicode code points，不接受空白或控制字符。修改通过 codec 重算校验和，再由 store 的 `peek`/`replace` 原子提交；能力缺失返回 `save.metadata_unsupported`，不会执行不安全的普通覆盖。
+
+`export` 直接返回 `peek` 的 opaque bytes，不解码、不迁移、不验证 contributor，允许备份当前游戏无法理解的未来版本或坏 payload。缺少只读能力时返回 `save.readonly_unsupported`，不能偷偷调用会接受 revision 的 read。浏览器文件下载、名称编辑表单、删除确认与游戏领域摘要由应用 UI/Core 负责。
 
 ## App Host 集成
 
@@ -546,6 +570,8 @@ Event payload 不应包含完整存档数据、敏感内容或大对象。详细
 `@gamekits/save-indexeddb` 提供 `createIndexedDbSaveStore({ databaseName, indexedDB?, maxSaveBytes?, onDiagnostic? })`。它只在首次操作时打开数据库，使用原生事务保存 slot 的 current、metadata、backup 和 revision；`dispose()` 关闭连接，versionchange 自动释放旧连接。
 
 所有写入/删除在 readwrite transaction 内比较实际 revision。新槽可直接写；已有槽覆盖前必须 read/load/inspect，list/exists 不更新已接受的 revision。其他窗口提交后，旧连接写入返回 `save.write_conflict`，调用方必须重新读取并由应用决定采用哪个进度。同一 store 内修改串行化；失败写入不会推进已接受的 revision。
+
+`peek` 不改变该 revision 边界。`replace` 比较期望 bytes 后，再在原生事务内比较记录 revision，且保留上一份 gameplay backup。只有已接受的 revision 恰好等于被修改的 checkpoint 时，才把同一 checkpoint 的租约转移到元数据修改后的 revision；落后或仅浏览/下载的会话不会获得覆盖新进度的能力。详细决策见 [ADR 0064](../adr/0064-save-catalog-and-section-migrations.md)。
 
 完整性摘要覆盖 bytes 和 metadata。主版本损坏时 read/list 选择上一有效版本并发出 `save.backup_recovered`，不会在读取时覆盖数据库；下次提交只保留有效备份。两个版本都损坏时，该槽读取失败且不影响其他可读槽的列表。`SaveStore.readBackup` 是可选扩展，`SaveManager.load(id, { backup: true })` 显式读取上一版；没有能力时返回 `save.backup_unsupported`。
 

@@ -570,6 +570,9 @@ const standardServiceDefinitions: Record<string, StandardServiceFactoryCreator |
             ...(options.migrations === undefined
               ? {}
               : { migrations: resolveStandardValue(ctx, options.migrations) }),
+            ...(options.sectionMigrations === undefined
+              ? {}
+              : { sectionMigrations: resolveStandardValue(ctx, options.sectionMigrations) }),
             ...(options.compatibility === undefined
               ? {}
               : { compatibility: resolveStandardValue(ctx, options.compatibility) }),
