@@ -1,5 +1,37 @@
 # @gamekits/app-host
 
+## 0.1.0-alpha.11
+
+### Minor Changes
+
+- 2d68537: Add safe save catalog operations and section migrations
+
+### Patch Changes
+
+- Updated dependencies [2d68537]
+  - @gamekits/save@0.1.0-alpha.11
+  - @gamekits/ai-core@0.1.0-alpha.11
+  - @gamekits/combat@0.1.0-alpha.11
+  - @gamekits/gas@0.1.0-alpha.11
+  - @gamekits/physics-core@0.1.0-alpha.11
+  - @gamekits/tca@0.1.0-alpha.11
+  - @gamekits/core@0.1.0-alpha.11
+  - @gamekits/world@0.1.0-alpha.11
+  - @gamekits/platform-core@0.1.0-alpha.11
+  - @gamekits/renderer-core@0.1.0-alpha.11
+  - @gamekits/game-runtime@0.1.0-alpha.11
+  - @gamekits/data@0.1.0-alpha.11
+  - @gamekits/input-core@0.1.0-alpha.11
+  - @gamekits/camera-core@0.1.0-alpha.11
+  - @gamekits/driver-core@0.1.0-alpha.11
+  - @gamekits/devtools@0.1.0-alpha.11
+  - @gamekits/ui-core@0.1.0-alpha.11
+  - @gamekits/asset@0.1.0-alpha.11
+  - @gamekits/multiplayer-core@0.1.0-alpha.11
+  - @gamekits/animator-core@0.1.0-alpha.11
+  - @gamekits/audio-core@0.1.0-alpha.11
+  - @gamekits/navigation-core@0.1.0-alpha.11
+
 ## 0.1.0-alpha.10
 
 ### Patch Changes

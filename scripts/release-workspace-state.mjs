@@ -3,6 +3,14 @@ import { join } from "node:path";
 
 const internalWorkspaceScope = "@gamekits/";
 const publicPackageScope = "@gamekits/";
+const dependencyFields = [
+  "dependencies",
+  "peerDependencies",
+  "optionalDependencies",
+  "optionalPeerDependencies"
+];
+const semverPattern =
+  /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*))?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
 
 export function readPublishableWorkspacePackages(root) {
   const packagesDir = join(root, "packages");
@@ -34,7 +42,7 @@ export function readPublishableWorkspacePackages(root) {
     .sort((left, right) => left.slug.localeCompare(right.slug));
 }
 
-export function validateLockstepReleaseState({ changesetConfig, packages, releaseVersion }) {
+export function validateWorkspaceReleaseState({ changesetConfig, packages }) {
   const issues = [];
   const packageNames = packages.map((entry) => entry.name);
   const publishableNames = new Set(packageNames);
@@ -55,45 +63,29 @@ export function validateLockstepReleaseState({ changesetConfig, packages, releas
         `${entry.manifestPath} must be named ${expectedName}; found ${String(entry.name)}.`
       );
     }
-    if (entry.version !== releaseVersion) {
+    if (typeof entry.version !== "string" || !semverPattern.test(entry.version)) {
       issues.push(
-        `${entry.name ?? entry.slug} has version ${String(entry.version)}; expected ${releaseVersion}.`
+        `${entry.name ?? entry.slug} has an invalid release version: ${String(entry.version)}.`
       );
+    }
+    for (const field of dependencyFields) {
+      for (const [name, range] of Object.entries(entry.manifest[field] ?? {})) {
+        if (!name.startsWith(internalWorkspaceScope) && !String(range).startsWith("workspace:")) {
+          continue;
+        }
+        try {
+          resolvePublishDependencyRange(name, range, packages);
+        } catch (error) {
+          issues.push(`${entry.name} ${field}: ${error.message}`);
+        }
+      }
     }
   }
 
-  const fixedGroups = Array.isArray(changesetConfig.fixed)
-    ? changesetConfig.fixed.filter(Array.isArray)
-    : [];
-  if (fixedGroups.length !== 1) {
-    issues.push(
-      `Changesets must define exactly one lockstep fixed group; found ${fixedGroups.length}.`
-    );
-  }
-
-  const fixedNames = fixedGroups.flat().filter((name) => typeof name === "string");
-  const fixedNameSet = new Set(fixedNames);
-  const duplicateFixedNames = duplicates(fixedNames);
-  if (duplicateFixedNames.length > 0) {
-    issues.push(
-      `Duplicate package names in Changesets fixed groups: ${duplicateFixedNames.join(", ")}.`
-    );
-  }
-
-  const missingFromFixed = packageNames
-    .filter((name) => typeof name === "string" && !fixedNameSet.has(name))
-    .sort();
-  if (missingFromFixed.length > 0) {
-    issues.push(
-      `Publishable packages missing from the lockstep fixed group: ${missingFromFixed.join(", ")}.`
-    );
-  }
-
-  const unexpectedFixed = [...fixedNameSet].filter((name) => !publishableNames.has(name)).sort();
-  if (unexpectedFixed.length > 0) {
-    issues.push(
-      `Non-publishable packages in the lockstep fixed group: ${unexpectedFixed.join(", ")}.`
-    );
+  for (const field of ["fixed", "linked"]) {
+    if (!Array.isArray(changesetConfig[field]) || changesetConfig[field].length !== 0) {
+      issues.push(`Changesets ${field} must be an empty array for independent package releases.`);
+    }
   }
 
   const ignoredPublishable = (Array.isArray(changesetConfig.ignore) ? changesetConfig.ignore : [])
@@ -108,29 +100,68 @@ export function validateLockstepReleaseState({ changesetConfig, packages, releas
   return issues;
 }
 
-export function assertLockstepWorkspaceState({ root, releaseVersion }) {
+export function assertWorkspaceReleaseState({ root }) {
   const packages = readPublishableWorkspacePackages(root);
   const changesetConfig = JSON.parse(readFileSync(join(root, ".changeset", "config.json"), "utf8"));
-  const issues = validateLockstepReleaseState({ changesetConfig, packages, releaseVersion });
+  const issues = validateWorkspaceReleaseState({ changesetConfig, packages });
 
   if (issues.length > 0) {
-    throw new Error(`Invalid lockstep release state:\n- ${issues.join("\n- ")}`);
+    throw new Error(`Invalid workspace release state:\n- ${issues.join("\n- ")}`);
   }
 
   return packages;
 }
 
-export function assertPreparedReleaseState({ packageSlugs, releaseDir, releaseVersion }) {
-  const issues = [];
-  const uniqueSlugs = [...new Set(packageSlugs)].sort();
-
-  if (uniqueSlugs.length !== packageSlugs.length) {
-    issues.push("Prepared release package slugs must not contain duplicates.");
+export function resolveReleasePackages({ packages, packageSlugs, releaseVersion }) {
+  if (packageSlugs !== undefined && !Array.isArray(packageSlugs)) {
+    throw new Error("Release package slugs must be an array.");
   }
+  const slugs = packageSlugs ?? packages.map(({ slug }) => slug);
+  if (duplicates(slugs).length > 0)
+    throw new Error("Release package slugs must not contain duplicates.");
+  const bySlug = new Map(packages.map((entry) => [entry.slug, entry]));
+  return slugs.map((slug) => {
+    if (typeof slug !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || !bySlug.has(slug)) {
+      throw new Error(`Unknown or non-publishable release package: ${String(slug)}.`);
+    }
+    const entry = bySlug.get(slug);
+    if (releaseVersion !== undefined && entry.version !== releaseVersion) {
+      throw new Error(
+        `${entry.name} has version ${entry.version}; expected ${releaseVersion}. Release versions cannot be overridden.`
+      );
+    }
+    return entry;
+  });
+}
 
-  for (const slug of uniqueSlugs) {
+export function resolvePublishDependencyRange(name, range, workspacePackages) {
+  if (typeof range !== "string" || range.length === 0) {
+    throw new Error(`Invalid dependency range for ${name}: ${String(range)}.`);
+  }
+  const isWorkspaceRange = range.startsWith("workspace:");
+  if (!name.startsWith(internalWorkspaceScope) && !isWorkspaceRange) return range;
+  const dependency = workspacePackages.find((entry) => entry.name === name);
+  if (!dependency) throw new Error(`Dependency ${name} is not a publishable workspace package.`);
+  if (!isWorkspaceRange) return range;
+  const specifier = range.slice("workspace:".length);
+  if (specifier === "*") return dependency.version;
+  if (specifier === "^" || specifier === "~") return `${specifier}${dependency.version}`;
+  // Explicit semver ranges keep their authored meaning. The frozen workspace install
+  // validates their resolution; do not replace them
+  // with the publishing package's version or reimplement npm's range grammar here.
+  if (!/^[~^<>=*0-9]/.test(specifier) || /[/:\\]/.test(specifier)) {
+    throw new Error(`Unsupported workspace dependency range for ${name}: ${range}.`);
+  }
+  return specifier;
+}
+
+export function assertPreparedReleaseState({ packageSlugs, releaseDir, workspacePackages }) {
+  const issues = [];
+  const packages = resolveReleasePackages({ packages: workspacePackages, packageSlugs });
+
+  for (const { slug, version, manifest: source } of packages) {
     const manifestPath = join(releaseDir, "packages", slug, "package.json");
-    const tarballPath = join(releaseDir, "tarballs", `gamekits-${slug}-${releaseVersion}.tgz`);
+    const tarballPath = join(releaseDir, "tarballs", `gamekits-${slug}-${version}.tgz`);
     if (!existsSync(manifestPath)) {
       issues.push(`Missing prepared manifest for ${slug}: ${manifestPath}.`);
       continue;
@@ -141,21 +172,24 @@ export function assertPreparedReleaseState({ packageSlugs, releaseDir, releaseVe
     if (manifest.name !== expectedName) {
       issues.push(`${manifestPath} must be named ${expectedName}; found ${String(manifest.name)}.`);
     }
-    if (manifest.version !== releaseVersion) {
+    if (manifest.version !== version) {
       issues.push(
-        `${manifest.name ?? slug} prepared version is ${String(manifest.version)}; expected ${releaseVersion}.`
+        `${manifest.name ?? slug} prepared version is ${String(manifest.version)}; expected ${version}.`
       );
     }
 
-    for (const field of [
-      "dependencies",
-      "peerDependencies",
-      "optionalDependencies",
-      "optionalPeerDependencies"
-    ]) {
-      for (const [name, range] of Object.entries(manifest[field] ?? {})) {
-        if (name.startsWith(publicPackageScope) && range !== releaseVersion) {
-          issues.push(`${manifest.name} ${field}.${name} is ${range}; expected ${releaseVersion}.`);
+    for (const field of dependencyFields) {
+      const sourceRanges = source[field] ?? {};
+      const preparedRanges = manifest[field] ?? {};
+      for (const name of new Set([...Object.keys(sourceRanges), ...Object.keys(preparedRanges)])) {
+        const expectedRange =
+          sourceRanges[name] === undefined
+            ? undefined
+            : resolvePublishDependencyRange(name, sourceRanges[name], workspacePackages);
+        if (preparedRanges[name] !== expectedRange) {
+          issues.push(
+            `${manifest.name} ${field}.${name} is ${String(preparedRanges[name])}; expected ${String(expectedRange)}.`
+          );
         }
       }
     }

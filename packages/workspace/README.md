@@ -161,7 +161,8 @@ lifetime; Workspace is not a second resource registry or renderer.
 - @gamekits/workspace/browser: HTTP provider; no Node imports.
 - @gamekits/workspace/node: filesystem provider and loopback service.
 
-The source package follows GameKits lockstep versioning. A repository-produced
+The package is versioned independently; internal dependencies resolve to the
+versions declared by their own workspace manifests. A repository-produced
 tarball is an explicit distribution artifact and does not imply that this
 package/version has been published to npm. Consumers of such a tarball should
 record its source commit and SHA-256. pnpm pack resolves workspace dependencies

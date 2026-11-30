@@ -449,6 +449,8 @@ Save 负责长期运行状态的 capture、store、load、restore 和 migration�
 
 `@gamekits/save` 只定义协议、manager、store、codec、migration 和 contributor registry，不直接依赖 GAS、TCA、Camera、Renderer、React、Koota、Phaser 或具体 app。GAS/TCA 等包可以各自提供 save contributor helper，App Host 通过 `services.save` 统一管理生命周期和 diagnostics。
 
+Envelope 版本与 contributor schema 版本独立迁移；存档目录的元数据编辑和原始导出复用 SaveManager，不重新捕获游戏会话。Store 通过只读观察和原子 compare-and-swap 维护管理操作与 gameplay checkpoint 的并发边界，具体内容补全、引用迁移和显示摘要仍归游戏领域包。见 [ADR 0064](adr/0064-save-catalog-and-section-migrations.md)。
+
 Save 不复制 DataPack、Content Package 或 Asset binary。存档记录 runtime/gameplay 长期状态和 Data/Asset/Content 的 id/version/compatibility metadata；加载时由 App Host 先准备 Data、Asset 和未来 Content package 环境，再恢复 runtime 状态。
 
 详细设计见 `docs/modules/save.md`。

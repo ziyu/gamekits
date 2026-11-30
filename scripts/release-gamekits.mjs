@@ -1,43 +1,59 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { assertWorkspaceReleaseState } from "./release-workspace-state.mjs";
 import {
-  inferDistTag,
-  parseAdditionalDistTags,
-  validateDistTagPolicy
-} from "./release-dist-tags.mjs";
-import { assertLockstepWorkspaceState } from "./release-workspace-state.mjs";
+  assertReleasePlanSelection,
+  createReleasePlan,
+  readReleasePlan,
+  releasePlanOptions,
+  releaseSourceCommit,
+  selectReleasePackages,
+  writeReleasePlan
+} from "./release-plan.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
-const packageVersion = JSON.parse(
-  readFileSync(join(root, "packages/core/package.json"), "utf8")
-).version;
-const releaseVersion = process.env.GAMEKITS_RELEASE_VERSION ?? packageVersion;
-const releaseDir =
-  process.env.GAMEKITS_RELEASE_DIR ?? mkdtempSync(join(tmpdir(), "gamekits-release-"));
-const distTag = process.env.GAMEKITS_NPM_TAG ?? inferDistTag(releaseVersion);
-const additionalDistTags = parseAdditionalDistTags(process.env.GAMEKITS_NPM_ADDITIONAL_TAGS);
+const packages = assertWorkspaceReleaseState({ root });
+const options = releasePlanOptions();
+const sourceCommit = releaseSourceCommit(root);
+const plan = process.env.GAMEKITS_RELEASE_PLAN
+  ? readReleasePlan(process.env.GAMEKITS_RELEASE_PLAN, {
+      packages,
+      registry: options.registry,
+      sourceCommit
+    })
+  : await createReleasePlan({
+      packages: selectReleasePackages(packages),
+      workspacePackages: packages,
+      sourceCommit,
+      ...options
+    });
+assertReleasePlanSelection(plan, packages);
+const pending = plan.packages.filter((entry) => entry.action !== "none");
 
-validateDistTagPolicy({ additionalDistTags, distTag, version: releaseVersion });
-assertLockstepWorkspaceState({ releaseVersion, root });
-
-function run(command, args, options = {}) {
-  execFileSync(command, args, {
-    cwd: root,
-    env: {
-      ...process.env,
-      GAMEKITS_NPM_TAG: distTag,
-      GAMEKITS_RELEASE_DIR: releaseDir,
-      GAMEKITS_RELEASE_VERSION: releaseVersion,
-      GAMEKITS_RELEASE_WAVE: process.env.GAMEKITS_RELEASE_WAVE ?? "all"
-    },
-    stdio: "inherit",
-    ...options
-  });
+if (pending.length === 0) {
+  console.log("No package versions or dist-tags need publishing; skipping build and publish.");
+} else {
+  const releaseDir =
+    process.env.GAMEKITS_RELEASE_DIR ?? mkdtempSync(join(tmpdir(), "gamekits-release-"));
+  const planPath = process.env.GAMEKITS_RELEASE_PLAN ?? join(releaseDir, "release-plan.json");
+  writeReleasePlan(planPath, plan);
+  const env = { ...process.env, GAMEKITS_RELEASE_PLAN: planPath, GAMEKITS_RELEASE_DIR: releaseDir };
+  const unpublished = pending.filter((entry) => entry.action === "publish");
+  if (unpublished.length > 0) {
+    console.log(
+      `Verifying ${unpublished.map((entry) => `${entry.name}@${entry.version}`).join(", ")}.`
+    );
+    run(["pnpm", "verify:release:gamekits"], {
+      ...env,
+      GAMEKITS_RELEASE_PACKAGES: unpublished.map((entry) => entry.slug).join(",")
+    });
+  }
+  run(["pnpm", "publish:release:gamekits"], env);
 }
 
-console.log(`Preparing @gamekits release ${releaseVersion} for npm dist-tag "${distTag}".`);
-run("corepack", ["pnpm", "verify:release:gamekits"]);
-run("corepack", ["pnpm", "publish:release:gamekits"]);
+function run(args, env) {
+  execFileSync("corepack", args, { cwd: root, env, stdio: "inherit" });
+}

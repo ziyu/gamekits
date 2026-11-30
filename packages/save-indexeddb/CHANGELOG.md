@@ -1,5 +1,17 @@
 # @gamekits/save-indexeddb
 
+## 0.1.0-alpha.11
+
+### Minor Changes
+
+- 2d68537: Add safe save catalog operations and section migrations
+
+### Patch Changes
+
+- Updated dependencies [2d68537]
+  - @gamekits/save@0.1.0-alpha.11
+  - @gamekits/core@0.1.0-alpha.11
+
 ## 0.1.0-alpha.10
 
 ### Patch Changes

@@ -9,6 +9,8 @@ import {
   createUnsupportedVersionError
 } from "./errors";
 import { createSaveMigrationRegistry } from "./migration";
+import { applySaveMetadataPatch, createSaveSlotSummary } from "./metadata";
+import { serializeStoreMutation } from "./store-queue";
 import type {
   CreateSaveManagerOptions,
   LoadOptions,
@@ -32,6 +34,7 @@ export function createSaveManager(options: CreateSaveManagerOptions): SaveManage
   const codec = options.codec ?? createJsonSaveCodec();
   const migrations = options.migrations ?? createSaveMigrationRegistry();
   const contributors = new Map<string, SaveContributor>();
+  const knownSlots = new Map<SaveSlotId, SaveSlotSummary>();
   const diagnostics: SaveDiagnosticEvent[] = [];
   const clock = options.clock ?? (() => Date.now());
   const diagnosticLimit = options.diagnosticLimit ?? 200;
@@ -104,7 +107,7 @@ export function createSaveManager(options: CreateSaveManagerOptions): SaveManage
     await restoreContributors(envelope, selected, services, clock());
   }
 
-  return {
+  const manager: SaveManager = {
     registerContributor(contributor) {
       if (contributors.has(contributor.id)) {
         throw createDuplicateContributorError(contributor.id);
@@ -120,74 +123,80 @@ export function createSaveManager(options: CreateSaveManagerOptions): SaveManage
     list() {
       return options.store.list();
     },
-    async save(slotId, saveOptions) {
-      let phase: SavePhase = "capture";
-      emit({ type: "save.started", severity: "info", phase: "capture", slotId });
-      try {
-        const now = clock();
-        const sections: Record<string, SaveSection> = {};
-        const services = options.services?.();
-        const selectedContributors = selectContributors(
-          sortedContributors(contributors),
-          options.contributorPolicy,
-          saveOptions.contributors
-        );
-        for (const contributor of selectedContributors) {
-          try {
-            const captureContext = services === undefined ? { now } : { now, services };
-            const section = await contributor.capture(captureContext);
-            if (section) {
-              sections[section.id] = section;
-            } else if (contributor.required === true) {
-              throw createMissingContributorError(contributor.id);
+    save(slotId, saveOptions) {
+      return serializeStoreMutation(options.store, async () => {
+        let phase: SavePhase = "capture";
+        emit({ type: "save.started", severity: "info", phase: "capture", slotId });
+        try {
+          const now = clock();
+          const sections: Record<string, SaveSection> = {};
+          const services = options.services?.();
+          const selectedContributors = selectContributors(
+            sortedContributors(contributors),
+            options.contributorPolicy,
+            saveOptions.contributors
+          );
+          for (const contributor of selectedContributors) {
+            try {
+              const captureContext = services === undefined ? { now } : { now, services };
+              const section = await contributor.capture(captureContext);
+              if (section) {
+                sections[section.id] = section;
+              } else if (contributor.required === true) {
+                throw createMissingContributorError(contributor.id);
+              }
+            } catch (error) {
+              throw createContributorError("capture", contributor.id, error);
             }
-          } catch (error) {
-            throw createContributorError("capture", contributor.id, error);
           }
+
+          const stored = (await options.store.list()).find((entry) => entry.id === slotId);
+          const previous = { ...knownSlots.get(slotId), ...stored };
+          const metadata = createSlotMetadata(slotId, saveOptions.metadata, previous);
+          const payload: SavePayload = {
+            runtime: saveOptions.runtime,
+            sections
+          };
+          if (saveOptions.custom) {
+            payload.custom = saveOptions.custom;
+          }
+
+          const envelope: SaveEnvelope = {
+            format: "gamekits.save",
+            formatVersion: options.formatVersion,
+            appId: options.appId,
+            gameId: options.gameId,
+            gameVersion: options.gameVersion,
+            createdAt: previous.createdAt ?? now,
+            updatedAt: now,
+            slot: metadata,
+            compatibility: saveOptions.compatibility ?? options.compatibility ?? {},
+            payload
+          };
+
+          phase = "encode";
+          emit({ type: "save.encoding", severity: "info", phase: "encode", slotId });
+          const data = await codec.encode(envelope);
+          phase = "write";
+          emit({ type: "save.writing", severity: "info", phase: "write", slotId });
+          const summary = createSaveSlotSummary(envelope, data.byteLength);
+          await options.store.write(slotId, data, summary);
+          knownSlots.set(slotId, summary);
+          emit({
+            type: "save.completed",
+            severity: "info",
+            phase: "write",
+            slotId,
+            payload: { bytes: data.byteLength }
+          });
+          markOperation("save", slotId, "completed");
+          return { slotId, envelope: await codec.decode(data), bytes: data.byteLength };
+        } catch (error) {
+          markOperation("save", slotId, "failed");
+          emitError("save.failed", phase, slotId, error, emit);
+          throw error;
         }
-
-        const metadata = createSlotMetadata(slotId, saveOptions.metadata);
-        const payload: SavePayload = {
-          runtime: saveOptions.runtime,
-          sections
-        };
-        if (saveOptions.custom) {
-          payload.custom = saveOptions.custom;
-        }
-
-        const envelope: SaveEnvelope = {
-          format: "gamekits.save",
-          formatVersion: options.formatVersion,
-          appId: options.appId,
-          gameId: options.gameId,
-          gameVersion: options.gameVersion,
-          createdAt: now,
-          updatedAt: now,
-          slot: metadata,
-          compatibility: saveOptions.compatibility ?? options.compatibility ?? {},
-          payload
-        };
-
-        phase = "encode";
-        emit({ type: "save.encoding", severity: "info", phase: "encode", slotId });
-        const data = await codec.encode(envelope);
-        phase = "write";
-        emit({ type: "save.writing", severity: "info", phase: "write", slotId });
-        await options.store.write(slotId, data, createSlotSummary(envelope));
-        emit({
-          type: "save.completed",
-          severity: "info",
-          phase: "write",
-          slotId,
-          payload: { bytes: data.byteLength }
-        });
-        markOperation("save", slotId, "completed");
-        return { slotId, envelope: await codec.decode(data), bytes: data.byteLength };
-      } catch (error) {
-        markOperation("save", slotId, "failed");
-        emitError("save.failed", phase, slotId, error, emit);
-        throw error;
-      }
+      });
     },
     async load(slotId, loadOptions: LoadOptions = {}) {
       let phase: SavePhase = "read";
@@ -228,6 +237,29 @@ export function createSaveManager(options: CreateSaveManagerOptions): SaveManage
           });
         }
 
+        const selected = selectContributors(
+          sortedContributors(contributors),
+          options.contributorPolicy,
+          loadOptions.contributors
+        );
+        const needsSectionMigration = selected.some((contributor) => {
+          const section = envelope.payload.sections[contributor.id];
+          return section && section.version !== contributor.version;
+        });
+        if (needsSectionMigration && options.sectionMigrations) {
+          if (!shouldMigrate) {
+            throw createSaveError(
+              "save.section_migration_disabled",
+              "Section migration is disabled"
+            );
+          }
+          phase = "migrate";
+          envelope = await options.sectionMigrations.migrate(envelope, selected);
+          validateIdentity(envelope);
+          migrated = true;
+          emit({ type: "save.sections_migrated", severity: "info", phase, slotId });
+        }
+
         const restored = loadOptions.restore !== false;
         if (restored) {
           await applyEnvelope(envelope, loadOptions.contributors, (nextPhase) => {
@@ -237,6 +269,7 @@ export function createSaveManager(options: CreateSaveManagerOptions): SaveManage
 
         emit({ type: "load.completed", severity: "info", phase: "restore", slotId });
         markOperation("load", slotId, "completed");
+        knownSlots.set(slotId, createSaveSlotSummary(envelope, data.byteLength));
         return { slotId, envelope, restored, migrated };
       } catch (error) {
         markOperation("load", slotId, "failed");
@@ -250,6 +283,7 @@ export function createSaveManager(options: CreateSaveManagerOptions): SaveManage
         await applyEnvelope(envelope, restoreOptions.contributors, (nextPhase) => {
           phase = nextPhase;
         });
+        knownSlots.set(envelope.slot.id, createSaveSlotSummary(envelope));
         emit({
           type: "restore.completed",
           severity: "info",
@@ -261,20 +295,24 @@ export function createSaveManager(options: CreateSaveManagerOptions): SaveManage
         throw error;
       }
     },
-    async delete(slotId) {
-      try {
-        await options.store.delete(slotId);
-        emit({ type: "save.deleted", severity: "info", phase: "delete", slotId });
-        markOperation("delete", slotId, "completed");
-      } catch (error) {
-        markOperation("delete", slotId, "failed");
-        emitError("save.delete_failed", "delete", slotId, error, emit);
-        throw error;
-      }
+    delete(slotId) {
+      return serializeStoreMutation(options.store, async () => {
+        try {
+          await options.store.delete(slotId);
+          knownSlots.delete(slotId);
+          emit({ type: "save.deleted", severity: "info", phase: "delete", slotId });
+          markOperation("delete", slotId, "completed");
+        } catch (error) {
+          markOperation("delete", slotId, "failed");
+          emitError("save.delete_failed", "delete", slotId, error, emit);
+          throw error;
+        }
+      });
     },
     async inspect(slotId) {
       try {
-        const envelope = await codec.decode(await options.store.read(slotId));
+        const data = await options.store.read(slotId);
+        const envelope = await codec.decode(data);
         const inspection: SaveInspection = {
           slotId,
           envelope: omitPayload(envelope),
@@ -284,10 +322,66 @@ export function createSaveManager(options: CreateSaveManagerOptions): SaveManage
           }))
         };
         markOperation("inspect", slotId, "completed");
+        knownSlots.set(slotId, createSaveSlotSummary(envelope, data.byteLength));
         return inspection;
       } catch (error) {
         markOperation("inspect", slotId, "failed");
         emitError("save.inspect_failed", "inspect", slotId, error, emit);
+        throw error;
+      }
+    },
+    updateMetadata(slotId, patch) {
+      return serializeStoreMutation(options.store, async () => {
+        try {
+          if (!options.store.peek || !options.store.replace) {
+            throw createSaveError(
+              "save.metadata_unsupported",
+              "Metadata changes require read-only reads and atomic replacement"
+            );
+          }
+          // Validate the patch before reading or touching storage.
+          applySaveMetadataPatch({ id: slotId }, patch);
+          const expected = await options.store.peek(slotId);
+          const envelope = await codec.decode(expected);
+          validateIdentity(envelope);
+          if (envelope.slot.id !== slotId) {
+            throw createSaveError("save.slot_mismatch", "Stored slot identity does not match", {
+              slotId
+            });
+          }
+          envelope.slot = applySaveMetadataPatch(envelope.slot, patch);
+          const data = await codec.encode(envelope);
+          const summary = createSaveSlotSummary(envelope, data.byteLength);
+          await options.store.replace(slotId, expected, data, summary);
+          knownSlots.set(slotId, summary);
+          markOperation("metadata", slotId, "completed");
+          emit({ type: "save.metadata_updated", severity: "info", phase: "metadata", slotId });
+          return { slotId, envelope: await codec.decode(data), bytes: data.byteLength };
+        } catch (error) {
+          markOperation("metadata", slotId, "failed");
+          emitError("save.metadata_failed", "metadata", slotId, error, emit);
+          throw error;
+        }
+      });
+    },
+    rename(slotId, label) {
+      return manager.updateMetadata(slotId, { label });
+    },
+    async export(slotId) {
+      try {
+        if (!options.store.peek) {
+          throw createSaveError(
+            "save.readonly_unsupported",
+            "Export requires read-only slot access"
+          );
+        }
+        const data = new Uint8Array(await options.store.peek(slotId));
+        markOperation("export", slotId, "completed");
+        emit({ type: "save.exported", severity: "info", phase: "export", slotId });
+        return data;
+      } catch (error) {
+        markOperation("export", slotId, "failed");
+        emitError("save.export_failed", "export", slotId, error, emit);
         throw error;
       }
     },
@@ -307,6 +401,7 @@ export function createSaveManager(options: CreateSaveManagerOptions): SaveManage
       return snapshot;
     }
   };
+  return manager;
 }
 
 async function restoreContributors(
@@ -436,21 +531,17 @@ function intersects(left: string[] | undefined, right: string[] | undefined): bo
 
 function createSlotMetadata(
   slotId: SaveSlotId,
-  metadata: Partial<Omit<SaveSlotMetadata, "id">> | undefined
+  metadata: Partial<Omit<SaveSlotMetadata, "id">> | undefined,
+  previous: Partial<SaveSlotSummary>
 ): SaveSlotMetadata {
-  return {
-    id: slotId,
-    ...metadata
-  };
-}
-
-function createSlotSummary(envelope: SaveEnvelope): SaveSlotSummary {
-  return {
-    ...envelope.slot,
-    updatedAt: envelope.updatedAt,
-    formatVersion: envelope.formatVersion,
-    gameVersion: envelope.gameVersion
-  };
+  const result: SaveSlotMetadata = { id: slotId };
+  if (previous.label !== undefined) result.label = previous.label;
+  if (previous.description !== undefined) result.description = previous.description;
+  if (previous.playtimeMs !== undefined) result.playtimeMs = previous.playtimeMs;
+  if (previous.screenshotAssetId !== undefined)
+    result.screenshotAssetId = previous.screenshotAssetId;
+  if (previous.tags !== undefined) result.tags = [...previous.tags];
+  return applySaveMetadataPatch(result, metadata ?? {});
 }
 
 function omitPayload(envelope: SaveEnvelope): Omit<SaveEnvelope, "payload"> {

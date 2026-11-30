@@ -1,51 +1,136 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-  parseAdditionalDistTags,
-  resolveRequiredDistTags,
-  validateDistTagPolicy
-} from "./release-dist-tags.mjs";
 import { fetchPackageMetadata } from "./release-registry.mjs";
 import {
-  assertLockstepWorkspaceState,
+  assertWorkspaceReleaseState,
   assertPreparedReleaseState
 } from "./release-workspace-state.mjs";
+import {
+  assertReleasePlanSelection,
+  createReleasePlan,
+  orderReleasePackages,
+  readReleasePlan,
+  releasePlanOptions,
+  releaseSourceCommit,
+  selectReleasePackages,
+  shouldUpdateDistTag,
+  writeReleasePlan
+} from "./release-plan.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
-const workspaceVersion = JSON.parse(
-  readFileSync(join(root, "packages", "core", "package.json"), "utf8")
-).version;
-const version = process.env.GAMEKITS_RELEASE_VERSION ?? workspaceVersion;
-const releaseDir = process.env.GAMEKITS_RELEASE_DIR ?? "/private/tmp/gamekits-wave2-release";
-const registry = process.env.GAMEKITS_NPM_REGISTRY ?? "https://registry.npmjs.org";
-const distTag = process.env.GAMEKITS_NPM_TAG ?? "alpha";
-const additionalDistTags = parseAdditionalDistTags(process.env.GAMEKITS_NPM_ADDITIONAL_TAGS);
-validateDistTagPolicy({ additionalDistTags, distTag, version });
-assertLockstepWorkspaceState({ releaseVersion: version, root });
-const packages = resolvePackages();
+const workspacePackages = assertWorkspaceReleaseState({ root });
+const options = releasePlanOptions();
+const registry = options.registry;
+const sourceCommit = releaseSourceCommit(root);
+const releaseDir = process.env.GAMEKITS_RELEASE_DIR;
+const planPath = process.env.GAMEKITS_RELEASE_PLAN;
+const releasePlan = planPath
+  ? readReleasePlan(planPath, { packages: workspacePackages, registry, sourceCommit })
+  : await createReleasePlan({
+      packages: selectReleasePackages(workspacePackages),
+      workspacePackages,
+      sourceCommit,
+      ...options
+    });
+
+assertReleasePlanSelection(releasePlan, workspacePackages);
+
+// Recheck only the planned targets after verification. A concurrent publish may have
+// completed, or moved a tag forward, while the tarballs were being built.
+if (planPath) {
+  for (let index = 0; index < releasePlan.packages.length; index += 1) {
+    const entry = releasePlan.packages[index];
+    if (entry.action === "none") continue;
+    const fresh = await createReleasePlan({
+      packages: [workspacePackages.find((candidate) => candidate.name === entry.name)],
+      workspacePackages,
+      plannedPackages: releasePlan.packages,
+      registry,
+      distTag: entry.distTag,
+      additionalDistTags: (entry.requiredDistTags ?? entry.tagsToUpdate).filter(
+        (tag) => tag !== entry.distTag
+      )
+    });
+    releasePlan.packages[index] = { ...entry, ...fresh.packages[0] };
+  }
+}
+const packagePlans = orderReleasePackages(
+  releasePlan.packages.filter((entry) => entry.action !== "none"),
+  workspacePackages
+);
 const trustedPublisher = hasTrustedPublisherEnvironment();
-const token = resolveToken();
+const token = packagePlans.length > 0 ? resolveToken() : undefined;
+let workDir;
 
-if (packages.length === 0) {
-  throw new Error("No packages to publish.");
-}
-
-assertPreparedReleaseState({
-  packageSlugs: packages,
-  releaseDir,
-  releaseVersion: version
-});
-
-if (!trustedPublisher && !token) {
-  throw new Error(
-    "Missing npm authorization. Configure npm Trusted Publisher/OIDC for this workflow, or set NPM_TOKEN/pass a token on stdin."
+if (packagePlans.length === 0) {
+  recordPlan();
+  console.log("No package versions or dist-tags need publishing.");
+} else {
+  const unpublished = packagePlans.filter((entry) => !entry.versionExists);
+  if (unpublished.length > 0) {
+    if (!releaseDir)
+      throw new Error("GAMEKITS_RELEASE_DIR is required for unpublished package tarballs.");
+    assertPreparedReleaseState({
+      packageSlugs: unpublished.map((entry) => entry.slug),
+      releaseDir,
+      workspacePackages
+    });
+  }
+  if (!trustedPublisher && !token) {
+    throw new Error(
+      "Missing npm authorization. Configure npm Trusted Publisher/OIDC or set NPM_TOKEN."
+    );
+  }
+  const requiresTagToken = packagePlans.find((entry) =>
+    entry.tagsToUpdate.some((tag) => entry.versionExists || tag !== entry.distTag)
   );
-}
+  if (requiresTagToken && !token) {
+    throw new Error(
+      `Cannot set ${requiresTagToken.name}@${requiresTagToken.version} dist-tag "${requiresTagToken.tagsToUpdate.join(", ")}": NPM_TOKEN is not set. Trusted Publisher only authorizes publish.`
+    );
+  }
+  const newPackagePlans = packagePlans.filter((entry) => entry.isNewPackage);
+  if (newPackagePlans.length > 0 && !token) {
+    throw new Error(
+      `New npm package(s) require NPM_TOKEN bootstrap before Trusted Publisher can be configured: ${newPackagePlans.map((entry) => entry.name).join(", ")}.`
+    );
+  }
 
-const workDir = mkdtempSync(join(tmpdir(), "gamekits-publish-"));
+  workDir = mkdtempSync(join(tmpdir(), "gamekits-publish-"));
+  try {
+    if (newPackagePlans.length > 0) {
+      verifyTokenAuthentication(
+        `bootstrap new npm package(s): ${newPackagePlans.map((entry) => entry.name).join(", ")}`
+      );
+    } else if (!trustedPublisher) {
+      verifyTokenAuthentication("publish packages without Trusted Publisher/OIDC");
+    }
+    console.log(`Processing ${packagePlans.length} changed package version(s) or dist-tags.`);
+    for (const plan of packagePlans) {
+      if (!plan.versionExists) {
+        const outcome = publish(plan);
+        plan.versionExists = true;
+        if (outcome === "published") {
+          plan.published = true;
+          // npm publish writes its primary tag atomically; do not undo it based
+          // on an eventually consistent registry response immediately afterward.
+          plan.primaryTagCurrent = true;
+          recordPlan();
+          continue;
+        }
+      }
+      await syncDistTags(plan, [plan.distTag]);
+      recordPlan();
+    }
+    await syncDeferredDistTags(packagePlans);
+    recordPlan();
+  } finally {
+    rmSync(workDir, { recursive: true, force: true });
+  }
+}
 
 function publish(plan) {
   if (!plan.isNewPackage && trustedPublisher) {
@@ -54,19 +139,18 @@ function publish(plan) {
     } catch (error) {
       if (!token || !isNpmAuthFailure(error)) throw error;
       console.warn(
-        `Trusted Publisher publish for ${plan.name}@${version} was not authorized; falling back to NPM_TOKEN.`
+        `Trusted Publisher publish for ${plan.name}@${plan.version} was not authorized; falling back to NPM_TOKEN.`
       );
     }
   }
   return publishTarball(plan, "NPM_TOKEN");
 }
 
-function publishTarball({ name, slug }, authMode) {
+function publishTarball({ name, slug, version, distTag }, authMode) {
   const tarball = join(releaseDir, "tarballs", `gamekits-${slug}-${version}.tgz`);
   const args = ["publish", tarball, "--tag", distTag, "--access", "public", "--registry", registry];
   if (authMode === "NPM_TOKEN") args.push("--userconfig", writeNpmTokenConfig(slug, "publish"));
   args.push("--loglevel", "warn");
-
   try {
     execFileSync("npm", args, { encoding: "utf8", stdio: "pipe" });
   } catch (error) {
@@ -77,70 +161,33 @@ function publishTarball({ name, slug }, authMode) {
   return "published";
 }
 
-try {
-  const packagePlans = await resolvePackagePlans(packages);
-  const newPackagePlans = packagePlans.filter((plan) => plan.isNewPackage);
-  const orderedPackagePlans = orderPackagePlans(packagePlans);
-
-  console.log(`Publishing ${packages.length} package(s) to npm dist-tag "${distTag}".`);
-  if (trustedPublisher) {
-    console.log(
-      "Trusted Publisher/OIDC environment detected; using it for existing packages when possible."
-    );
-  } else {
-    console.log("Trusted Publisher/OIDC environment not detected; using NPM_TOKEN publish.");
-  }
-  if (newPackagePlans.length > 0) {
-    const names = newPackagePlans.map((plan) => plan.name).join(", ");
-    if (!token) {
-      throw new Error(
-        `New npm package(s) require NPM_TOKEN bootstrap before Trusted Publisher can be configured: ${names}.`
-      );
-    }
-
-    verifyTokenAuthentication(`bootstrap new npm package(s): ${names}`);
-    console.log(
-      `Bootstrapping new npm package(s) with NPM_TOKEN before existing packages: ${names}.`
-    );
-  } else if (!trustedPublisher && token) {
-    verifyTokenAuthentication("publish packages without Trusted Publisher/OIDC");
-  }
-
-  for (const plan of orderedPackagePlans) {
-    // A successful npm publish --tag writes the version and its primary tag together.
-    if (!plan.versionExists && publish(plan) === "published") continue;
-    console.log(`${plan.name}@${version} already exists`);
-    if (!plan.primaryTagCurrent) await syncDistTags(plan.name, [distTag]);
-  }
-  await syncDeferredDistTags(orderedPackagePlans);
-} finally {
-  rmSync(workDir, { recursive: true, force: true });
-}
-
 async function syncDeferredDistTags(plans) {
-  const tags = resolveRequiredDistTags({ additionalDistTags, distTag }).filter(
-    (tag) => tag !== distTag
-  );
-  if (tags.length === 0) return;
-  for (const { name } of plans) await syncDistTags(name, tags);
-}
-
-async function syncDistTags(name, tags) {
-  const metadata = await fetchPackageMetadata(registry, name);
-  for (const tag of tags) {
-    if (metadata?.["dist-tags"]?.[tag] !== version) setDistTagWithToken(name, tag);
+  for (const plan of plans) {
+    const tags = plan.tagsToUpdate.filter((tag) => tag !== plan.distTag);
+    if (tags.length > 0) await syncDistTags(plan, tags);
   }
 }
 
-function setDistTagWithToken(name, tag) {
+async function syncDistTags(plan, tags) {
+  const metadata = await fetchPackageMetadata(registry, plan.name);
+  for (const tag of tags) {
+    if (shouldUpdateDistTag(metadata?.["dist-tags"]?.[tag], plan.version)) {
+      setDistTagWithToken(plan, tag);
+    }
+  }
+  const gitHead = metadata?.versions?.[plan.version]?.gitHead;
+  if (typeof gitHead === "string" && /^[a-f\d]{40,64}$/i.test(gitHead)) {
+    plan.registryGitHead = gitHead;
+  }
+}
+
+function setDistTagWithToken({ name, slug, version }, tag) {
   if (!token) {
     throw new Error(
-      `Cannot set ${name}@${version} dist-tag "${tag}": Trusted Publisher only authorizes publish. NPM_TOKEN is not set. Configure a token with write access to this package in npm-release.`
+      `Cannot set ${name}@${version} dist-tag "${tag}": NPM_TOKEN is not set. Trusted Publisher only authorizes publish.`
     );
   }
-
-  const userConfigPath = writeNpmTokenConfig(nameToSlug(name), `${tag}.dist-tag`);
-
+  const userConfigPath = writeNpmTokenConfig(slug, `${tag}.dist-tag`);
   try {
     execFileSync(
       "npm",
@@ -162,48 +209,15 @@ function setDistTagWithToken(name, tag) {
       }
     );
   } catch (error) {
-    if (isNpmAuthFailure(error)) {
-      throw new Error(
-        `Cannot set ${name}@${version} dist-tag "${tag}": npm rejected NPM_TOKEN. Configure a valid token with write access to this package in npm-release. ${commandOutput(error)}`
-      );
-    }
     throw new Error(
-      `${name}@${version} dist-tag "${tag}" failed via NPM_TOKEN: ${commandOutput(error)}`
+      `Cannot set ${name}@${version} dist-tag "${tag}" via NPM_TOKEN: ${commandOutput(error)}`
     );
   }
-
   console.log(`tagged ${name}@${version} as ${tag} via NPM_TOKEN`);
 }
 
-function nameToSlug(name) {
-  return name.replace(/^@/, "").replace(/\W+/g, "-");
-}
-
-async function resolvePackagePlans(slugs) {
-  const plans = [];
-  for (const slug of slugs) {
-    const name = `@gamekits/${slug}`;
-    const metadata = await fetchPackageMetadata(registry, name);
-    plans.push({
-      isNewPackage: metadata === undefined,
-      versionExists: Boolean(metadata?.versions?.[version]),
-      primaryTagCurrent: metadata?.["dist-tags"]?.[distTag] === version,
-      name,
-      slug
-    });
-  }
-
-  return plans;
-}
-
-function orderPackagePlans(plans) {
-  return [...plans].sort((a, b) => {
-    if (a.isNewPackage !== b.isNewPackage) {
-      return a.isNewPackage ? -1 : 1;
-    }
-
-    return a.slug.localeCompare(b.slug);
-  });
+function recordPlan() {
+  if (planPath) writeReleasePlan(planPath, releasePlan);
 }
 
 function verifyTokenAuthentication(reason) {
@@ -309,24 +323,4 @@ function commandOutput(error) {
     .filter(Boolean)
     .map((value) => (Buffer.isBuffer(value) ? value.toString("utf8") : String(value)))
     .join("\n");
-}
-
-function resolvePackages() {
-  const explicitPackages = process.env.GAMEKITS_PUBLISH_PACKAGES;
-  if (explicitPackages) {
-    return explicitPackages
-      .split(",")
-      .map((slug) => slug.trim())
-      .filter(Boolean);
-  }
-
-  const packagesDir = join(releaseDir, "packages");
-  if (!existsSync(packagesDir)) {
-    return [];
-  }
-
-  return readdirSync(packagesDir, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => entry.name)
-    .sort();
 }

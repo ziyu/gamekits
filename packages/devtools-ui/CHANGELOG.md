@@ -1,5 +1,13 @@
 # @gamekits/devtools-ui
 
+## 0.1.0-alpha.11
+
+### Patch Changes
+
+- @gamekits/devtools@0.1.0-alpha.11
+- @gamekits/ui-core@0.1.0-alpha.11
+- @gamekits/react-ui@0.1.0-alpha.11
+
 ## 0.1.0-alpha.10
 
 ### Patch Changes

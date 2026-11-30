@@ -13,7 +13,9 @@ export type SavePhase =
   | "validate"
   | "restore"
   | "delete"
-  | "inspect";
+  | "inspect"
+  | "metadata"
+  | "export";
 
 export type SaveSlotMetadata = {
   id: SaveSlotId;
@@ -22,6 +24,11 @@ export type SaveSlotMetadata = {
   playtimeMs?: number;
   screenshotAssetId?: string;
   tags?: string[];
+};
+
+/** Omitted fields are preserved; null removes an optional field. Slot identity is immutable. */
+export type SaveMetadataPatch = {
+  [K in keyof Omit<SaveSlotMetadata, "id">]?: SaveSlotMetadata[K] | null;
 };
 
 export type SaveCompatibilityMetadata = {
@@ -68,7 +75,9 @@ export type SaveEnvelope<TPayload = SavePayload> = {
 };
 
 export type SaveSlotSummary = SaveSlotMetadata & {
+  createdAt?: number;
   updatedAt?: number;
+  bytes?: number;
   formatVersion?: SaveVersion;
   gameVersion?: string;
 };
@@ -152,8 +161,17 @@ export type SaveContributor<TData = unknown> = {
 export type SaveStore = {
   list(): Promise<SaveSlotSummary[]>;
   read(slotId: SaveSlotId): Promise<Uint8Array>;
+  /** Read opaque bytes without accepting a newer checkpoint revision for later writes. */
+  peek?(slotId: SaveSlotId): Promise<Uint8Array>;
   readBackup?(slotId: SaveSlotId): Promise<Uint8Array>;
   write(slotId: SaveSlotId, data: Uint8Array, metadata: SaveSlotSummary): Promise<void>;
+  /** Atomically compare expected bytes and replace the record. Never authorize a stale session. */
+  replace?(
+    slotId: SaveSlotId,
+    expectedData: Uint8Array,
+    data: Uint8Array,
+    metadata: SaveSlotSummary
+  ): Promise<void>;
   delete(slotId: SaveSlotId): Promise<void>;
   exists(slotId: SaveSlotId): Promise<boolean>;
 };
@@ -175,6 +193,27 @@ export type SaveMigrationRegistry = {
   plan(from: SaveVersion, to: SaveVersion): SaveMigration[];
   migrate(envelope: SaveEnvelope, to: SaveVersion): Promise<SaveEnvelope>;
   migrations(): SaveMigration[];
+};
+
+export type SaveSectionMigration = {
+  id: string;
+  sectionId: string;
+  from: SaveVersion;
+  to: SaveVersion;
+  migrate(
+    section: SaveSection,
+    envelope: Readonly<SaveEnvelope>
+  ): SaveSection | Promise<SaveSection>;
+};
+
+export type SaveSectionMigrationRegistry = {
+  register(migration: SaveSectionMigration): void;
+  plan(sectionId: string, from: SaveVersion, to: SaveVersion): SaveSectionMigration[];
+  migrate(
+    envelope: SaveEnvelope,
+    targets: ReadonlyArray<{ id: string; version: SaveVersion }>
+  ): Promise<SaveEnvelope>;
+  migrations(): SaveSectionMigration[];
 };
 
 export type SaveOptions = {
@@ -220,7 +259,7 @@ export type SaveManagerSnapshot = {
     required: boolean;
   }>;
   lastOperation?: {
-    type: "save" | "load" | "delete" | "inspect";
+    type: "save" | "load" | "delete" | "inspect" | "metadata" | "export";
     slotId: SaveSlotId;
     status: "completed" | "failed";
     timestamp: number;
@@ -239,6 +278,11 @@ export type SaveManager = {
   restore(envelope: SaveEnvelope, options?: Pick<LoadOptions, "contributors">): Promise<void>;
   delete(slotId: SaveSlotId): Promise<void>;
   inspect(slotId: SaveSlotId): Promise<SaveInspection>;
+  /** Changes metadata with compare-and-swap, without capture, restore, migration or time changes. */
+  updateMetadata(slotId: SaveSlotId, patch: SaveMetadataPatch): Promise<SaveResult>;
+  rename(slotId: SaveSlotId, label: string): Promise<SaveResult>;
+  /** Exports stored opaque bytes, including unsupported or malformed payloads, without decoding. */
+  export(slotId: SaveSlotId): Promise<Uint8Array>;
   snapshot(): SaveManagerSnapshot;
 };
 
@@ -250,6 +294,7 @@ export type CreateSaveManagerOptions = {
   store: SaveStore;
   codec?: SaveCodec;
   migrations?: SaveMigrationRegistry;
+  sectionMigrations?: SaveSectionMigrationRegistry;
   clock?: () => number;
   compatibility?: SaveCompatibilityMetadata;
   contributorPolicy?: SaveContributorPolicy | undefined;

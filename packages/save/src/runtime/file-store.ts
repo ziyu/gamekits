@@ -66,6 +66,12 @@ export function createPlatformFileSaveStore(options: PlatformFileSaveStoreOption
       if (!(await fs.exists(slotPath(id, "save"), fsOptions))) throw createMissingSlotError(id);
       return fs.readBinary(slotPath(id, "save"), fsOptions);
     },
+    async peek(id) {
+      if (await fs.exists(slotPath(id, "slot"), fsOptions))
+        return decodeBase64((await readRecord(id)).data);
+      if (!(await fs.exists(slotPath(id, "save"), fsOptions))) throw createMissingSlotError(id);
+      return fs.readBinary(slotPath(id, "save"), fsOptions);
+    },
     async write(id, data, metadata) {
       const target = slotPath(id, "slot");
       if (!fs.replaceFile || !fs.remove)

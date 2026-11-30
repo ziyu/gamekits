@@ -31,7 +31,10 @@
   "gamekitsBuild": {
     "bundleDts": false,
     "releaseInputs": [
-      "tsdown.config.ts"
+      "tsdown.config.ts",
+      "public/launch.html",
+      "public/launch.js",
+      "public/launch.css"
     ],
     "entries": [
       "src/index.ts",

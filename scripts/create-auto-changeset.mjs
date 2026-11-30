@@ -10,13 +10,11 @@ import {
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
-import { assertLockstepWorkspaceState } from "./release-workspace-state.mjs";
+import { isDeepStrictEqual } from "node:util";
+import { assertWorkspaceReleaseState } from "./release-workspace-state.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
-const coreVersion = JSON.parse(
-  readFileSync(join(root, "packages", "core", "package.json"), "utf8")
-).version;
-assertLockstepWorkspaceState({ releaseVersion: coreVersion, root });
+assertWorkspaceReleaseState({ root });
 const changesetDir = join(root, ".changeset");
 const config = JSON.parse(readFileSync(join(changesetDir, "config.json"), "utf8"));
 const ignoredPackages = new Set(config.ignore ?? []);
@@ -41,20 +39,24 @@ if (isVersionChange(title)) {
 }
 
 const packageBySlug = loadWorkspacePackages();
-const changedFiles = git(["diff", "--name-only", baseRef, "HEAD", "--"])
-  .split("\n")
-  .map((file) => file.trim())
+// The base branch may advance while a PR is open. Its unrelated new/deleted
+// files are not PR changes and must not suppress this branch's changeset.
+const diffBase = git(["merge-base", baseRef, "HEAD"]).trim();
+const changedFiles = git(["diff", "--name-only", "-z", diffBase, "HEAD", "--"])
+  .split("\0")
   .filter(Boolean);
 const changedChangesets = changedFiles.filter(isChangesetFile);
-const manualChangesets = changedChangesets.filter((file) => join(root, file) !== autoFile);
-
-if (manualChangesets.length > 0) {
-  console.log(`Manual changeset detected: ${manualChangesets.join(", ")}`);
-  removeAutoChangeset();
-  process.exit(0);
-}
-
-const affectedPackages = resolveAffectedPackages(changedFiles, packageBySlug);
+const consumedChangesets = readConsumedChangesets();
+const manualChangesets = changedChangesets.filter(
+  (file) =>
+    join(root, file) !== autoFile &&
+    existsSync(join(root, file)) &&
+    !consumedChangesets.has(file.slice(".changeset/".length, -".md".length))
+);
+const coveredPackages = new Set(manualChangesets.flatMap(readChangesetPackages));
+const affectedPackages = resolveAffectedPackages(changedFiles, packageBySlug).filter(
+  (name) => !coveredPackages.has(name)
+);
 if (affectedPackages.length === 0) {
   console.log("No publishable package changes detected for auto changeset.");
   removeAutoChangeset();
@@ -119,8 +121,10 @@ function resolveAffectedPackages(files, packages) {
 }
 
 function isReleaseRelevantPackageFile(file, packageFile) {
-  if (packageFile.startsWith("src/")) return true;
-  if (packageFile === "README.md") return true;
+  if (packageFile.startsWith("src/")) {
+    return !/(?:^|\/)(?:__tests__|__snapshots__)(?:\/|$)|\.(?:test|spec)\.[^/]+$/.test(packageFile);
+  }
+  if (/^(?:README(?:\..+)?|LICENSE(?:\..+)?|LICENCE(?:\..+)?)$/i.test(packageFile)) return true;
   const packageDir = file.slice(0, -packageFile.length);
   const manifest = JSON.parse(readFileSync(join(root, packageDir, "package.json"), "utf8"));
   const releaseInputs = manifest.gamekitsBuild?.releaseInputs ?? [];
@@ -138,14 +142,44 @@ function isReleaseRelevantPackageFile(file, packageFile) {
     );
   }
   if (releaseInputs.includes(packageFile)) return true;
+  if (
+    (manifest.files ?? []).some((path) => {
+      if (typeof path !== "string" || path.includes("*") || path.startsWith("!")) return false;
+      const prefix = path.replace(/^\.\//, "").replace(/\/$/, "");
+      return packageFile === prefix || packageFile.startsWith(`${prefix}/`);
+    })
+  )
+    return true;
   if (packageFile !== "package.json") return false;
 
-  const changedLines = git(["diff", "-U0", baseRef, "HEAD", "--", file])
-    .split("\n")
-    .filter((line) => /^[+-]\s*"/.test(line))
-    .map((line) => line.slice(1).trim());
+  let previous;
+  try {
+    previous = JSON.parse(git(["show", `${diffBase}:${file}`]));
+  } catch {
+    return true; // A new public package always needs its first release.
+  }
+  delete previous.version;
+  delete manifest.version;
+  return !isDeepStrictEqual(previous, manifest);
+}
 
-  return changedLines.some((line) => !/^"version":\s*"/.test(line));
+function readConsumedChangesets() {
+  const path = join(changesetDir, "pre.json");
+  return new Set(existsSync(path) ? (JSON.parse(readFileSync(path, "utf8")).changesets ?? []) : []);
+}
+
+function readChangesetPackages(file) {
+  const content = readFileSync(join(root, file), "utf8");
+  const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(content)?.[1];
+  if (frontmatter === undefined) throw new Error(`Invalid changeset frontmatter: ${file}.`);
+  return frontmatter
+    .split(/\r?\n/)
+    .filter((line) => line.trim())
+    .map((line) => {
+      const match = /^\s*["']?([^"'\s]+?)["']?\s*:\s*["']?(major|minor|patch)["']?\s*$/.exec(line);
+      if (!match) throw new Error(`Invalid changeset release entry in ${file}: ${line}.`);
+      return match[1];
+    });
 }
 
 function isChangesetFile(file) {
@@ -197,5 +231,5 @@ function relativePath(path) {
 }
 
 function git(args) {
-  return execFileSync("git", args, { cwd: root, encoding: "utf8" });
+  return execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: "pipe" });
 }

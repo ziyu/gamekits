@@ -1,5 +1,11 @@
 # @gamekits/platform-web
 
+## 0.1.0-alpha.11
+
+### Patch Changes
+
+- @gamekits/platform-core@0.1.0-alpha.11
+
 ## 0.1.0-alpha.10
 
 ### Patch Changes

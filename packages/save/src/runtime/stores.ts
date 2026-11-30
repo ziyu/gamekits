@@ -1,7 +1,7 @@
 import { encodeBase64, decodeBase64 } from "./base64";
 import { serializeStoreMutation } from "./store-queue";
 import type { PlatformStorage } from "@gamekits/platform-core";
-import { createMissingSlotError } from "./errors";
+import { createMissingSlotError, createSaveError } from "./errors";
 import type { SaveSlotId, SaveSlotSummary, SaveStore } from "./types";
 
 export type PlatformStorageSaveStoreOptions = {
@@ -22,13 +22,13 @@ export function createMemorySaveStore(
   for (const entry of initialEntries) {
     slots.set(entry.slotId, {
       data: copyBytes(entry.data),
-      metadata: { ...entry.metadata }
+      metadata: structuredClone(entry.metadata)
     });
   }
 
   return {
     async list() {
-      return [...slots.values()].map((entry) => ({ ...entry.metadata }));
+      return [...slots.values()].map((entry) => structuredClone(entry.metadata));
     },
     async read(slotId) {
       const entry = slots.get(slotId);
@@ -40,7 +40,25 @@ export function createMemorySaveStore(
     async write(slotId, data, metadata) {
       slots.set(slotId, {
         data: copyBytes(data),
-        metadata: { ...metadata, id: slotId }
+        metadata: structuredClone({ ...metadata, id: slotId })
+      });
+    },
+    async peek(slotId) {
+      const entry = slots.get(slotId);
+      if (!entry) throw createMissingSlotError(slotId);
+      return copyBytes(entry.data);
+    },
+    async replace(slotId, expectedData, data, metadata) {
+      const entry = slots.get(slotId);
+      if (!entry) throw createMissingSlotError(slotId);
+      if (!sameBytes(entry.data, expectedData)) {
+        throw createSaveError("save.write_conflict", "The slot changed before replacement", {
+          slotId
+        });
+      }
+      slots.set(slotId, {
+        data: copyBytes(data),
+        metadata: structuredClone({ ...metadata, id: slotId })
       });
     },
     async delete(slotId) {
@@ -69,6 +87,11 @@ export function createPlatformStorageSaveStore(
       if (value === undefined) {
         throw createMissingSlotError(slotId);
       }
+      return decodeBase64(value);
+    },
+    async peek(slotId) {
+      const value = await options.storage.getItem(slotKey(prefix, slotId));
+      if (value === undefined) throw createMissingSlotError(slotId);
       return decodeBase64(value);
     },
     async write(slotId, data, metadata) {
@@ -116,4 +139,10 @@ async function readStorageIndex(
 
 function copyBytes(data: Uint8Array): Uint8Array {
   return new Uint8Array(data);
+}
+
+function sameBytes(left: Uint8Array, right: Uint8Array): boolean {
+  return (
+    left.byteLength === right.byteLength && left.every((value, index) => value === right[index])
+  );
 }

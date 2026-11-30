@@ -7,26 +7,27 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Release version. Defaults to packages/core version.
+        description: Optional expected version of selected packages. Never rewrites versions.
         required: false
         type: string
       dist-tag:
-        description: npm dist-tag.
+        description: npm dist-tag. Auto uses each package's version channel.
         required: true
-        default: alpha
+        default: auto
         type: choice
         options:
+          - auto
           - alpha
           - beta
           - rc
           - latest
       packages:
-        description: Optional comma-separated package slugs.
+        description: Optional comma-separated package slugs. Only missing versions or stale tags are published.
         required: false
         type: string
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release
   cancel-in-progress: false
 
 permissions:
@@ -112,6 +113,8 @@ jobs:
       - name: Check Release Needed
         id: version-changes
         run: node scripts/check-release-needed.mjs
+        env:
+          GAMEKITS_RELEASE_PLAN: ${{ runner.temp }}/gamekits-release-plan.json
 
       - name: Enable Corepack
         if: steps.version-changes.outputs.should-publish == 'true'
@@ -126,20 +129,14 @@ jobs:
         run: corepack pnpm release:publish
         env:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          GAMEKITS_RELEASE_PLAN: ${{ steps.version-changes.outputs.plan-path }}
           GAMEKITS_RELEASE_DIR: ${{ runner.temp }}/gamekits-release
 
       - name: Create GitHub Release
-        shell: bash
-        run: |
-          if gh release view "v$GAMEKITS_RELEASE_VERSION" --repo "$GITHUB_REPOSITORY" > /dev/null; then
-            echo "GitHub Release v$GAMEKITS_RELEASE_VERSION already exists."
-          else
-            node scripts/create-github-release.mjs
-          fi
+        run: node scripts/create-github-release.mjs
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GAMEKITS_RELEASE_VERSION: ${{ steps.version-changes.outputs.release-version }}
-          GAMEKITS_RELEASE_DIR: ${{ runner.temp }}/gamekits-release
+          GAMEKITS_RELEASE_PLAN: ${{ steps.version-changes.outputs.plan-path }}
 
   manual-release:
     name: Manual Release
@@ -157,30 +154,49 @@ jobs:
         with:
           node-version: 24
 
+      - name: Resolve Release Inputs
+        env:
+          RELEASE_VERSION_INPUT: ${{ inputs.version }}
+          RELEASE_TAG_INPUT: ${{ inputs.dist-tag }}
+          RELEASE_PACKAGES_INPUT: ${{ inputs.packages }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { appendFileSync } from "node:fs";
+          for (const [name, value] of [
+            ["GAMEKITS_RELEASE_VERSION", process.env.RELEASE_VERSION_INPUT],
+            ["GAMEKITS_NPM_TAG", process.env.RELEASE_TAG_INPUT === "auto" ? "" : process.env.RELEASE_TAG_INPUT],
+            ["GAMEKITS_PUBLISH_PACKAGES", process.env.RELEASE_PACKAGES_INPUT]
+          ]) {
+            if (!value) continue;
+            if (!value.trim() || /[\r\n]/.test(value)) throw new Error(`Invalid ${name}.`);
+            appendFileSync(process.env.GITHUB_ENV, `${name}=${value.trim()}\n`);
+          }
+          NODE
+
+      - name: Check Release Needed
+        id: version-changes
+        run: node scripts/check-release-needed.mjs
+        env:
+          GAMEKITS_RELEASE_PLAN: ${{ runner.temp }}/gamekits-release-plan.json
+
       - name: Enable Corepack
+        if: steps.version-changes.outputs.should-publish == 'true'
         run: corepack enable
 
       - name: Install
+        if: steps.version-changes.outputs.should-publish == 'true'
         run: corepack pnpm install --frozen-lockfile
 
-      - name: Resolve Release Inputs
-        shell: bash
-        run: |
-          if [ -n "${{ inputs.version }}" ]; then
-            echo "GAMEKITS_RELEASE_VERSION=${{ inputs.version }}" >> "$GITHUB_ENV"
-          fi
-          echo "GAMEKITS_NPM_TAG=${{ inputs.dist-tag }}" >> "$GITHUB_ENV"
-          echo "GAMEKITS_RELEASE_DIR=${{ runner.temp }}/gamekits-release" >> "$GITHUB_ENV"
-          if [ -n "${{ inputs.packages }}" ]; then
-            echo "GAMEKITS_PUBLISH_PACKAGES=${{ inputs.packages }}" >> "$GITHUB_ENV"
-          fi
-
       - name: Publish Release
+        if: steps.version-changes.outputs.should-publish == 'true'
         run: corepack pnpm release:publish
         env:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          GAMEKITS_RELEASE_PLAN: ${{ steps.version-changes.outputs.plan-path }}
+          GAMEKITS_RELEASE_DIR: ${{ runner.temp }}/gamekits-release
 
       - name: Create GitHub Release
         run: node scripts/create-github-release.mjs
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GAMEKITS_RELEASE_PLAN: ${{ steps.version-changes.outputs.plan-path }}
