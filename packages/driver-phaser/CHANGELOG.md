@@ -1,5 +1,19 @@
 # @gamekits/driver-phaser
 
+## 0.1.0-alpha.11
+
+### Patch Changes
+
+- @gamekits/renderer-phaser@0.1.0-alpha.11
+- @gamekits/core@0.1.0-alpha.11
+- @gamekits/renderer-core@0.1.0-alpha.11
+- @gamekits/input-core@0.1.0-alpha.11
+- @gamekits/camera-core@0.1.0-alpha.11
+- @gamekits/driver-core@0.1.0-alpha.11
+- @gamekits/asset@0.1.0-alpha.11
+- @gamekits/animator-core@0.1.0-alpha.11
+- @gamekits/audio-core@0.1.0-alpha.11
+
 ## 0.1.0-alpha.10
 
 ### Patch Changes

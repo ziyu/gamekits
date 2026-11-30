@@ -1,5 +1,12 @@
 # @gamekits/physics-rapier3d
 
+## 0.1.0-alpha.11
+
+### Patch Changes
+
+- @gamekits/physics-core@0.1.0-alpha.11
+- @gamekits/core@0.1.0-alpha.11
+
 ## 0.1.0-alpha.10
 
 ### Patch Changes

@@ -1,5 +1,19 @@
 # @gamekits/combat
 
+## 0.1.0-alpha.11
+
+### Patch Changes
+
+- Updated dependencies [2d68537]
+  - @gamekits/save@0.1.0-alpha.11
+  - @gamekits/gas@0.1.0-alpha.11
+  - @gamekits/physics-core@0.1.0-alpha.11
+  - @gamekits/core@0.1.0-alpha.11
+  - @gamekits/event-bus@0.1.0-alpha.11
+  - @gamekits/world@0.1.0-alpha.11
+  - @gamekits/game-runtime@0.1.0-alpha.11
+  - @gamekits/data@0.1.0-alpha.11
+
 ## 0.1.0-alpha.10
 
 ### Patch Changes
