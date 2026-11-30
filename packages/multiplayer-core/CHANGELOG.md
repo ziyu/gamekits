@@ -1,5 +1,12 @@
 # @gamekits/multiplayer-core
 
+## 0.1.0-alpha.11
+
+### Patch Changes
+
+- @gamekits/core@0.1.0-alpha.11
+- @gamekits/event-bus@0.1.0-alpha.11
+
 ## 0.1.0-alpha.10
 
 ### Patch Changes

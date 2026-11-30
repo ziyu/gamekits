@@ -1,5 +1,13 @@
 # @gamekits/character-controller
 
+## 0.1.0-alpha.11
+
+### Patch Changes
+
+- @gamekits/physics-core@0.1.0-alpha.11
+- @gamekits/core@0.1.0-alpha.11
+- @gamekits/data@0.1.0-alpha.11
+
 ## 0.1.0-alpha.10
 
 ### Patch Changes

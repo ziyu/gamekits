@@ -1,5 +1,16 @@
 # @gamekits/save
 
+## 0.1.0-alpha.11
+
+### Minor Changes
+
+- 2d68537: Add safe save catalog operations and section migrations
+
+### Patch Changes
+
+- @gamekits/core@0.1.0-alpha.11
+- @gamekits/platform-core@0.1.0-alpha.11
+
 ## 0.1.0-alpha.10
 
 ### Patch Changes

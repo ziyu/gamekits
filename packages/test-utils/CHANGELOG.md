@@ -1,5 +1,18 @@
 # @gamekits/test-utils
 
+## 0.1.0-alpha.11
+
+### Patch Changes
+
+- @gamekits/ai-core@0.1.0-alpha.11
+- @gamekits/event-bus@0.1.0-alpha.11
+- @gamekits/world@0.1.0-alpha.11
+- @gamekits/platform-core@0.1.0-alpha.11
+- @gamekits/renderer-core@0.1.0-alpha.11
+- @gamekits/animator-core@0.1.0-alpha.11
+- @gamekits/audio-core@0.1.0-alpha.11
+- @gamekits/navigation-core@0.1.0-alpha.11
+
 ## 0.1.0-alpha.10
 
 ### Patch Changes
