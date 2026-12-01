@@ -9,3 +9,6 @@ export type {
   BackendPlaybackUpdate,
   BackendStartResult
 } from "./backend-requests";
+
+export { createWebAudioBackend } from "./web-audio-backend";
+export type { CreateWebAudioBackendOptions, WebAudioPreparedClip } from "./web-audio-backend";
