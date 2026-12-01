@@ -2,6 +2,7 @@ import type { AudioBackend } from "../backend/audio-backend";
 import { finite, nonNegative } from "../catalog/validation";
 import { createAudioError } from "../contracts/errors";
 import type { AudioEmitterId } from "../contracts/identifiers";
+import { distanceToAudioSource, validateAudioSourceShape } from "./spatial-mix";
 import type { AudioDiagnosticSink } from "../observability/audio-diagnostics";
 import { cloneEmitter, cloneListener, cloneTransform } from "../playback/playback-state";
 import type {
@@ -131,10 +132,7 @@ export function createSpatialAudio(options: {
         if (listener.weight <= 0) {
           continue;
         }
-        const dx = transform.position.x - listener.transform.position.x;
-        const dy = transform.position.y - listener.transform.position.y;
-        const dz = (transform.position.z ?? 0) - (listener.transform.position.z ?? 0);
-        nearest = Math.min(nearest, Math.hypot(dx, dy, dz));
+        nearest = Math.min(nearest, distanceToAudioSource(listener.transform.position, transform));
       }
       return nearest > definition.maxDistance;
     },
@@ -187,6 +185,7 @@ export function createSpatialAudio(options: {
 function validateTransform(transform: AudioTransform): AudioTransform {
   const result = cloneTransform(transform);
   result.position = validatePoint(result.position, "transform");
+  validateAudioSourceShape(result.sourceShape);
   return result;
 }
 

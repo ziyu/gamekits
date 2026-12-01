@@ -1,3 +1,4 @@
+import { resolveAudioSpatialMix } from "@gamekits/audio-core";
 import type {
   AudioBusState,
   AudioEmitterState,
@@ -325,51 +326,28 @@ function mixFor(
 ): { volume: number; pan: number } {
   const busVolume = bus?.effectiveVolume ?? 1;
   const muted = bus?.effectiveMuted ?? false;
-  const transform = emitter?.transform ?? instance.transform;
+  const transform = instance.transform ?? emitter?.transform;
+  if (
+    instance.spatial !== undefined &&
+    instance.transform === undefined &&
+    instance.emitterId !== undefined &&
+    (emitter === undefined || !emitter.active)
+  ) {
+    return { volume: 0, pan: instance.pan };
+  }
   if (instance.spatial === undefined || transform === undefined || listener === undefined) {
     return { volume: muted ? 0 : instance.volume * busVolume, pan: instance.pan };
   }
-  const source = transform.position;
-  const target = listener.transform.position;
-  const dx = source.x - target.x;
-  const dy = source.y - target.y;
-  const dz = (source.z ?? 0) - (target.z ?? 0);
-  const distance = Math.hypot(dx, dy, dz);
-  const attenuation = spatialAttenuation(
-    distance,
-    instance.spatial.minDistance ?? 0,
-    instance.spatial.maxDistance,
-    instance.spatial.rolloff ?? "linear",
-    instance.spatial.rolloffFactor ?? 1
+  const spatial = resolveAudioSpatialMix(
+    listener.transform,
+    transform,
+    instance.spatial,
+    instance.pan
   );
   return {
-    volume: muted ? 0 : instance.volume * busVolume * attenuation,
-    pan: clamp(instance.pan + dx / instance.spatial.maxDistance, -1, 1)
+    volume: muted ? 0 : instance.volume * busVolume * spatial.gain,
+    pan: spatial.pan
   };
-}
-
-function spatialAttenuation(
-  distance: number,
-  minDistance: number,
-  maxDistance: number,
-  rolloff: "linear" | "inverse" | "exponential",
-  factor: number
-): number {
-  if (distance <= minDistance) {
-    return 1;
-  }
-  if (distance >= maxDistance) {
-    return 0;
-  }
-  const safeMin = Math.max(1, minDistance);
-  switch (rolloff) {
-    case "linear":
-      return clamp(1 - factor * ((distance - minDistance) / (maxDistance - minDistance)), 0, 1);
-    case "inverse":
-      return clamp(safeMin / (safeMin + factor * (distance - safeMin)), 0, 1);
-    case "exponential":
-      return clamp(Math.pow(Math.max(distance, safeMin) / safeMin, -factor), 0, 1);
-  }
 }
 
 function safeRuntimeSnapshot(
@@ -400,6 +378,9 @@ function cloneInstance(instance: PlaybackInstanceState): PlaybackInstanceState {
       : {
           transform: {
             position: { ...instance.transform.position },
+            ...(instance.transform.sourceShape === undefined
+              ? {}
+              : { sourceShape: structuredClone(instance.transform.sourceShape) }),
             ...(instance.transform.forward === undefined
               ? {}
               : { forward: { ...instance.transform.forward } }),
@@ -417,6 +398,9 @@ function cloneListener(listener: AudioListenerState): AudioListenerState {
     ...listener,
     transform: {
       position: { ...listener.transform.position },
+      ...(listener.transform.sourceShape === undefined
+        ? {}
+        : { sourceShape: structuredClone(listener.transform.sourceShape) }),
       ...(listener.transform.forward === undefined
         ? {}
         : { forward: { ...listener.transform.forward } }),
@@ -431,8 +415,4 @@ function cloneEmitter(emitter: AudioEmitterState): AudioEmitterState {
     transform: cloneListener({ id: emitter.id, transform: emitter.transform, weight: 1 }).transform,
     ...(emitter.velocity === undefined ? {} : { velocity: { ...emitter.velocity } })
   };
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, value));
 }

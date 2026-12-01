@@ -84,7 +84,10 @@ export type {
   SoundEffects,
   SoundEffectsSnapshot
 } from "./sfx/sound-effects";
+export { distanceToAudioSource, resolveAudioSpatialMix } from "./spatial/spatial-mix";
+export type { AudioSpatialMix } from "./spatial/spatial-mix";
 export type {
+  AudioSourceShape,
   AudioEmitterState,
   AudioListenerState,
   AudioPoint,
