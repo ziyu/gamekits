@@ -39,7 +39,9 @@ describe("world-space audio source extent and attenuation", () => {
       }
       expect(resolveAudioSpatialMix(point(4, 15), fall, definition).gain).toBe(1);
       expect(resolveAudioSpatialMix(point(42, 15), fall, definition).gain).toBeLessThan(0.6);
-      expect(resolveAudioSpatialMix(point(81.9999, 15), fall, definition).gain).toBeLessThan(0.00001);
+      expect(resolveAudioSpatialMix(point(81.9999, 15), fall, definition).gain).toBeLessThan(
+        0.00001
+      );
       expect(resolveAudioSpatialMix(point(82, 15), fall, definition).gain).toBe(0);
     }
   );
@@ -69,9 +71,15 @@ describe("world-space audio source extent and attenuation", () => {
       sourceShape: { kind: "polyline", points: [{ x: 0, y: 0 }, { x: 0, y: 0 }] }
     };
     expect(distanceToAudioSource({ x: 3, y: 0 }, repeated)).toBe(2);
-    expect(() => distanceToAudioSource({ x: 0, y: 0 }, {
-      ...point(0), sourceShape: { kind: "sphere", radius: -1 }
-    })).toThrow();
+    expect(() =>
+      distanceToAudioSource(
+        { x: 0, y: 0 },
+        {
+          ...point(0),
+          sourceShape: { kind: "sphere", radius: -1 }
+        }
+      )
+    ).toThrow();
   });
 
   it("uses the same extended geometry for runtime SFX distance culling and snapshots", () => {
@@ -90,7 +98,8 @@ describe("world-space audio source extent and attenuation", () => {
     expect(audio.sfx.play("fall", { emitterId: "waterfall" }).status).toBe("playing");
     audio.spatial.setListener({ id: "main", transform: point(20, 29) });
     expect(audio.sfx.play("fall", { emitterId: "waterfall" })).toEqual({
-      status: "rejected", reason: "distance-culled"
+      status: "rejected",
+      reason: "distance-culled"
     });
     audio.dispose();
   });

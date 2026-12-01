@@ -4,24 +4,42 @@ import { createWebAudioBackend } from "../../src/backend/index";
 
 class Param {
   value = 0;
-  setValueAtTime(value: number): this { this.value = value; return this; }
-  cancelAndHoldAtTime(): this { return this; }
-  linearRampToValueAtTime(value: number): this { this.value = value; return this; }
+  setValueAtTime(value: number): this {
+    this.value = value;
+    return this;
+  }
+  cancelAndHoldAtTime(): this {
+    return this;
+  }
+  linearRampToValueAtTime(value: number): this {
+    this.value = value;
+    return this;
+  }
 }
 class Node {
   disconnected = false;
-  connect<T>(node: T): T { return node; }
-  disconnect(): void { this.disconnected = true; }
+  connect<T>(node: T): T {
+    return node;
+  }
+  disconnect(): void {
+    this.disconnected = true;
+  }
 }
-class Gain extends Node { gain = new Param(); }
-class Pan extends Node { pan = new Param(); }
+class Gain extends Node {
+  gain = new Param();
+}
+class Pan extends Node {
+  pan = new Param();
+}
 class Source extends Node {
   playbackRate = new Param();
   buffer: AudioBuffer | null = null;
   loop = false;
   onended: (() => void) | null = null;
   offset = 0;
-  start(_at: number, offset: number): void { this.offset = offset; }
+  start(_at: number, offset: number): void {
+    this.offset = offset;
+  }
   stop(): void {}
 }
 class Context {
@@ -31,16 +49,34 @@ class Context {
   gains: Gain[] = [];
   pans: Pan[] = [];
   sources: Source[] = [];
-  createGain(): Gain { const gain = new Gain(); this.gains.push(gain); return gain; }
-  createStereoPanner(): Pan { const pan = new Pan(); this.pans.push(pan); return pan; }
-  createBufferSource(): Source { const source = new Source(); this.sources.push(source); return source; }
-  async resume(): Promise<void> { this.state = "running"; }
-  async suspend(): Promise<void> { this.state = "suspended"; }
-  async close(): Promise<void> { this.state = "closed"; }
+  createGain(): Gain {
+    const gain = new Gain();
+    this.gains.push(gain);
+    return gain;
+  }
+  createStereoPanner(): Pan {
+    const pan = new Pan();
+    this.pans.push(pan);
+    return pan;
+  }
+  createBufferSource(): Source {
+    const source = new Source();
+    this.sources.push(source);
+    return source;
+  }
+  async resume(): Promise<void> {
+    this.state = "running";
+  }
+  async suspend(): Promise<void> {
+    this.state = "suspended";
+  }
+  async close(): Promise<void> {
+    this.state = "closed";
+  }
 }
 
 describe("GameAudio native Web Audio output", () => {
-  it("uses world-space mix, no pre-gesture replay, independent mute and real playback lifecycle", async () => {
+  it("uses world-space mix, gesture unlock, independent mute and playback lifecycle", async () => {
     const context = new Context();
     const buffer = { duration: 20 } as AudioBuffer;
     const backend = createWebAudioBackend({
@@ -50,17 +86,29 @@ describe("GameAudio native Web Audio output", () => {
     });
     const audio = createGameAudio({
       backend,
-      sfx: [{
-        id: "waterfall", loop: true,
-        spatial: { minDistance: 2, maxDistance: 40, rolloff: "linear" },
-        layers: [{ id: "water", clips: [{ id: "stream", asset: { assetId: "water", type: "audio" }, loop: true }] }]
-      }]
+      sfx: [
+        {
+          id: "waterfall",
+          loop: true,
+          spatial: { minDistance: 2, maxDistance: 40, rolloff: "linear" },
+          layers: [
+            {
+              id: "water",
+              clips: [{ id: "stream", asset: { assetId: "water", type: "audio" }, loop: true }]
+            }
+          ]
+        }
+      ]
     });
     audio.spatial.setEmitter({
       id: "fall",
       transform: {
         position: { x: 0, y: 0 },
-        sourceShape: { kind: "polyline", radius: 1, points: [{ x: 0, y: 0 }, { x: 0, y: 30 }] }
+        sourceShape: {
+          kind: "polyline",
+          radius: 1,
+          points: [{ x: 0, y: 0 }, { x: 0, y: 30 }]
+        }
       }
     });
     audio.spatial.setListener({ id: "main", transform: { position: { x: 1, y: 29 } } });

@@ -107,7 +107,8 @@ export function createWebAudioBackend(options: CreateWebAudioBackendOptions): Au
         }
         const output = audio.createGain();
         const envelope = audio.createGain();
-        const panner = typeof audio.createStereoPanner === "function" ? audio.createStereoPanner() : undefined;
+        const panner =
+          typeof audio.createStereoPanner === "function" ? audio.createStereoPanner() : undefined;
         voice = {
           state: structuredClone(request.instance),
           emitter: request.emitter === undefined ? undefined : structuredClone(request.emitter),
@@ -208,7 +209,9 @@ export function createWebAudioBackend(options: CreateWebAudioBackendOptions): Au
           if (authored) {
             track.volume = authored.volume;
             track.pitch = authored.pitch;
-            track.loop = voice.state.loop && (authored.loop || !voice.state.tracks.some((entry) => entry.loop));
+            track.loop =
+              voice.state.loop &&
+              (authored.loop || !voice.state.tracks.some((entry) => entry.loop));
           } else if (!voice.state.tracks.length) {
             track.loop = voice.state.loop;
           }
@@ -300,9 +303,12 @@ export function createWebAudioBackend(options: CreateWebAudioBackendOptions): Au
       suspended = false;
       const audio = context;
       if (audio && unlocked && !disposed) {
-        void audio.resume().then(() => {
-          if (suspended && !disposed) return audio.suspend();
-        }).catch(() => {});
+        void audio
+          .resume()
+          .then(() => {
+            if (suspended && !disposed) return audio.suspend();
+          })
+          .catch(() => {});
       }
     },
     setEventListener(listener) {
@@ -313,14 +319,19 @@ export function createWebAudioBackend(options: CreateWebAudioBackendOptions): Au
         id,
         activePlaybackInstances: voices.size,
         nativePlaybackCount: [...voices.values()].reduce(
-          (sum, voice) => sum + voice.tracks.filter((track) => track.node !== undefined).length, 0
+          (sum, voice) => sum + voice.tracks.filter((track) => track.node !== undefined).length,
+          0
         ),
         retainedCommands: 0,
         unlocked,
         suspended,
         disposed,
         capabilities: { ...backend.capabilities },
-        details: { maxNativePlaybackCount: maxNative, emitters: emitters.size, listeners: listeners.length }
+        details: {
+          maxNativePlaybackCount: maxNative,
+          emitters: emitters.size,
+          listeners: listeners.length
+        }
       };
     },
     dispose() {
@@ -345,6 +356,10 @@ export function createWebAudioBackend(options: CreateWebAudioBackendOptions): Au
 
   function prepareTracks(request: BackendPlaybackRequest): Track[] {
     const state = request.instance;
+    const authoredClips =
+      state.tracks.length || state.backendObject === undefined
+        ? []
+        : (options.resolveObject?.(state.backendObject) ?? []);
     const source = state.tracks.length
       ? state.tracks.map((track) => ({
           id: track.id,
@@ -354,14 +369,19 @@ export function createWebAudioBackend(options: CreateWebAudioBackendOptions): Au
           loop: state.loop && (track.loop || !state.tracks.some((entry) => entry.loop)),
           startOffsetMs: track.startOffsetMs
         }))
-      : (state.backendObject === undefined ? [] : options.resolveObject?.(state.backendObject) ?? [])
-          .map((clip, index) => ({
-            ...clip,
-            id: "object:" + index,
-            loop: state.loop && (clip.loop ?? true),
-            startOffsetMs: (clip.startOffsetMs ?? 0) + state.positionMs
-          }));
-    if (!source.length || source.some((clip) => !clip.buffer || !Number.isFinite(clip.buffer.duration) || clip.buffer.duration <= 0)) {
+      : authoredClips.map((clip, index) => ({
+          ...clip,
+          id: "object:" + index,
+          loop: state.loop && (clip.loop ?? true),
+          startOffsetMs: (clip.startOffsetMs ?? 0) + state.positionMs
+        }));
+    if (
+      !source.length ||
+      source.some(
+        (clip) =>
+          !clip.buffer || !Number.isFinite(clip.buffer.duration) || clip.buffer.duration <= 0
+      )
+    ) {
       return [];
     }
     return source.map((clip) => {
@@ -409,7 +429,11 @@ export function createWebAudioBackend(options: CreateWebAudioBackendOptions): Au
       if (track.node !== node) return;
       detach(track, false);
       track.finished = true;
-      if (voice.stopping ? !voice.tracks.some((entry) => entry.node) : voice.tracks.every((entry) => entry.finished)) {
+      if (
+        voice.stopping
+          ? !voice.tracks.some((entry) => entry.node)
+          : voice.tracks.every((entry) => entry.finished)
+      ) {
         finish(voice, voice.stopping ? "stopped" : "completed");
       }
     };
@@ -422,7 +446,9 @@ export function createWebAudioBackend(options: CreateWebAudioBackendOptions): Au
     if (node) {
       node.onended = null;
       if (stop) {
-        try { node.stop(); } catch {}
+        try {
+          node.stop();
+        } catch {}
       }
       node.disconnect();
     }
@@ -469,15 +495,16 @@ export function createWebAudioBackend(options: CreateWebAudioBackendOptions): Au
   function voiceMix(voice: Voice, initialMuted = false): { volume: number; pan: number } {
     const state = voice.state;
     const bus = buses.get(state.busId);
-    const volume = initialMuted || bus?.effectiveMuted ? 0 : state.volume * (bus?.effectiveVolume ?? 1);
+    const volume =
+      initialMuted || bus?.effectiveMuted ? 0 : state.volume * (bus?.effectiveVolume ?? 1);
     if (!state.spatial) return { volume, pan: state.pan };
     const source = state.transform ?? voice.emitter?.transform;
     if (!state.transform && state.emitterId && (!voice.emitter || !voice.emitter.active)) {
       return { volume: 0, pan: state.pan };
     }
-    const listener = listeners.filter((entry) => entry.weight > 0).sort(
-      (a, b) => b.weight - a.weight || a.id.localeCompare(b.id)
-    )[0];
+    const listener = listeners
+      .filter((entry) => entry.weight > 0)
+      .sort((a, b) => b.weight - a.weight || a.id.localeCompare(b.id))[0];
     if (!source || !listener) return { volume, pan: state.pan };
     const mix = resolveAudioSpatialMix(listener.transform, source, state.spatial, state.pan);
     return { volume: volume * mix.gain, pan: mix.pan };

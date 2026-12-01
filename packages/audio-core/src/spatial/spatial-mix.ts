@@ -142,8 +142,8 @@ export function resolveAudioSpatialMix(
       }
     }
   }
-  const forward = listener.forward === undefined ? [0, 0, -1] as Vec3 : vec(listener.forward);
-  const up = listener.up === undefined ? [0, 1, 0] as Vec3 : vec(listener.up);
+  const forward: Vec3 = listener.forward === undefined ? [0, 0, -1] : vec(listener.forward);
+  const up: Vec3 = listener.up === undefined ? [0, 1, 0] : vec(listener.up);
   const right = cross(forward, up);
   const rightLength = length(right);
   const lateral = rightLength > 1e-9 ? dot(delta, scale(right, 1 / rightLength)) : delta[0];

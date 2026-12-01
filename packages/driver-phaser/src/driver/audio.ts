@@ -327,14 +327,23 @@ function mixFor(
   const busVolume = bus?.effectiveVolume ?? 1;
   const muted = bus?.effectiveMuted ?? false;
   const transform = instance.transform ?? emitter?.transform;
-  if (instance.spatial !== undefined && instance.transform === undefined &&
-      instance.emitterId !== undefined && (emitter === undefined || !emitter.active)) {
+  if (
+    instance.spatial !== undefined &&
+    instance.transform === undefined &&
+    instance.emitterId !== undefined &&
+    (emitter === undefined || !emitter.active)
+  ) {
     return { volume: 0, pan: instance.pan };
   }
   if (instance.spatial === undefined || transform === undefined || listener === undefined) {
     return { volume: muted ? 0 : instance.volume * busVolume, pan: instance.pan };
   }
-  const spatial = resolveAudioSpatialMix(listener.transform, transform, instance.spatial, instance.pan);
+  const spatial = resolveAudioSpatialMix(
+    listener.transform,
+    transform,
+    instance.spatial,
+    instance.pan
+  );
   return {
     volume: muted ? 0 : instance.volume * busVolume * spatial.gain,
     pan: spatial.pan
@@ -407,4 +416,3 @@ function cloneEmitter(emitter: AudioEmitterState): AudioEmitterState {
     ...(emitter.velocity === undefined ? {} : { velocity: { ...emitter.velocity } })
   };
 }
-
