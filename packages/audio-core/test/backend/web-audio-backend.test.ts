@@ -107,7 +107,10 @@ describe("GameAudio native Web Audio output", () => {
         sourceShape: {
           kind: "polyline",
           radius: 1,
-          points: [{ x: 0, y: 0 }, { x: 0, y: 30 }]
+          points: [
+            { x: 0, y: 0 },
+            { x: 0, y: 30 }
+          ]
         }
       }
     });

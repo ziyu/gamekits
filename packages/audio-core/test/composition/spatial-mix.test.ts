@@ -16,7 +16,10 @@ describe("world-space audio source extent and attenuation", () => {
     sourceShape: {
       kind: "polyline" as const,
       radius: 2,
-      points: [{ x: 0, y: 0 }, { x: 0, y: 30 }]
+      points: [
+        { x: 0, y: 0 },
+        { x: 0, y: 30 }
+      ]
     }
   };
   it("uses the closest point along a waterfall, not its distant center", () => {
@@ -68,7 +71,13 @@ describe("world-space audio source extent and attenuation", () => {
     expect(distanceToAudioSource({ x: 105, y: 70, z: -20 }, translated)).toBe(3);
     const repeated: AudioTransform = {
       ...point(1),
-      sourceShape: { kind: "polyline", points: [{ x: 0, y: 0 }, { x: 0, y: 0 }] }
+      sourceShape: {
+        kind: "polyline",
+        points: [
+          { x: 0, y: 0 },
+          { x: 0, y: 0 }
+        ]
+      }
     };
     expect(distanceToAudioSource({ x: 3, y: 0 }, repeated)).toBe(2);
     expect(() =>
@@ -89,7 +98,10 @@ describe("world-space audio source extent and attenuation", () => {
       sfx: [{ id: "fall", backendObject: "fall", loop: true, spatial: { maxDistance: 5 } }]
     });
     audio.spatial.setListener({ id: "main", transform: point(1, 29) });
-    const points = [{ x: 0, y: 0 }, { x: 0, y: 30 }];
+    const points = [
+      { x: 0, y: 0 },
+      { x: 0, y: 30 }
+    ];
     audio.spatial.setEmitter({
       id: "waterfall",
       transform: { ...point(0), sourceShape: { kind: "polyline", points, radius: 2 } }
