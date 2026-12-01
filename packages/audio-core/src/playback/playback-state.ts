@@ -24,6 +24,9 @@ export function cloneTrack(track: ResolvedAudioTrack): ResolvedAudioTrack {
 export function cloneTransform(transform: AudioTransform): AudioTransform {
   return {
     position: { ...transform.position },
+    ...(transform.sourceShape === undefined
+      ? {}
+      : { sourceShape: structuredClone(transform.sourceShape) }),
     ...(transform.forward === undefined ? {} : { forward: { ...transform.forward } }),
     ...(transform.up === undefined ? {} : { up: { ...transform.up } })
   };
