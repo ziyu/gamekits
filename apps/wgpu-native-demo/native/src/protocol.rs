@@ -1,8 +1,13 @@
+use std::collections::HashMap;
 use std::path::PathBuf;
 
 use bytemuck::{Pod, Zeroable};
 use glam::{Mat4, Vec3};
 use serde::Deserialize;
+
+use crate::animation::{AnimationClipData, AnimationPoseCommand, MeshSkinAsset, SkinData};
+use crate::audio::NativeAudioHost;
+use crate::save_store::NativeSaveStore;
 
 pub const INSTANCE_STRIDE: usize = 16;
 pub const INSTANCE_BYTE_SIZE: usize = INSTANCE_STRIDE * std::mem::size_of::<f32>();
@@ -16,13 +21,17 @@ pub struct Vertex {
     pub position: [f32; 3],
     pub normal: [f32; 3],
     pub uv: [f32; 2],
+    pub joints: [u32; 4],
+    pub weights: [f32; 4],
 }
 
 impl Vertex {
-    pub const ATTRIBS: [wgpu::VertexAttribute; 3] = wgpu::vertex_attr_array![
+    pub const ATTRIBS: [wgpu::VertexAttribute; 5] = wgpu::vertex_attr_array![
         0 => Float32x3,
         1 => Float32x3,
         2 => Float32x2,
+        7 => Uint32x4,
+        8 => Float32x4,
     ];
 
     pub fn desc() -> wgpu::VertexBufferLayout<'static> {
@@ -190,6 +199,8 @@ pub struct LoadedMeshData {
     pub indices: Vec<u32>,
     pub material: MaterialUniform,
     pub base_color_rgba: Option<(u32, u32, Vec<u8>)>,
+    pub skin: Option<SkinData>,
+    pub animations: Vec<AnimationClipData>,
 }
 
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -229,6 +240,7 @@ pub struct UiPanelSnapshot {
     pub model_mode: String,
     pub material_preset: String,
     #[serde(default)]
+    #[allow(dead_code)]
     pub loaded_meshes: Vec<String>,
     #[serde(default)]
     pub metrics: UiMetricsSnapshot,
@@ -236,6 +248,26 @@ pub struct UiPanelSnapshot {
     pub focus_scope: String,
     #[serde(default)]
     pub last_action: Option<String>,
+    #[serde(default)]
+    pub animator_state: String,
+    #[serde(default)]
+    pub footstep_markers: u64,
+    #[serde(default)]
+    pub audio_mode: String,
+    #[serde(default)]
+    pub audio_sfx_count: u64,
+    #[serde(default)]
+    pub audio_bgm_enabled: bool,
+    #[serde(default)]
+    pub audio_muted: bool,
+    #[serde(default = "default_audio_volume")]
+    pub audio_volume: f32,
+    #[serde(default)]
+    pub save_status: Option<String>,
+}
+
+fn default_audio_volume() -> f32 {
+    0.8
 }
 
 #[derive(Clone, Debug)]
@@ -269,6 +301,11 @@ pub struct SharedFrameState {
     pub next_mesh_id: u32,
     pub pending_mesh_uploads: Vec<LoadedMeshData>,
     pub pending_mesh_unloads: Vec<u32>,
+    pub mesh_skins: HashMap<u32, MeshSkinAsset>,
+    pub animation_poses: Vec<AnimationPoseCommand>,
+    pub skin_poses_dirty: bool,
+    pub audio: NativeAudioHost,
+    pub save_store: NativeSaveStore,
     pub material_preset: String,
     pub ui_snapshot: Option<UiPanelSnapshot>,
     pub pending_ui_actions: Vec<String>,
@@ -285,14 +322,19 @@ impl SharedFrameState {
         engine_name: String,
         backend_name: String,
         assets_dir: PathBuf,
+        save_dir: PathBuf,
+        headless: bool,
         width: u32,
         height: u32,
     ) -> Self {
         let mut camera_floats = [0.0f32; CAMERA_STRIDE];
-        camera_floats[1] = 20.0;
-        camera_floats[2] = 36.0;
+        camera_floats[0] = 2.8;
+        camera_floats[1] = 8.6;
+        camera_floats[2] = 24.5;
         camera_floats[3] = 1.0;
-        camera_floats[5] = 3.4;
+        camera_floats[4] = 1.2;
+        camera_floats[5] = 3.2;
+        camera_floats[6] = 6.0;
         camera_floats[7] = (width as f32) / (height.max(1) as f32);
         camera_floats[9] = 1.0;
         camera_floats[12] = 46.0_f32.to_radians();
@@ -314,6 +356,11 @@ impl SharedFrameState {
             next_mesh_id: 1,
             pending_mesh_uploads: Vec::new(),
             pending_mesh_unloads: Vec::new(),
+            mesh_skins: HashMap::new(),
+            animation_poses: Vec::new(),
+            skin_poses_dirty: false,
+            audio: NativeAudioHost::new(headless),
+            save_store: NativeSaveStore::new(save_dir),
             material_preset: "metallic".to_string(),
             ui_snapshot: None,
             pending_ui_actions: Vec::new(),
@@ -335,37 +382,39 @@ impl SharedFrameState {
 
 /// Unit cube with per-face outward normals and UVs (24 vertices, 36 indices).
 pub fn unit_cube_geometry() -> (Vec<Vertex>, Vec<u32>) {
+    let j = [0u32; 4];
+    let w = [1.0f32, 0.0, 0.0, 0.0];
     let vertices = vec![
         // +Z front
-        Vertex { position: [-0.5, -0.5,  0.5], normal: [ 0.0,  0.0,  1.0], uv: [0.0, 0.0] },
-        Vertex { position: [ 0.5, -0.5,  0.5], normal: [ 0.0,  0.0,  1.0], uv: [1.0, 0.0] },
-        Vertex { position: [ 0.5,  0.5,  0.5], normal: [ 0.0,  0.0,  1.0], uv: [1.0, 1.0] },
-        Vertex { position: [-0.5,  0.5,  0.5], normal: [ 0.0,  0.0,  1.0], uv: [0.0, 1.0] },
+        Vertex { position: [-0.5, -0.5,  0.5], normal: [ 0.0,  0.0,  1.0], uv: [0.0, 0.0], joints: j, weights: w },
+        Vertex { position: [ 0.5, -0.5,  0.5], normal: [ 0.0,  0.0,  1.0], uv: [1.0, 0.0], joints: j, weights: w },
+        Vertex { position: [ 0.5,  0.5,  0.5], normal: [ 0.0,  0.0,  1.0], uv: [1.0, 1.0], joints: j, weights: w },
+        Vertex { position: [-0.5,  0.5,  0.5], normal: [ 0.0,  0.0,  1.0], uv: [0.0, 1.0], joints: j, weights: w },
         // -Z back
-        Vertex { position: [ 0.5, -0.5, -0.5], normal: [ 0.0,  0.0, -1.0], uv: [0.0, 0.0] },
-        Vertex { position: [-0.5, -0.5, -0.5], normal: [ 0.0,  0.0, -1.0], uv: [1.0, 0.0] },
-        Vertex { position: [-0.5,  0.5, -0.5], normal: [ 0.0,  0.0, -1.0], uv: [1.0, 1.0] },
-        Vertex { position: [ 0.5,  0.5, -0.5], normal: [ 0.0,  0.0, -1.0], uv: [0.0, 1.0] },
+        Vertex { position: [ 0.5, -0.5, -0.5], normal: [ 0.0,  0.0, -1.0], uv: [0.0, 0.0], joints: j, weights: w },
+        Vertex { position: [-0.5, -0.5, -0.5], normal: [ 0.0,  0.0, -1.0], uv: [1.0, 0.0], joints: j, weights: w },
+        Vertex { position: [-0.5,  0.5, -0.5], normal: [ 0.0,  0.0, -1.0], uv: [1.0, 1.0], joints: j, weights: w },
+        Vertex { position: [ 0.5,  0.5, -0.5], normal: [ 0.0,  0.0, -1.0], uv: [0.0, 1.0], joints: j, weights: w },
         // +X right
-        Vertex { position: [ 0.5, -0.5,  0.5], normal: [ 1.0,  0.0,  0.0], uv: [0.0, 0.0] },
-        Vertex { position: [ 0.5, -0.5, -0.5], normal: [ 1.0,  0.0,  0.0], uv: [1.0, 0.0] },
-        Vertex { position: [ 0.5,  0.5, -0.5], normal: [ 1.0,  0.0,  0.0], uv: [1.0, 1.0] },
-        Vertex { position: [ 0.5,  0.5,  0.5], normal: [ 1.0,  0.0,  0.0], uv: [0.0, 1.0] },
+        Vertex { position: [ 0.5, -0.5,  0.5], normal: [ 1.0,  0.0,  0.0], uv: [0.0, 0.0], joints: j, weights: w },
+        Vertex { position: [ 0.5, -0.5, -0.5], normal: [ 1.0,  0.0,  0.0], uv: [1.0, 0.0], joints: j, weights: w },
+        Vertex { position: [ 0.5,  0.5, -0.5], normal: [ 1.0,  0.0,  0.0], uv: [1.0, 1.0], joints: j, weights: w },
+        Vertex { position: [ 0.5,  0.5,  0.5], normal: [ 1.0,  0.0,  0.0], uv: [0.0, 1.0], joints: j, weights: w },
         // -X left
-        Vertex { position: [-0.5, -0.5, -0.5], normal: [-1.0,  0.0,  0.0], uv: [0.0, 0.0] },
-        Vertex { position: [-0.5, -0.5,  0.5], normal: [-1.0,  0.0,  0.0], uv: [1.0, 0.0] },
-        Vertex { position: [-0.5,  0.5,  0.5], normal: [-1.0,  0.0,  0.0], uv: [1.0, 1.0] },
-        Vertex { position: [-0.5,  0.5, -0.5], normal: [-1.0,  0.0,  0.0], uv: [0.0, 1.0] },
+        Vertex { position: [-0.5, -0.5, -0.5], normal: [-1.0,  0.0,  0.0], uv: [0.0, 0.0], joints: j, weights: w },
+        Vertex { position: [-0.5, -0.5,  0.5], normal: [-1.0,  0.0,  0.0], uv: [1.0, 0.0], joints: j, weights: w },
+        Vertex { position: [-0.5,  0.5,  0.5], normal: [-1.0,  0.0,  0.0], uv: [1.0, 1.0], joints: j, weights: w },
+        Vertex { position: [-0.5,  0.5, -0.5], normal: [-1.0,  0.0,  0.0], uv: [0.0, 1.0], joints: j, weights: w },
         // +Y top
-        Vertex { position: [-0.5,  0.5,  0.5], normal: [ 0.0,  1.0,  0.0], uv: [0.0, 0.0] },
-        Vertex { position: [ 0.5,  0.5,  0.5], normal: [ 0.0,  1.0,  0.0], uv: [1.0, 0.0] },
-        Vertex { position: [ 0.5,  0.5, -0.5], normal: [ 0.0,  1.0,  0.0], uv: [1.0, 1.0] },
-        Vertex { position: [-0.5,  0.5, -0.5], normal: [ 0.0,  1.0,  0.0], uv: [0.0, 1.0] },
+        Vertex { position: [-0.5,  0.5,  0.5], normal: [ 0.0,  1.0,  0.0], uv: [0.0, 0.0], joints: j, weights: w },
+        Vertex { position: [ 0.5,  0.5,  0.5], normal: [ 0.0,  1.0,  0.0], uv: [1.0, 0.0], joints: j, weights: w },
+        Vertex { position: [ 0.5,  0.5, -0.5], normal: [ 0.0,  1.0,  0.0], uv: [1.0, 1.0], joints: j, weights: w },
+        Vertex { position: [-0.5,  0.5, -0.5], normal: [ 0.0,  1.0,  0.0], uv: [0.0, 1.0], joints: j, weights: w },
         // -Y bottom
-        Vertex { position: [-0.5, -0.5, -0.5], normal: [ 0.0, -1.0,  0.0], uv: [0.0, 0.0] },
-        Vertex { position: [ 0.5, -0.5, -0.5], normal: [ 0.0, -1.0,  0.0], uv: [1.0, 0.0] },
-        Vertex { position: [ 0.5, -0.5,  0.5], normal: [ 0.0, -1.0,  0.0], uv: [1.0, 1.0] },
-        Vertex { position: [-0.5, -0.5,  0.5], normal: [ 0.0, -1.0,  0.0], uv: [0.0, 1.0] },
+        Vertex { position: [-0.5, -0.5, -0.5], normal: [ 0.0, -1.0,  0.0], uv: [0.0, 0.0], joints: j, weights: w },
+        Vertex { position: [ 0.5, -0.5, -0.5], normal: [ 0.0, -1.0,  0.0], uv: [1.0, 0.0], joints: j, weights: w },
+        Vertex { position: [ 0.5, -0.5,  0.5], normal: [ 0.0, -1.0,  0.0], uv: [1.0, 1.0], joints: j, weights: w },
+        Vertex { position: [-0.5, -0.5,  0.5], normal: [ 0.0, -1.0,  0.0], uv: [0.0, 1.0], joints: j, weights: w },
     ];
 
     let mut indices = Vec::with_capacity(36);

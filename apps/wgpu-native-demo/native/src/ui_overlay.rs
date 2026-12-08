@@ -409,25 +409,161 @@ fn draw_declarative_hud(
 
                 ui.add_space(5.0);
                 ui.separator();
+                ui.add_space(4.0);
+
+                // Animator section (@gamekits/animator-core -> GPU Skinning)
+                ui.horizontal(|ui| {
+                    ui.label(
+                        RichText::new("Animator:")
+                            .strong()
+                            .size(11.0)
+                            .color(Color32::from_rgb(138, 214, 255)),
+                    );
+                    let anim_state = if snap.animator_state.is_empty() {
+                        "walk"
+                    } else {
+                        snap.animator_state.as_str()
+                    };
+                    ui.label(
+                        RichText::new(format!("{anim_state} | Steps: {}", snap.footstep_markers))
+                            .size(11.0)
+                            .color(Color32::from_rgb(220, 236, 250)),
+                    );
+                });
+                ui.add_space(2.0);
+                ui.horizontal(|ui| {
+                    let is_idle = snap.animator_state == "idle";
+                    let is_walk = !is_idle;
+                    if ui
+                        .add(egui::Button::new(RichText::new("Idle").size(11.0)).selected(is_idle))
+                        .clicked()
+                    {
+                        actions.push(
+                            json!({ "type": "ui.set_animator_state", "state": "idle" }).to_string(),
+                        );
+                    }
+                    if ui
+                        .add(egui::Button::new(RichText::new("Walk").size(11.0)).selected(is_walk))
+                        .clicked()
+                    {
+                        actions.push(
+                            json!({ "type": "ui.set_animator_state", "state": "walk" }).to_string(),
+                        );
+                    }
+                    if ui.button(RichText::new("Action [F]").size(11.0)).clicked() {
+                        actions.push(json!({ "type": "ui.trigger_animator_action" }).to_string());
+                    }
+                });
+
+                ui.add_space(5.0);
+                ui.separator();
+                ui.add_space(4.0);
+
+                // Audio section (@gamekits/audio-core -> Native cpal / Virtual Mixer)
+                ui.horizontal(|ui| {
+                    ui.label(
+                        RichText::new("Audio:")
+                            .strong()
+                            .size(11.0)
+                            .color(Color32::from_rgb(132, 232, 184)),
+                    );
+                    let mode_label = if snap.audio_mode == "native-cpal" {
+                        "Native"
+                    } else if snap.audio_mode.is_empty() {
+                        "Virtual"
+                    } else {
+                        "Virtual"
+                    };
+                    ui.label(
+                        RichText::new(format!(
+                            "{mode_label} | SFX: {} | Vol: {:.0}%",
+                            snap.audio_sfx_count,
+                            snap.audio_volume * 100.0
+                        ))
+                        .size(11.0)
+                        .color(Color32::from_rgb(220, 236, 250)),
+                    );
+                });
+                ui.add_space(2.0);
+                ui.horizontal(|ui| {
+                    let bgm_label = if snap.audio_bgm_enabled {
+                        "BGM: On"
+                    } else {
+                        "BGM: Off"
+                    };
+                    if ui
+                        .add(
+                            egui::Button::new(RichText::new(bgm_label).size(11.0))
+                                .selected(snap.audio_bgm_enabled),
+                        )
+                        .clicked()
+                    {
+                        actions.push(json!({ "type": "ui.toggle_bgm" }).to_string());
+                    }
+                    let mute_label = if snap.audio_muted { "Unmute" } else { "Mute" };
+                    if ui
+                        .add(
+                            egui::Button::new(RichText::new(mute_label).size(11.0))
+                                .selected(snap.audio_muted),
+                        )
+                        .clicked()
+                    {
+                        actions.push(json!({ "type": "ui.toggle_mute" }).to_string());
+                    }
+                    for (vol, label) in [(0.3f32, "30%"), (0.7, "70%"), (1.0, "100%")] {
+                        let active = (snap.audio_volume - vol).abs() < 0.08;
+                        if ui
+                            .add(egui::Button::new(RichText::new(label).size(10.5)).selected(active))
+                            .clicked()
+                        {
+                            actions.push(
+                                json!({ "type": "ui.set_audio_volume", "volume": vol }).to_string(),
+                            );
+                        }
+                    }
+                });
+
+                ui.add_space(5.0);
+                ui.separator();
+                ui.add_space(4.0);
+
+                // Save section (@gamekits/save -> Native Atomic File I/O)
+                ui.horizontal(|ui| {
+                    ui.label(
+                        RichText::new("Save:")
+                            .strong()
+                            .size(11.0)
+                            .color(Color32::from_rgb(248, 206, 114)),
+                    );
+                    if ui.button(RichText::new("Save [F5]").size(11.0)).clicked() {
+                        actions.push(
+                            json!({ "type": "ui.save_game", "slotId": "slot-1" }).to_string(),
+                        );
+                    }
+                    if ui.button(RichText::new("Load [F9]").size(11.0)).clicked() {
+                        actions.push(
+                            json!({ "type": "ui.load_game", "slotId": "slot-1" }).to_string(),
+                        );
+                    }
+                    let save_text = snap.save_status.as_deref().unwrap_or("Ready");
+                    ui.label(
+                        RichText::new(save_text)
+                            .size(10.5)
+                            .color(Color32::from_rgb(186, 208, 232)),
+                    );
+                });
+
+                ui.add_space(4.0);
+                ui.separator();
                 ui.add_space(3.0);
 
-                let mesh_list = if snap.loaded_meshes.is_empty() {
-                    "none".to_string()
-                } else {
-                    snap.loaded_meshes.join(", ")
-                };
-                ui.label(
-                    RichText::new(format!("Assets (@gamekits/asset): {mesh_list}"))
-                        .size(10.5)
-                        .color(Color32::from_rgb(138, 168, 198)),
-                );
                 let action_text = snap
                     .last_action
                     .as_deref()
-                    .unwrap_or("WASD+Drag Cam | Click HUD -> TS ECS");
+                    .unwrap_or("WASD+Drag Cam | F Action | F5/F9 Save/Load");
                 ui.label(
                     RichText::new(format!(
-                        "UI Scope: {} | {}",
+                        "Scope: {} | {}",
                         snap.focus_scope, action_text
                     ))
                     .size(10.5)

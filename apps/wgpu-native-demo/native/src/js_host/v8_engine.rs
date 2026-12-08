@@ -76,7 +76,13 @@ impl JsEngine for V8JsEngine {
         &self.shared
     }
 
-    fn boot(&mut self, width: u32, height: u32, entity_count: usize) -> Result<(), String> {
+    fn boot(
+        &mut self,
+        width: u32,
+        height: u32,
+        entity_count: usize,
+        load_on_start: bool,
+    ) -> Result<(), String> {
         let handle_scope = &mut v8::HandleScope::new(&mut self.isolate);
         let context = v8::Local::new(handle_scope, &self.context);
         let scope = &mut v8::ContextScope::new(handle_scope, context);
@@ -88,6 +94,7 @@ impl JsEngine for V8JsEngine {
         set_u32_prop(scope, opts, "width", width);
         set_u32_prop(scope, opts, "height", height);
         set_u32_prop(scope, opts, "entityCount", entity_count as u32);
+        set_bool_prop(scope, opts, "loadOnStart", load_on_start);
 
         let tc = &mut v8::TryCatch::new(scope);
         let res = boot_fn
@@ -197,6 +204,23 @@ impl JsEngine for V8JsEngine {
         )?;
         scope.perform_microtask_checkpoint();
         Ok(())
+    }
+
+    fn get_demo_state_json(&mut self) -> Result<String, String> {
+        let handle_scope = &mut v8::HandleScope::new(&mut self.isolate);
+        let context = v8::Local::new(handle_scope, &self.context);
+        let scope = &mut v8::ContextScope::new(handle_scope, context);
+
+        let app = get_native_app_object(scope)?;
+        let state_fn = get_method(scope, app, "getDemoStateJson")?;
+        let tc = &mut v8::TryCatch::new(scope);
+        let val = state_fn.call(tc, app.into(), &[]).ok_or_else(|| {
+            format!(
+                "__gamekitsNativeApp.getDemoStateJson failed: {}",
+                format_v8_exception(tc)
+            )
+        })?;
+        Ok(val.to_rust_string_lossy(tc))
     }
 
     fn dispose(&mut self) {
@@ -447,6 +471,7 @@ fn install_wgpu_host_bridge(scope: &mut v8::HandleScope<'_>) -> Result<(), Strin
     set_fn_prop(scope, bridge, "init", cb_bridge_init)?;
     set_fn_prop(scope, bridge, "resize", cb_bridge_resize)?;
     set_fn_prop(scope, bridge, "submitFrame", cb_bridge_submit_frame)?;
+    set_fn_prop(scope, bridge, "submitAnimationPoses", cb_bridge_submit_animation_poses)?;
     set_fn_prop(scope, bridge, "loadMesh", cb_bridge_load_mesh)?;
     set_fn_prop(scope, bridge, "loadMeshBytes", cb_bridge_load_mesh_bytes)?;
     set_fn_prop(scope, bridge, "unloadMesh", cb_bridge_unload_mesh)?;
@@ -456,8 +481,14 @@ fn install_wgpu_host_bridge(scope: &mut v8::HandleScope<'_>) -> Result<(), Strin
     set_fn_prop(scope, bridge, "setMaterialPreset", cb_bridge_set_material_preset)?;
     set_fn_prop(scope, bridge, "setTitle", cb_bridge_set_title)?;
     set_fn_prop(scope, bridge, "pollInputEvents", cb_bridge_poll_input_events)?;
+    set_fn_prop(scope, bridge, "audioCommand", cb_bridge_audio_command)?;
+    set_fn_prop(scope, bridge, "pollAudioEvents", cb_bridge_poll_audio_events)?;
+    set_fn_prop(scope, bridge, "getAudioStats", cb_bridge_get_audio_stats)?;
+    set_fn_prop(scope, bridge, "saveList", cb_bridge_save_list)?;
+    set_fn_prop(scope, bridge, "saveRead", cb_bridge_save_read)?;
+    set_fn_prop(scope, bridge, "saveWrite", cb_bridge_save_write)?;
+    set_fn_prop(scope, bridge, "saveDelete", cb_bridge_save_delete)?;
     set_fn_prop(scope, bridge, "dispose", cb_bridge_dispose)?;
-
     set_prop(scope, global, "__gamekitsWgpuHost", bridge.into());
     Ok(())
 }
@@ -585,6 +616,12 @@ fn cb_bridge_load_mesh(
             let v_count = loaded.vertices.len() as u32;
             let i_count = loaded.indices.len() as u32;
             let has_tex = loaded.base_color_rgba.is_some();
+            let joint_count = loaded
+                .skin
+                .as_ref()
+                .map(|s| s.joint_names.len() as u32)
+                .unwrap_or(0);
+            let clip_names: Vec<String> = loaded.animations.iter().map(|c| c.name.clone()).collect();
             shared.borrow_mut().pending_mesh_uploads.push(loaded);
 
             let out = v8::Object::new(scope);
@@ -592,6 +629,13 @@ fn cb_bridge_load_mesh(
             set_u32_prop(scope, out, "vertexCount", v_count);
             set_u32_prop(scope, out, "indexCount", i_count);
             set_bool_prop(scope, out, "hasTexture", has_tex);
+            set_u32_prop(scope, out, "jointCount", joint_count);
+            let clips_arr = v8::Array::new(scope, clip_names.len() as i32);
+            for (idx, name) in clip_names.iter().enumerate() {
+                let s = v8_str(scope, name);
+                clips_arr.set_index(scope, idx as u32, s.into());
+            }
+            set_prop(scope, out, "clipNames", clips_arr.into());
             rv.set(out.into());
         }
         Err(msg) => {
@@ -618,6 +662,12 @@ fn cb_bridge_load_mesh_bytes<'s>(
             let v_count = loaded.vertices.len() as u32;
             let i_count = loaded.indices.len() as u32;
             let has_tex = loaded.base_color_rgba.is_some();
+            let joint_count = loaded
+                .skin
+                .as_ref()
+                .map(|s| s.joint_names.len() as u32)
+                .unwrap_or(0);
+            let clip_names: Vec<String> = loaded.animations.iter().map(|c| c.name.clone()).collect();
             shared.borrow_mut().pending_mesh_uploads.push(loaded);
 
             let out = v8::Object::new(scope);
@@ -625,6 +675,13 @@ fn cb_bridge_load_mesh_bytes<'s>(
             set_u32_prop(scope, out, "vertexCount", v_count);
             set_u32_prop(scope, out, "indexCount", i_count);
             set_bool_prop(scope, out, "hasTexture", has_tex);
+            set_u32_prop(scope, out, "jointCount", joint_count);
+            let clips_arr = v8::Array::new(scope, clip_names.len() as i32);
+            for (idx, name) in clip_names.iter().enumerate() {
+                let s = v8_str(scope, name);
+                clips_arr.set_index(scope, idx as u32, s.into());
+            }
+            set_prop(scope, out, "clipNames", clips_arr.into());
             rv.set(out.into());
         }
         Err(msg) => {
@@ -662,6 +719,14 @@ fn cb_bridge_get_host_info(
         out,
         "assetsDir",
         &st.assets_dir.to_string_lossy(),
+    );
+    let audio_stats = st.audio.stats();
+    set_str_prop(scope, out, "audioMode", &audio_stats.mode);
+    set_str_prop(
+        scope,
+        out,
+        "saveDir",
+        &st.save_store.root_dir().to_string_lossy(),
     );
     rv.set(out.into());
 }
@@ -785,4 +850,171 @@ fn cb_bridge_dispose(
 ) {
     let shared = Rc::clone(&scope.get_slot::<V8HostSlot>().unwrap().shared);
     shared.borrow_mut().disposed = true;
+}
+
+fn cb_bridge_submit_animation_poses(
+    scope: &mut v8::HandleScope<'_>,
+    args: v8::FunctionCallbackArguments<'_>,
+    _rv: v8::ReturnValue<'_>,
+) {
+    let json = args.get(0).to_rust_string_lossy(scope);
+    if let Ok(poses) = serde_json::from_str::<Vec<crate::animation::AnimationPoseCommand>>(&json) {
+        let shared = Rc::clone(&scope.get_slot::<V8HostSlot>().unwrap().shared);
+        let mut st = shared.borrow_mut();
+        st.animation_poses = poses;
+        st.skin_poses_dirty = true;
+        st.frame_dirty = true;
+    }
+}
+
+fn cb_bridge_audio_command(
+    scope: &mut v8::HandleScope<'_>,
+    args: v8::FunctionCallbackArguments<'_>,
+    mut rv: v8::ReturnValue<'_>,
+) {
+    let json = args.get(0).to_rust_string_lossy(scope);
+    let shared = Rc::clone(&scope.get_slot::<V8HostSlot>().unwrap().shared);
+    let ok = shared
+        .borrow()
+        .audio
+        .handle_command_json(&json)
+        .unwrap_or(false);
+    rv.set(v8::Boolean::new(scope, ok).into());
+}
+
+fn cb_bridge_poll_audio_events(
+    scope: &mut v8::HandleScope<'_>,
+    _args: v8::FunctionCallbackArguments<'_>,
+    mut rv: v8::ReturnValue<'_>,
+) {
+    let shared = Rc::clone(&scope.get_slot::<V8HostSlot>().unwrap().shared);
+    let events = shared.borrow().audio.drain_events();
+    let arr = v8::Array::new(scope, events.len() as i32);
+    for (idx, ev) in events.into_iter().enumerate() {
+        let obj = v8::Object::new(scope);
+        set_str_prop(scope, obj, "type", &ev.event_type);
+        set_str_prop(scope, obj, "instanceId", &ev.instance_id);
+        set_str_prop(scope, obj, "reason", &ev.reason);
+        arr.set_index(scope, idx as u32, obj.into());
+    }
+    rv.set(arr.into());
+}
+
+fn cb_bridge_get_audio_stats(
+    scope: &mut v8::HandleScope<'_>,
+    _args: v8::FunctionCallbackArguments<'_>,
+    mut rv: v8::ReturnValue<'_>,
+) {
+    let shared = Rc::clone(&scope.get_slot::<V8HostSlot>().unwrap().shared);
+    let stats = shared.borrow().audio.stats();
+    let obj = v8::Object::new(scope);
+    set_str_prop(scope, obj, "mode", &stats.mode);
+    set_bool_prop(scope, obj, "unlocked", stats.unlocked);
+    set_bool_prop(scope, obj, "suspended", stats.suspended);
+    set_u32_prop(scope, obj, "activeVoices", stats.active_voices as u32);
+    set_f64_prop(scope, obj, "eventsStarted", stats.events_started as f64);
+    set_f64_prop(scope, obj, "sfxStarted", stats.sfx_started as f64);
+    set_f64_prop(scope, obj, "musicStarted", stats.music_started as f64);
+    set_f64_prop(scope, obj, "completedEvents", stats.completed_events as f64);
+    set_f64_prop(scope, obj, "peakLevel", stats.peak_level as f64);
+    rv.set(obj.into());
+}
+
+fn cb_bridge_save_list(
+    scope: &mut v8::HandleScope<'_>,
+    _args: v8::FunctionCallbackArguments<'_>,
+    mut rv: v8::ReturnValue<'_>,
+) {
+    let shared = Rc::clone(&scope.get_slot::<V8HostSlot>().unwrap().shared);
+    let res = shared.borrow().save_store.list();
+    match res {
+        Ok(entries) => {
+            let arr = v8::Array::new(scope, entries.len() as i32);
+            for (idx, entry) in entries.into_iter().enumerate() {
+                let obj = v8::Object::new(scope);
+                set_str_prop(scope, obj, "slotId", &entry.slot_id);
+                set_str_prop(scope, obj, "metadataJson", &entry.metadata_json);
+                set_u32_prop(scope, obj, "bytes", entry.bytes as u32);
+                arr.set_index(scope, idx as u32, obj.into());
+            }
+            rv.set(arr.into());
+        }
+        Err(msg) => {
+            let err_str = v8_str(scope, &msg);
+            let exc = v8::Exception::error(scope, err_str);
+            scope.throw_exception(exc);
+        }
+    }
+}
+
+fn cb_bridge_save_read(
+    scope: &mut v8::HandleScope<'_>,
+    args: v8::FunctionCallbackArguments<'_>,
+    mut rv: v8::ReturnValue<'_>,
+) {
+    let slot_id = args.get(0).to_rust_string_lossy(scope);
+    let shared = Rc::clone(&scope.get_slot::<V8HostSlot>().unwrap().shared);
+    let res = shared.borrow().save_store.read(&slot_id);
+    match res {
+        Ok(Some(bytes)) => {
+            let len = bytes.len();
+            let store = v8::ArrayBuffer::new_backing_store_from_vec(bytes).make_shared();
+            let ab = v8::ArrayBuffer::with_backing_store(scope, &store);
+            if let Some(u8_arr) = v8::Uint8Array::new(scope, ab, 0, len) {
+                rv.set(u8_arr.into());
+            } else {
+                rv.set(v8::null(scope).into());
+            }
+        }
+        Ok(None) => {
+            rv.set(v8::null(scope).into());
+        }
+        Err(msg) => {
+            let err_str = v8_str(scope, &msg);
+            let exc = v8::Exception::error(scope, err_str);
+            scope.throw_exception(exc);
+        }
+    }
+}
+
+fn cb_bridge_save_write<'s>(
+    scope: &mut v8::HandleScope<'s>,
+    args: v8::FunctionCallbackArguments<'s>,
+    _rv: v8::ReturnValue<'_>,
+) {
+    let slot_id = args.get(0).to_rust_string_lossy(scope);
+    let bytes_info = unsafe { typed_array_bytes(scope, args.get(1)) };
+    let raw = unsafe { backing_store_slice(&bytes_info) }.unwrap_or(&[]);
+    let metadata_json = args.get(2).to_rust_string_lossy(scope);
+    let res = {
+        let shared = Rc::clone(&scope.get_slot::<V8HostSlot>().unwrap().shared);
+        let st = shared.borrow();
+        st.save_store.write(&slot_id, raw, &metadata_json)
+    };
+    if let Err(msg) = res {
+        let err_str = v8_str(scope, &msg);
+        let exc = v8::Exception::error(scope, err_str);
+        scope.throw_exception(exc);
+    }
+}
+
+fn cb_bridge_save_delete(
+    scope: &mut v8::HandleScope<'_>,
+    args: v8::FunctionCallbackArguments<'_>,
+    mut rv: v8::ReturnValue<'_>,
+) {
+    let slot_id = args.get(0).to_rust_string_lossy(scope);
+    let res = {
+        let shared = Rc::clone(&scope.get_slot::<V8HostSlot>().unwrap().shared);
+        let st = shared.borrow();
+        st.save_store.delete(&slot_id)
+    };
+    match res {
+        Ok(deleted) => rv.set(v8::Boolean::new(scope, deleted).into()),
+        Err(msg) => {
+            let err_str = v8_str(scope, &msg);
+            let exc = v8::Exception::error(scope, err_str);
+            scope.throw_exception(exc);
+        }
+    }
 }

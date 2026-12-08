@@ -1,20 +1,25 @@
 import { createAssetManager } from "@gamekits/asset";
+import { runAudioBackendConformance } from "@gamekits/audio-core/testing";
 import { createCameraController3D } from "@gamekits/camera-core";
 import { createInputRouter } from "@gamekits/input-core";
+import { createSaveManager } from "@gamekits/save";
 import { describe, expect, it } from "vitest";
 import {
+  createNativeFileSaveStore,
+  createWgpuAudioBackend,
   createWgpuDriver,
   WGPU_BATCH_STRIDE,
   WGPU_BUILTIN_MESH_ID,
   WGPU_CAMERA_STRIDE,
   WGPU_INSTANCE_STRIDE,
   WGPU_MESH_KIND_ID,
+  type WgpuAnimationPoseCommand,
+  type WgpuAudioEventRecord,
   type WgpuNativeHostBridge,
   type WgpuNativeInputEvent,
   type WgpuSurfaceHandle,
   type WgpuUiAction
 } from "../src";
-
 type SubmittedFrame = {
   camera: Float32Array;
   instances: Float32Array;
@@ -28,6 +33,10 @@ function createMockWgpuHostBridge() {
   let surface: WgpuSurfaceHandle | undefined;
   const resizes: Array<{ width: number; height: number }> = [];
   const frames: SubmittedFrame[] = [];
+  const poseBatches: WgpuAnimationPoseCommand[][] = [];
+  const audioCommands: Array<Record<string, unknown>> = [];
+  const queuedAudioEvents: WgpuAudioEventRecord[] = [];
+  const saveSlots = new Map<string, { data: Uint8Array; metadataJson: string }>();
   const titles: string[] = [];
   const queuedInput: WgpuNativeInputEvent[] = [];
   const listeners = new Set<(event: WgpuNativeInputEvent) => void>();
@@ -108,6 +117,47 @@ function createMockWgpuHostBridge() {
         listeners.delete(listener);
       };
     },
+    submitAnimationPoses(posesJson) {
+      poseBatches.push(JSON.parse(posesJson) as WgpuAnimationPoseCommand[]);
+    },
+    audioCommand(commandJson) {
+      audioCommands.push(JSON.parse(commandJson) as Record<string, unknown>);
+      return true;
+    },
+    pollAudioEvents() {
+      return queuedAudioEvents.splice(0, queuedAudioEvents.length);
+    },
+    getAudioStats() {
+      return {
+        mode: "headless-virtual",
+        unlocked: true,
+        suspended: false,
+        activeVoices: 1,
+        eventsStarted: audioCommands.filter((c) => c.type === "start").length,
+        sfxStarted: audioCommands.filter((c) => c.type === "start" && c.category === "sfx").length,
+        musicStarted: audioCommands.filter((c) => c.type === "start" && c.category === "music")
+          .length,
+        completedEvents: 0,
+        peakLevel: 0.25
+      };
+    },
+    saveList() {
+      return [...saveSlots.entries()].map(([slotId, rec]) => ({
+        slotId,
+        metadataJson: rec.metadataJson,
+        bytes: rec.data.byteLength
+      }));
+    },
+    saveRead(slotId) {
+      const rec = saveSlots.get(slotId);
+      return rec ? new Uint8Array(rec.data) : null;
+    },
+    saveWrite(slotId, data, metadataJson) {
+      saveSlots.set(slotId, { data: new Uint8Array(data), metadataJson });
+    },
+    saveDelete(slotId) {
+      return saveSlots.delete(slotId);
+    },
     dispose() {
       disposed = true;
     }
@@ -117,6 +167,10 @@ function createMockWgpuHostBridge() {
     bridge,
     resizes,
     frames,
+    poseBatches,
+    audioCommands,
+    queuedAudioEvents,
+    saveSlots,
     titles,
     queuedInput,
     listeners,
@@ -552,5 +606,195 @@ describe("@gamekits/driver-wgpu", () => {
     expect(native.pollUiActions()).toEqual([{ type: "ui.toggle_pause" }]);
 
     driver.dispose();
+  });
+
+  it("drives GPU skinning pose slots and layered AnimationPlaybackFrame batches", async () => {
+    const mock = createMockWgpuHostBridge();
+    const driver = createWgpuDriver({ bridge: mock.bridge, renderMode: "manual" });
+    await driver.boot({ width: 1280, height: 720 });
+
+    const { assetLoader, renderer, animation } = driver.adapters();
+    const assets = createAssetManager({ adapter: assetLoader });
+    assets.register({
+      id: "model.walker",
+      type: "model",
+      source: { type: "resource", path: "guardian-walker.glb" }
+    });
+    await assets.load("model.walker");
+    const walkerMeshId = renderer.native().resolveMeshId("model.walker")!;
+
+    renderer.createObject({
+      id: "hero-0",
+      type: "model",
+      props: { assetId: "model.walker" }
+    });
+    renderer.createObject({
+      id: "hero-1",
+      type: "model",
+      props: { assetId: "model.walker" }
+    });
+
+    expect(animation.framePolicy).toBe("continuous");
+    const binding = {
+      id: "binding.walker",
+      graph: { type: "animator.graph" as const, id: "graph.walker" },
+      clips: { walk: { type: "animation.clip" as const, id: "clip.walk" } }
+    };
+    animation.bind("ctrl-0", binding, "hero-0");
+    animation.bind("ctrl-1", binding, "hero-1");
+    renderer.native().flush();
+
+    // Pose slots 0 & 1 are encoded into rot_vis.w as 2.0 and 3.0.
+    const submitted = mock.frames.at(-1)!;
+    expect(submitted.instances[7]).toBe(2);
+    expect(submitted.instances[WGPU_INSTANCE_STRIDE + 7]).toBe(3);
+
+    // applyBatch sends both controllers in a single FFI pose submission.
+    animation.applyBatch?.([
+      {
+        controllerId: "ctrl-0",
+        renderObjectId: "hero-0",
+        generation: 1,
+        timestamp: 250,
+        layers: [
+          {
+            layerId: "base",
+            clipId: "clip.walk",
+            backendClip: "walk",
+            asset: { type: "model", assetId: "model.walker" },
+            kind: "state",
+            timeMs: 250,
+            normalizedTime: 0.25,
+            speed: 1,
+            loop: true,
+            weight: 1,
+            mode: "replace",
+            seek: false
+          }
+        ],
+        markers: [],
+        reasons: ["tick"]
+      },
+      {
+        controllerId: "ctrl-1",
+        renderObjectId: "hero-1",
+        generation: 1,
+        timestamp: 500,
+        layers: [
+          {
+            layerId: "base",
+            clipId: "clip.walk",
+            backendClip: "walk",
+            asset: { type: "model", assetId: "model.walker" },
+            kind: "state",
+            timeMs: 500,
+            normalizedTime: 0.5,
+            speed: 1,
+            loop: true,
+            weight: 0.75,
+            mode: "replace",
+            seek: false
+          }
+        ],
+        markers: [],
+        reasons: ["tick"]
+      }
+    ]);
+
+    expect(mock.poseBatches).toHaveLength(1);
+    expect(mock.poseBatches[0]).toEqual([
+      {
+        poseSlot: 0,
+        meshId: walkerMeshId,
+        layers: [{ clipName: "walk", timeSec: 0.25, weight: 1, mode: "replace" }]
+      },
+      {
+        poseSlot: 1,
+        meshId: walkerMeshId,
+        layers: [{ clipName: "walk", timeSec: 0.5, weight: 0.75, mode: "replace" }]
+      }
+    ]);
+
+    // Unbind resets instance rot_vis.w back to rigid visible (1.0).
+    animation.unbind("ctrl-0");
+    renderer.native().flush();
+    expect(mock.frames.at(-1)!.instances[7]).toBe(1);
+    expect(animation.snapshot().boundControllers).toBe(1);
+
+    driver.dispose();
+  });
+
+  it("passes @gamekits/audio-core backend conformance and forwards native completion events", async () => {
+    const mock = createMockWgpuHostBridge();
+    const report = await runAudioBackendConformance({
+      createBackend: () => createWgpuAudioBackend({ bridge: () => mock.bridge })
+    });
+    expect(report.checks).toEqual([
+      "unlock",
+      "listener",
+      "emitter",
+      "start",
+      "pause",
+      "resume",
+      "seek",
+      "update",
+      "bus",
+      "stop"
+    ]);
+    expect(report.stoppedPlaybackInstances).toBe(1);
+
+    const backend = createWgpuAudioBackend({ bridge: () => mock.bridge });
+    const ended: string[] = [];
+    backend.setEventListener((ev) => {
+      if (ev.type === "ended") ended.push(`${ev.instanceId}:${ev.reason}`);
+    });
+    mock.queuedAudioEvents.push({ type: "ended", instanceId: "inst-42", reason: "completed" });
+    expect(backend.pollEvents()).toBe(1);
+    expect(ended).toEqual(["inst-42:completed"]);
+    backend.dispose();
+  });
+
+  it("persists and restores @gamekits/save envelopes via NativeFileSaveStore and rejects path traversal", async () => {
+    const mock = createMockWgpuHostBridge();
+    const store = createNativeFileSaveStore({ bridge: () => mock.bridge });
+
+    let state = { level: 7, entities: 5000, muted: true };
+    const manager = createSaveManager({
+      appId: "app.test",
+      gameId: "game.test",
+      gameVersion: "1.0.0",
+      formatVersion: "1.0.0",
+      store
+    });
+    manager.registerContributor({
+      id: "scene",
+      version: "1.0.0",
+      required: true,
+      capture: () => ({ id: "scene", version: "1.0.0", data: { ...state } }),
+      restore: (_ctx, section) => {
+        state = { ...(section.data as typeof state) };
+      }
+    });
+
+    await manager.save("slot-1", {
+      metadata: { label: "Checkpoint 1" },
+      runtime: { seed: "seed-1", clock: { elapsed: 1200, ticks: 72 } }
+    });
+    expect(await store.exists("slot-1")).toBe(true);
+    expect((await manager.list()).map((s) => s.id)).toEqual(["slot-1"]);
+
+    state = { level: 1, entities: 200, muted: false };
+    await manager.load("slot-1", { restore: true });
+    expect(state).toEqual({ level: 7, entities: 5000, muted: true });
+
+    // Path traversal and invalid keys must be rejected before reaching host bridge.
+    await expect(store.read("../escape")).rejects.toThrow(/Invalid save slot id/);
+    await expect(store.write("a/b", new Uint8Array([1]), { id: "a/b" })).rejects.toThrow(
+      /Invalid save slot id/
+    );
+    await expect(store.delete("..")).rejects.toThrow(/Invalid save slot id/);
+
+    await manager.delete("slot-1");
+    expect(await store.exists("slot-1")).toBe(false);
   });
 });

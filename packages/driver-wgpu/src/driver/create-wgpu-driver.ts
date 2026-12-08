@@ -3,10 +3,13 @@ import { GameError } from "@gamekits/core";
 import type { DriverCapabilities, DriverLifecyclePhase } from "@gamekits/driver-core";
 import type { InputSourceAdapter } from "@gamekits/input-core";
 import type { RendererBootContext } from "@gamekits/renderer-core";
+import { createWgpuAnimationPlaybackAdapter } from "./animation";
 import { createWgpuAssetLoaderAdapter, createWgpuMeshRegistry } from "./assets";
+import { createWgpuAudioBackend } from "./audio-backend";
 import { createWgpuCameraAdapter3D } from "./camera3d";
 import { createWgpuRenderer } from "./create-wgpu-renderer";
 import { createWgpuInputSource } from "./input-source";
+import { createNativeFileSaveStore } from "./save-store";
 import {
   WGPU_CAMERA_STRIDE,
   type WgpuDriverAdapters,
@@ -68,10 +71,28 @@ export function createWgpuDriver(options: WgpuDriverOptions = {}): WgpuGameDrive
     }
   });
 
+  const animation = createWgpuAnimationPlaybackAdapter({
+    id: `${driverId}.animation`,
+    renderer,
+    bridge: getBridge
+  });
+
+  const audioBackend = createWgpuAudioBackend({
+    id: `${driverId}.audio`,
+    bridge: getBridge
+  });
+
+  const saveStore = createNativeFileSaveStore({
+    bridge: getBridge
+  });
+
   const adapters: WgpuDriverAdapters = {
     renderer,
     camera3D,
     assetLoader,
+    animation,
+    audioBackend,
+    saveStore,
     createInputSource(inputOptions): InputSourceAdapter {
       const source = createWgpuInputSource({
         ...inputOptions,
@@ -87,7 +108,6 @@ export function createWgpuDriver(options: WgpuDriverOptions = {}): WgpuGameDrive
       return source;
     }
   };
-
   return {
     id: driverId,
     kind: "wgpu",
@@ -150,6 +170,8 @@ export function createWgpuDriver(options: WgpuDriverOptions = {}): WgpuGameDrive
         source.destroy();
       }
       activeInputSources.clear();
+      animation.dispose?.();
+      audioBackend.dispose();
       const activeBridge = getBridge();
       for (const assetId of meshRegistry.assetIds()) {
         const reg = meshRegistry.unregister(assetId);
@@ -173,7 +195,10 @@ export function createWgpuDriver(options: WgpuDriverOptions = {}): WgpuGameDrive
           nativeHandles: true,
           batchedTypedArraySync: true,
           multiMeshInstancing: true,
-          declarativeNativeUi: true
+          declarativeNativeUi: true,
+          gpuSkeletalSkinning: true,
+          nativeAudioBackend: true,
+          nativeAtomicFileSave: true
         }
       };
     },
@@ -194,7 +219,15 @@ export function createWgpuDriver(options: WgpuDriverOptions = {}): WgpuGameDrive
         kind: "wgpu",
         phase,
         capabilities: this.capabilities(),
-        adapters: ["renderer", "camera3D", "assetLoader", "inputSource"],
+        adapters: [
+          "renderer",
+          "camera3D",
+          "assetLoader",
+          "animation",
+          "audioBackend",
+          "saveStore",
+          "inputSource"
+        ],
         details: {
           rendererId: renderer.id,
           bridgeReady: getBridge() !== undefined,

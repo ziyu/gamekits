@@ -179,6 +179,10 @@ export function createWgpuRenderer(options: WgpuRendererOptions): WgpuRendererAd
       store.moveMesh(objectId, nextMeshId, nextMeshKind, nextAssetId);
       requestSubmit();
     },
+    setObjectPoseSlot(objectId, poseSlot) {
+      store.setPoseSlot(objectId, poseSlot);
+      requestSubmit();
+    },
     writeInstance(objectId, px, py, pz, rx, ry, rz, sx, sy, sz, r, g, b, a) {
       const record = store.require(objectId);
       store.writeSlotTransform(record.slot, px, py, pz, rx, ry, rz, sx, sy, sz, record.meshId);

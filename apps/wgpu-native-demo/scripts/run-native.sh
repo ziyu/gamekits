@@ -21,7 +21,7 @@ if ! command -v cargo >/dev/null 2>&1; then
   done
 fi
 
-if [ ! -f "$ASSETS_DIR/beacon-monument.glb" ] || [ ! -f "$ASSETS_DIR/orbital-drone.glb" ]; then
+if [ ! -f "$ASSETS_DIR/beacon-monument.glb" ] || [ ! -f "$ASSETS_DIR/orbital-drone.glb" ] || [ ! -f "$ASSETS_DIR/guardian-walker.glb" ]; then
   node "$APP_DIR/scripts/generate-glb-assets.mjs"
 fi
 

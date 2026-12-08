@@ -1,8 +1,11 @@
+import type { AnimationPlaybackAdapter } from "@gamekits/animator-core/playback";
 import type { AssetLoaderAdapter } from "@gamekits/asset";
 import type { CameraAdapter3D, CameraState3D } from "@gamekits/camera-core";
 import type { DriverAdapterMap, GameDriver } from "@gamekits/driver-core";
 import type { InputSourceAdapter, NormalizedInputEvent } from "@gamekits/input-core";
 import type { RenderObjectId, RendererAdapter, RendererBootContext } from "@gamekits/renderer-core";
+import type { SaveStore } from "@gamekits/save";
+import type { WgpuAudioBackend } from "./audio-backend";
 
 /**
  * Packed per-instance Float32Array layout (16 floats = 64 bytes, 16-byte GPU aligned):
@@ -74,6 +77,8 @@ export type WgpuHostInfo = {
   jsEngine: string;
   gpuBackend: string;
   assetsDir?: string;
+  audioMode?: string;
+  saveDir?: string;
 };
 
 export type WgpuMeshRegistration = {
@@ -81,8 +86,46 @@ export type WgpuMeshRegistration = {
   vertexCount: number;
   indexCount: number;
   hasTexture?: boolean;
+  jointCount?: number;
+  clipNames?: string[];
 };
 
+export type WgpuAnimationPoseLayerCommand = {
+  clipName: string;
+  timeSec: number;
+  weight: number;
+  mode: "replace" | "additive";
+};
+
+export type WgpuAnimationPoseCommand = {
+  poseSlot: number;
+  meshId: number;
+  layers: WgpuAnimationPoseLayerCommand[];
+};
+
+export type WgpuAudioEventRecord = {
+  type: "ended";
+  instanceId: string;
+  reason: string;
+};
+
+export type WgpuAudioStats = {
+  mode: string;
+  unlocked: boolean;
+  suspended: boolean;
+  activeVoices: number;
+  eventsStarted: number;
+  sfxStarted: number;
+  musicStarted: number;
+  completedEvents: number;
+  peakLevel: number;
+};
+
+export type WgpuNativeSaveSlotEntry = {
+  slotId: string;
+  metadataJson: string;
+  bytes: number;
+};
 export type WgpuMeshBatch = {
   meshId: number;
   start: number;
@@ -119,6 +162,14 @@ export type WgpuUiPanelSnapshot = {
   metrics: WgpuUiMetrics;
   focusScope: string;
   lastAction?: string;
+  animatorState?: "idle" | "walk";
+  footstepMarkers?: number;
+  audioMode?: string;
+  audioSfxCount?: number;
+  audioBgmEnabled?: boolean;
+  audioMuted?: boolean;
+  audioVolume?: number;
+  saveStatus?: string;
 };
 
 export type WgpuUiAction =
@@ -127,8 +178,14 @@ export type WgpuUiAction =
   | { type: "ui.set_model_mode"; mode: WgpuModelMode }
   | { type: "ui.set_material_preset"; preset: WgpuMaterialPreset }
   | { type: "ui.reset_camera" }
-  | { type: "ui.toggle_hud" };
-
+  | { type: "ui.toggle_hud" }
+  | { type: "ui.set_animator_state"; state: "idle" | "walk" }
+  | { type: "ui.trigger_animator_action" }
+  | { type: "ui.toggle_bgm" }
+  | { type: "ui.toggle_mute" }
+  | { type: "ui.set_audio_volume"; volume: number }
+  | { type: "ui.save_game"; slotId?: string }
+  | { type: "ui.load_game"; slotId?: string };
 export type WgpuNativeInputKind =
   | "key_down"
   | "key_up"
@@ -171,6 +228,7 @@ export type WgpuNativeHostBridge = {
     batchData?: Uint32Array,
     batchCount?: number
   ): void;
+  submitAnimationPoses?(posesJson: string): void;
   loadMesh?(assetId: string, sourcePath: string): WgpuMeshRegistration;
   loadMeshBytes?(assetId: string, bytes: Uint8Array): WgpuMeshRegistration;
   unloadMesh?(meshId: number): void;
@@ -181,6 +239,13 @@ export type WgpuNativeHostBridge = {
   setTitle?(title: string): void;
   pollInputEvents?(): WgpuNativeInputEvent[];
   onInputEvent?(listener: (event: WgpuNativeInputEvent) => void): () => void;
+  audioCommand?(commandJson: string): boolean;
+  pollAudioEvents?(): WgpuAudioEventRecord[];
+  getAudioStats?(): WgpuAudioStats;
+  saveList?(): WgpuNativeSaveSlotEntry[];
+  saveRead?(slotId: string): Uint8Array | null;
+  saveWrite?(slotId: string, data: Uint8Array, metadataJson: string): void;
+  saveDelete?(slotId: string): boolean;
   dispose?(): void;
 };
 
@@ -204,6 +269,7 @@ export type WgpuNativeObject = {
   assetId?: string | undefined;
   meshKind: WgpuMeshKind;
   visible: boolean;
+  poseSlot?: number | undefined;
 };
 
 export type WgpuRendererNative = {
@@ -224,6 +290,7 @@ export type WgpuRendererNative = {
     objectId: RenderObjectId,
     target: { meshId?: number; assetId?: string; meshKind?: WgpuMeshKind }
   ): void;
+  setObjectPoseSlot(objectId: RenderObjectId, poseSlot: number | undefined): void;
   writeInstance(
     objectId: RenderObjectId,
     px: number,
@@ -302,6 +369,9 @@ export type WgpuDriverAdapters = DriverAdapterMap & {
   renderer: WgpuRendererAdapter;
   camera3D: CameraAdapter3D;
   assetLoader: AssetLoaderAdapter;
+  animation: AnimationPlaybackAdapter;
+  audioBackend: WgpuAudioBackend;
+  saveStore: SaveStore;
   createInputSource(options: WgpuInputSourceOptions): InputSourceAdapter;
 };
 

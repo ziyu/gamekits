@@ -8,12 +8,16 @@ use std::time::Instant;
 use wgpu::util::DeviceExt;
 use winit::window::Window;
 
+use glam::Mat4;
+
+use crate::animation::{
+    evaluate_skin_pose, MeshSkinAsset, MAX_JOINTS_PER_SKIN, MAX_SKIN_POSES,
+};
 use crate::protocol::{
     camera_uniform_from_floats, unit_cube_geometry, CameraUniform, InstanceRaw, LoadedMeshData,
     MaterialUniform, MeshBatch, SharedFrameState, Vertex, BUILTIN_MESH_ID, INSTANCE_BYTE_SIZE,
 };
 use crate::ui_overlay::UiOverlay;
-
 const DEPTH_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
 const INITIAL_GPU_INSTANCE_CAPACITY: usize = 5120;
 
@@ -50,6 +54,8 @@ pub struct WgpuRenderer {
     instance_buffer: wgpu::Buffer,
     instance_capacity: usize,
     camera_buffer: wgpu::Buffer,
+    joint_buffer: wgpu::Buffer,
+    joint_matrices_cpu: Vec<[[f32; 4]; 4]>,
     camera_bind_group: wgpu::BindGroup,
     depth_view: wgpu::TextureView,
     offscreen_texture: Option<wgpu::Texture>,
@@ -195,30 +201,55 @@ impl WgpuRenderer {
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
         });
 
+        let total_joint_slots = MAX_SKIN_POSES * MAX_JOINTS_PER_SKIN;
+        let joint_matrices_cpu = vec![Mat4::IDENTITY.to_cols_array_2d(); total_joint_slots];
+        let joint_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("skin-joint-matrices-buffer"),
+            contents: bytemuck::cast_slice(&joint_matrices_cpu),
+            usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
+        });
+
         let camera_bind_group_layout =
             device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
                 label: Some("camera-bind-group-layout"),
-                entries: &[wgpu::BindGroupLayoutEntry {
-                    binding: 0,
-                    visibility: wgpu::ShaderStages::VERTEX_FRAGMENT,
-                    ty: wgpu::BindingType::Buffer {
-                        ty: wgpu::BufferBindingType::Uniform,
-                        has_dynamic_offset: false,
-                        min_binding_size: None,
+                entries: &[
+                    wgpu::BindGroupLayoutEntry {
+                        binding: 0,
+                        visibility: wgpu::ShaderStages::VERTEX_FRAGMENT,
+                        ty: wgpu::BindingType::Buffer {
+                            ty: wgpu::BufferBindingType::Uniform,
+                            has_dynamic_offset: false,
+                            min_binding_size: None,
+                        },
+                        count: None,
                     },
-                    count: None,
-                }],
+                    wgpu::BindGroupLayoutEntry {
+                        binding: 1,
+                        visibility: wgpu::ShaderStages::VERTEX,
+                        ty: wgpu::BindingType::Buffer {
+                            ty: wgpu::BufferBindingType::Storage { read_only: true },
+                            has_dynamic_offset: false,
+                            min_binding_size: None,
+                        },
+                        count: None,
+                    },
+                ],
             });
 
         let camera_bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("camera-bind-group"),
             layout: &camera_bind_group_layout,
-            entries: &[wgpu::BindGroupEntry {
-                binding: 0,
-                resource: camera_buffer.as_entire_binding(),
-            }],
+            entries: &[
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: camera_buffer.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: joint_buffer.as_entire_binding(),
+                },
+            ],
         });
-
         let material_bind_group_layout =
             device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
                 label: Some("material-bind-group-layout"),
@@ -322,11 +353,12 @@ impl WgpuRenderer {
                 indices: cube_indices,
                 material: MaterialUniform::builtin_default(),
                 base_color_rgba: None,
+                skin: None,
+                animations: Vec::new(),
             },
         );
         let mut meshes = HashMap::new();
         meshes.insert(BUILTIN_MESH_ID, builtin_mesh);
-
         let instance_buffer = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("instance-buffer"),
             size: (INITIAL_GPU_INSTANCE_CAPACITY * INSTANCE_BYTE_SIZE) as u64,
@@ -361,6 +393,8 @@ impl WgpuRenderer {
             instance_buffer,
             instance_capacity: INITIAL_GPU_INSTANCE_CAPACITY,
             camera_buffer,
+            joint_buffer,
+            joint_matrices_cpu,
             camera_bind_group,
             depth_view,
             offscreen_texture,
@@ -391,6 +425,7 @@ impl WgpuRenderer {
             for mesh_id in state.pending_mesh_unloads.drain(..) {
                 if mesh_id != BUILTIN_MESH_ID {
                     self.meshes.remove(&mesh_id);
+                    state.mesh_skins.remove(&mesh_id);
                 }
             }
         }
@@ -404,11 +439,20 @@ impl WgpuRenderer {
                     &mesh_data,
                 );
                 self.meshes.insert(mesh_data.mesh_id, gpu_mesh);
+                if let Some(skin) = mesh_data.skin {
+                    state.mesh_skins.insert(
+                        mesh_data.mesh_id,
+                        MeshSkinAsset {
+                            skin,
+                            clips: mesh_data.animations,
+                        },
+                    );
+                }
             }
         }
     }
 
-    fn upload_frame_state(&mut self, state: &SharedFrameState) -> Vec<MeshBatch> {
+    fn upload_frame_state(&mut self, state: &mut SharedFrameState) -> Vec<MeshBatch> {
         let cam = camera_uniform_from_floats(
             &state.camera_floats,
             state.clear_color,
@@ -416,6 +460,39 @@ impl WgpuRenderer {
         );
         self.queue
             .write_buffer(&self.camera_buffer, 0, bytemuck::bytes_of(&cam));
+
+        if state.skin_poses_dirty && !state.animation_poses.is_empty() {
+            let mut max_slot: usize = 0;
+            let mut evaluated_any = false;
+            for cmd in &state.animation_poses {
+                let slot = cmd.pose_slot as usize;
+                if slot >= MAX_SKIN_POSES {
+                    continue;
+                }
+                let Some(asset) = state.mesh_skins.get(&cmd.mesh_id) else {
+                    continue;
+                };
+                let start = slot * MAX_JOINTS_PER_SKIN;
+                let end = start + MAX_JOINTS_PER_SKIN;
+                evaluate_skin_pose(
+                    &asset.skin,
+                    &asset.clips,
+                    &cmd.layers,
+                    &mut self.joint_matrices_cpu[start..end],
+                );
+                max_slot = max_slot.max(slot);
+                evaluated_any = true;
+            }
+            if evaluated_any {
+                let count = (max_slot + 1) * MAX_JOINTS_PER_SKIN;
+                self.queue.write_buffer(
+                    &self.joint_buffer,
+                    0,
+                    bytemuck::cast_slice(&self.joint_matrices_cpu[..count]),
+                );
+            }
+            state.skin_poses_dirty = false;
+        }
 
         let count = state.instance_count;
         if count > self.instance_capacity {

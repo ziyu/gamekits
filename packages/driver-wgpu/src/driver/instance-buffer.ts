@@ -61,6 +61,7 @@ export type WgpuInstanceStore = {
     nextMeshKind?: WgpuMeshKind,
     nextAssetId?: string
   ): void;
+  setPoseSlot(id: RenderObjectId, poseSlot: number | undefined): void;
   writeSlotTransform(
     slot: number,
     px: number,
@@ -444,6 +445,13 @@ export function createWgpuInstanceStore(
       record.slot = -1;
     },
     moveMesh,
+    setPoseSlot(id, poseSlot) {
+      const record = requireObject(id);
+      record.poseSlot = poseSlot;
+      const bucket = requireBucket(record.meshId);
+      const base = record.slot * WGPU_INSTANCE_STRIDE;
+      bucket.data[base + 7] = !record.visible ? 0 : poseSlot !== undefined ? 2 + poseSlot : 1;
+    },
     writeSlotTransform,
     writeSlotColor,
     applyState(id, state) {
@@ -471,7 +479,11 @@ export function createWgpuInstanceStore(
       }
       if (state.visible !== undefined) {
         record.visible = state.visible;
-        data[base + 7] = state.visible ? 1 : 0;
+        data[base + 7] = !state.visible
+          ? 0
+          : record.poseSlot !== undefined
+            ? 2 + record.poseSlot
+            : 1;
       }
       if (state.scale) {
         if (state.scale.x !== undefined) data[base + 8] = state.scale.x;

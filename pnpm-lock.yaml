@@ -686,18 +686,27 @@ importers:
 
   apps/wgpu-native-demo:
     dependencies:
+      '@gamekits/animator-core':
+        specifier: workspace:*
+        version: link:../../packages/animator-core
       '@gamekits/app-host':
         specifier: workspace:*
         version: link:../../packages/app-host
       '@gamekits/asset':
         specifier: workspace:*
         version: link:../../packages/asset
+      '@gamekits/audio-core':
+        specifier: workspace:*
+        version: link:../../packages/audio-core
       '@gamekits/camera-core':
         specifier: workspace:*
         version: link:../../packages/camera-core
       '@gamekits/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@gamekits/data':
+        specifier: workspace:*
+        version: link:../../packages/data
       '@gamekits/driver-core':
         specifier: workspace:*
         version: link:../../packages/driver-core
@@ -716,6 +725,9 @@ importers:
       '@gamekits/renderer-core':
         specifier: workspace:*
         version: link:../../packages/renderer-core
+      '@gamekits/save':
+        specifier: workspace:*
+        version: link:../../packages/save
       '@gamekits/ui-core':
         specifier: workspace:*
         version: link:../../packages/ui-core
@@ -1034,9 +1046,15 @@ importers:
 
   packages/driver-wgpu:
     dependencies:
+      '@gamekits/animator-core':
+        specifier: workspace:*
+        version: link:../animator-core
       '@gamekits/asset':
         specifier: workspace:*
         version: link:../asset
+      '@gamekits/audio-core':
+        specifier: workspace:*
+        version: link:../audio-core
       '@gamekits/camera-core':
         specifier: workspace:*
         version: link:../camera-core
@@ -1052,6 +1070,9 @@ importers:
       '@gamekits/renderer-core':
         specifier: workspace:*
         version: link:../renderer-core
+      '@gamekits/save':
+        specifier: workspace:*
+        version: link:../save
 
   packages/event-bus: {}
 

@@ -1,7 +1,10 @@
+mod animation;
+mod audio;
 mod gltf_loader;
 mod js_host;
 mod protocol;
 mod renderer;
+mod save_store;
 mod ui_overlay;
 
 use std::cell::RefCell;
@@ -26,6 +29,7 @@ use crate::renderer::WgpuRenderer;
 struct CliOptions {
     bundle: PathBuf,
     assets_dir: PathBuf,
+    save_dir: PathBuf,
     js_engine: JsEngineKind,
     headless: bool,
     frames: usize,
@@ -36,6 +40,13 @@ struct CliOptions {
     no_ui: bool,
     screenshot_dir: Option<PathBuf>,
     screenshot_frames: Option<BTreeSet<usize>>,
+    save_at_frame: Option<usize>,
+    load_on_start: bool,
+    set_preset: Option<String>,
+    set_anim: Option<String>,
+    action_at_frame: Option<usize>,
+    mute_audio: bool,
+    audio_volume: Option<f32>,
 }
 
 fn default_js_engine() -> JsEngineKind {
@@ -53,6 +64,7 @@ fn parse_cli() -> Result<CliOptions, String> {
     let mut args = std::env::args().skip(1);
     let mut bundle: Option<PathBuf> = None;
     let mut assets_dir: Option<PathBuf> = None;
+    let mut save_dir: Option<PathBuf> = None;
     let mut js_engine = default_js_engine();
     let mut headless = false;
     let mut frames = 120usize;
@@ -63,7 +75,13 @@ fn parse_cli() -> Result<CliOptions, String> {
     let mut no_ui = false;
     let mut screenshot_dir: Option<PathBuf> = None;
     let mut screenshot_frames: Option<BTreeSet<usize>> = None;
-
+    let mut save_at_frame: Option<usize> = None;
+    let mut load_on_start = false;
+    let mut set_preset: Option<String> = None;
+    let mut set_anim: Option<String> = None;
+    let mut action_at_frame: Option<usize> = None;
+    let mut mute_audio = false;
+    let mut audio_volume: Option<f32> = None;
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--bundle" => {
@@ -138,6 +156,43 @@ fn parse_cli() -> Result<CliOptions, String> {
                 }
                 screenshot_frames = Some(set);
             }
+            "--save-dir" => {
+                save_dir = Some(PathBuf::from(
+                    args.next().ok_or("--save-dir requires a path")?,
+                ));
+            }
+            "--save-at-frame" => {
+                save_at_frame = Some(
+                    args.next()
+                        .ok_or("--save-at-frame requires a frame index")?
+                        .parse()
+                        .map_err(|_| "invalid --save-at-frame value")?,
+                );
+            }
+            "--load-on-start" => load_on_start = true,
+            "--set-preset" => {
+                set_preset = Some(args.next().ok_or("--set-preset requires metallic|matte|neon")?);
+            }
+            "--set-anim" => {
+                set_anim = Some(args.next().ok_or("--set-anim requires idle|walk")?);
+            }
+            "--action-at-frame" => {
+                action_at_frame = Some(
+                    args.next()
+                        .ok_or("--action-at-frame requires a frame index")?
+                        .parse()
+                        .map_err(|_| "invalid --action-at-frame value")?,
+                );
+            }
+            "--mute-audio" => mute_audio = true,
+            "--audio-volume" => {
+                audio_volume = Some(
+                    args.next()
+                        .ok_or("--audio-volume requires a number 0..1")?
+                        .parse()
+                        .map_err(|_| "invalid --audio-volume value")?,
+                );
+            }
             "--help" | "-h" => {
                 println!(
                     "gamekits-wgpu-host\n\
@@ -145,6 +200,7 @@ fn parse_cli() -> Result<CliOptions, String> {
                      --js-engine <v8|quickjs>    JS engine backend (default: v8)\n  \
                      --bundle <path>             Path to bundled JS app (default: auto-detected dist/game-bundle.js)\n  \
                      --assets-dir <dir>          Directory containing .glb assets (default: auto-detected assets/)\n  \
+                     --save-dir <dir>            Directory for atomic native save slots (default: ./.wgpu-native-saves)\n  \
                      --headless                  Run real GPU offscreen benchmark & optional PNG capture\n  \
                      --no-ui                     Disable egui HUD overlay pass\n  \
                      --frames <N>                Frames to run in headless mode (default: 120)\n  \
@@ -153,7 +209,14 @@ fn parse_cli() -> Result<CliOptions, String> {
                      --width <W>                 Viewport width (default: 1280)\n  \
                      --height <H>                Viewport height (default: 720)\n  \
                      --screenshot-dir <dir>      Directory for PNG captures in headless mode\n  \
-                     --screenshot-frames <a,b>   Zero-based frame indices to capture (default: 5,<frames-1>)"
+                     --screenshot-frames <a,b>   Zero-based frame indices to capture (default: 5,<frames-1>)\n  \
+                     --save-at-frame <N>         Trigger save to slot-1 at frame N in headless mode\n  \
+                     --load-on-start             Load slot-1 via @gamekits/save immediately after boot\n  \
+                     --set-preset <name>         Apply material preset (metallic|matte|neon) at frame 1\n  \
+                     --set-anim <idle|walk>      Switch skeletal animator state at frame 1\n  \
+                     --action-at-frame <N>       Trigger one-shot salute action at frame N\n  \
+                     --mute-audio                Toggle mute at frame 1 in headless mode\n  \
+                     --audio-volume <0..1>       Set master volume at frame 1 in headless mode"
                 );
                 std::process::exit(0);
             }
@@ -164,10 +227,12 @@ fn parse_cli() -> Result<CliOptions, String> {
     let resolved_bundle = bundle.unwrap_or_else(auto_detect_bundle_path);
     let resolved_assets_dir =
         assets_dir.unwrap_or_else(|| auto_detect_assets_dir(&resolved_bundle));
+    let resolved_save_dir = save_dir.unwrap_or_else(|| PathBuf::from(".wgpu-native-saves"));
 
     Ok(CliOptions {
         bundle: resolved_bundle,
         assets_dir: resolved_assets_dir,
+        save_dir: resolved_save_dir,
         js_engine,
         headless,
         frames: frames.max(1),
@@ -178,6 +243,13 @@ fn parse_cli() -> Result<CliOptions, String> {
         no_ui,
         screenshot_dir,
         screenshot_frames,
+        save_at_frame,
+        load_on_start,
+        set_preset,
+        set_anim,
+        action_at_frame,
+        mute_audio,
+        audio_volume,
     })
 }
 
@@ -239,15 +311,16 @@ fn run_headless(opts: &CliOptions, bundle_source: &str) -> Result<(), String> {
         opts.js_engine.display_name().to_string(),
         backend_name.clone(),
         opts.assets_dir.clone(),
+        opts.save_dir.clone(),
+        true,
         opts.width,
         opts.height,
     )));
 
     let boot_start = Instant::now();
     let mut js_engine = create_js_engine(opts.js_engine, bundle_source, Rc::clone(&shared))?;
-    js_engine.boot(opts.width, opts.height, opts.entities)?;
+    js_engine.boot(opts.width, opts.height, opts.entities, opts.load_on_start)?;
     let cold_boot_ms = boot_start.elapsed().as_secs_f64() * 1000.0;
-
     let capture_frames: BTreeSet<usize> = match &opts.screenshot_frames {
         Some(set) => set.clone(),
         None => {
@@ -276,10 +349,45 @@ fn run_headless(opts: &CliOptions, bundle_source: &str) -> Result<(), String> {
     let mut last_metrics: Option<HostMetricsInput> = None;
 
     for frame_idx in 0..opts.frames {
+        if frame_idx == 1 {
+            if let Some(preset) = &opts.set_preset {
+                js_engine.dispatch_ui_action(
+                    &json!({ "type": "ui.set_material_preset", "preset": preset }).to_string(),
+                )?;
+            }
+            if let Some(anim) = &opts.set_anim {
+                js_engine.dispatch_ui_action(
+                    &json!({ "type": "ui.set_animator_state", "state": anim }).to_string(),
+                )?;
+            }
+            if opts.mute_audio {
+                js_engine.dispatch_ui_action(
+                    &json!({ "type": "ui.toggle_mute" }).to_string(),
+                )?;
+            }
+            if let Some(vol) = opts.audio_volume {
+                js_engine.dispatch_ui_action(
+                    &json!({ "type": "ui.set_audio_volume", "volume": vol }).to_string(),
+                )?;
+            }
+        }
+        if opts.action_at_frame == Some(frame_idx) {
+            js_engine.dispatch_ui_action(
+                &json!({ "type": "ui.trigger_animator_action" }).to_string(),
+            )?;
+        }
+
         let step_metrics = js_engine.step(16.6667, last_metrics)?;
+        shared.borrow().audio.advance_virtual(16.6667 / 1000.0);
+
+        if opts.save_at_frame == Some(frame_idx) {
+            js_engine.dispatch_ui_action(
+                &json!({ "type": "ui.save_game", "slotId": "slot-1" }).to_string(),
+            )?;
+        }
+
         max_submit_calls = max_submit_calls.max(step_metrics.submit_calls);
         last_instance_count = step_metrics.entity_count;
-
         let png_path = if let Some(dir) = &opts.screenshot_dir {
             if capture_frames.contains(&frame_idx) {
                 Some(dir.join(format!(
@@ -331,6 +439,10 @@ fn run_headless(opts: &CliOptions, bundle_source: &str) -> Result<(), String> {
             triangles: render_stats.triangles,
         });
     }
+    let demo_state_raw = js_engine.get_demo_state_json().unwrap_or_else(|_| "{}".to_string());
+    let demo_state: serde_json::Value =
+        serde_json::from_str(&demo_state_raw).unwrap_or_else(|_| json!({}));
+    let audio_stats = shared.borrow().audio.stats();
 
     js_engine.dispose();
 
@@ -369,6 +481,9 @@ fn run_headless(opts: &CliOptions, bundle_source: &str) -> Result<(), String> {
         "avgTotalMs": (avg_total * 1000.0).round() / 1000.0,
         "estimatedFps": (fps * 10.0).round() / 10.0,
         "allFramesAvgTotalMs": (((all_js_ms + all_sync_ms + all_gpu_ms) / n_all) * 1000.0).round() / 1000.0,
+        "saveDir": opts.save_dir.to_string_lossy(),
+        "audioStats": audio_stats,
+        "demoState": demo_state,
         "screenshots": screenshots
     });
 
@@ -433,6 +548,8 @@ impl ApplicationHandler for WindowApp {
             self.opts.js_engine.display_name().to_string(),
             backend_name,
             self.opts.assets_dir.clone(),
+            self.opts.save_dir.clone(),
+            false,
             size.width.max(1),
             size.height.max(1),
         )));
@@ -440,9 +557,13 @@ impl ApplicationHandler for WindowApp {
             create_js_engine(self.opts.js_engine, &self.bundle_source, shared)
                 .expect("Failed to init JS engine");
         js_engine
-            .boot(size.width.max(1), size.height.max(1), self.opts.entities)
+            .boot(
+                size.width.max(1),
+                size.height.max(1),
+                self.opts.entities,
+                self.opts.load_on_start,
+            )
             .expect("Failed to boot TS game app");
-
         self.window = Some(window);
         self.renderer = Some(renderer);
         self.js_engine = Some(js_engine);
@@ -703,9 +824,14 @@ fn map_key_code(code: KeyCode) -> String {
         KeyCode::KeyD => "KeyD".into(),
         KeyCode::KeyQ => "KeyQ".into(),
         KeyCode::KeyE => "KeyE".into(),
+        KeyCode::KeyF => "KeyF".into(),
+        KeyCode::KeyB => "KeyB".into(),
+        KeyCode::KeyU => "KeyU".into(),
         KeyCode::KeyM => "KeyM".into(),
         KeyCode::KeyR => "KeyR".into(),
         KeyCode::KeyH => "KeyH".into(),
+        KeyCode::F5 => "F5".into(),
+        KeyCode::F9 => "F9".into(),
         KeyCode::ArrowUp => "ArrowUp".into(),
         KeyCode::ArrowDown => "ArrowDown".into(),
         KeyCode::ArrowLeft => "ArrowLeft".into(),

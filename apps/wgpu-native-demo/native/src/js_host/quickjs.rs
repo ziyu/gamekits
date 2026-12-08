@@ -65,7 +65,13 @@ impl JsEngine for QuickJsEngine {
         &self.shared
     }
 
-    fn boot(&mut self, width: u32, height: u32, entity_count: usize) -> Result<(), String> {
+    fn boot(
+        &mut self,
+        width: u32,
+        height: u32,
+        entity_count: usize,
+        load_on_start: bool,
+    ) -> Result<(), String> {
         self.context.with(|ctx| -> Result<(), String> {
             let globals = ctx.globals();
             let app: Object = globals
@@ -78,6 +84,8 @@ impl JsEngine for QuickJsEngine {
             opts.set("width", width).map_err(|e| e.to_string())?;
             opts.set("height", height).map_err(|e| e.to_string())?;
             opts.set("entityCount", entity_count as u32)
+                .map_err(|e| e.to_string())?;
+            opts.set("loadOnStart", load_on_start)
                 .map_err(|e| e.to_string())?;
             let _: Value = boot_fn
                 .call((opts,))
@@ -204,6 +212,28 @@ impl JsEngine for QuickJsEngine {
             ctx.drain_jobs()
                 .map_err(|err| format!("Unhandled JS job error on dispatchUiAction: {err:?}"))?;
             Ok(())
+        })
+    }
+
+    fn get_demo_state_json(&mut self) -> Result<String, String> {
+        self.context.with(|ctx| -> Result<String, String> {
+            let globals = ctx.globals();
+            let app: Object = globals
+                .get("__gamekitsNativeApp")
+                .map_err(|e| format!("Missing globalThis.__gamekitsNativeApp: {e}"))?;
+            let state_fn: Function = app
+                .get("getDemoStateJson")
+                .map_err(|e| format!("Missing __gamekitsNativeApp.getDemoStateJson: {e}"))?;
+            let res: String = state_fn
+                .call(())
+                .catch(&ctx)
+                .map_err(|err| {
+                    format!(
+                        "__gamekitsNativeApp.getDemoStateJson failed: {}",
+                        format_js_error(err)
+                    )
+                })?;
+            Ok(res)
         })
     }
 
@@ -372,13 +402,26 @@ fn install_wgpu_host_bridge(
                 let v_count = loaded.vertices.len() as u32;
                 let i_count = loaded.indices.len() as u32;
                 let has_tex = loaded.base_color_rgba.is_some();
+                let joint_count = loaded
+                    .skin
+                    .as_ref()
+                    .map(|s| s.joint_names.len() as u32)
+                    .unwrap_or(0);
+                let clip_names: Vec<String> =
+                    loaded.animations.iter().map(|c| c.name.clone()).collect();
                 st_ref.borrow_mut().pending_mesh_uploads.push(loaded);
 
-                let out = Object::new(ctx)?;
+                let out = Object::new(ctx.clone())?;
                 out.set("meshId", mesh_id)?;
                 out.set("vertexCount", v_count)?;
                 out.set("indexCount", i_count)?;
                 out.set("hasTexture", has_tex)?;
+                out.set("jointCount", joint_count)?;
+                let clips_arr = Array::new(ctx)?;
+                for (idx, name) in clip_names.iter().enumerate() {
+                    clips_arr.set(idx, name.as_str())?;
+                }
+                out.set("clipNames", clips_arr)?;
                 Ok(out)
             }),
         )
@@ -399,13 +442,26 @@ fn install_wgpu_host_bridge(
                 let v_count = loaded.vertices.len() as u32;
                 let i_count = loaded.indices.len() as u32;
                 let has_tex = loaded.base_color_rgba.is_some();
+                let joint_count = loaded
+                    .skin
+                    .as_ref()
+                    .map(|s| s.joint_names.len() as u32)
+                    .unwrap_or(0);
+                let clip_names: Vec<String> =
+                    loaded.animations.iter().map(|c| c.name.clone()).collect();
                 st_ref.borrow_mut().pending_mesh_uploads.push(loaded);
 
-                let out = Object::new(ctx)?;
+                let out = Object::new(ctx.clone())?;
                 out.set("meshId", mesh_id)?;
                 out.set("vertexCount", v_count)?;
                 out.set("indexCount", i_count)?;
                 out.set("hasTexture", has_tex)?;
+                out.set("jointCount", joint_count)?;
+                let clips_arr = Array::new(ctx)?;
+                for (idx, name) in clip_names.iter().enumerate() {
+                    clips_arr.set(idx, name.as_str())?;
+                }
+                out.set("clipNames", clips_arr)?;
                 Ok(out)
             }),
         )
@@ -434,10 +490,16 @@ fn install_wgpu_host_bridge(
             ctx.clone(),
             wrap_ctx_0_obj(move |ctx| {
                 let st = st_ref.borrow();
+                let audio_stats = st.audio.stats();
                 let obj = Object::new(ctx)?;
                 obj.set("jsEngine", st.engine_name.as_str())?;
                 obj.set("gpuBackend", st.backend_name.as_str())?;
                 obj.set("assetsDir", st.assets_dir.to_string_lossy().to_string())?;
+                obj.set("audioMode", audio_stats.mode.as_str())?;
+                obj.set(
+                    "saveDir",
+                    st.save_store.root_dir().to_string_lossy().to_string(),
+                )?;
                 Ok(obj)
             }),
         )
@@ -572,6 +634,181 @@ fn install_wgpu_host_bridge(
             .map_err(|e| e.to_string())?;
     }
 
+    // submitAnimationPoses(posesJson)
+    {
+        let st_ref = Rc::clone(&shared);
+        let anim_fn = Function::new(ctx.clone(), move |poses_json: String| {
+            if let Ok(poses) =
+                serde_json::from_str::<Vec<crate::animation::AnimationPoseCommand>>(&poses_json)
+            {
+                let mut st = st_ref.borrow_mut();
+                st.animation_poses = poses;
+                st.skin_poses_dirty = true;
+                st.frame_dirty = true;
+            }
+        })
+        .map_err(|e| e.to_string())?;
+        bridge
+            .set("submitAnimationPoses", anim_fn)
+            .map_err(|e| e.to_string())?;
+    }
+
+    // audioCommand(commandJson) -> boolean
+    {
+        let st_ref = Rc::clone(&shared);
+        let audio_cmd_fn = Function::new(ctx.clone(), move |command_json: String| -> bool {
+            st_ref
+                .borrow()
+                .audio
+                .handle_command_json(&command_json)
+                .unwrap_or(false)
+        })
+        .map_err(|e| e.to_string())?;
+        bridge
+            .set("audioCommand", audio_cmd_fn)
+            .map_err(|e| e.to_string())?;
+    }
+
+    // pollAudioEvents() -> AudioBackendEvent[]
+    {
+        let st_ref = Rc::clone(&shared);
+        let poll_audio_fn = Function::new(
+            ctx.clone(),
+            wrap_ctx_arr(move |ctx| {
+                let events = st_ref.borrow().audio.drain_events();
+                let arr = Array::new(ctx.clone())?;
+                for (idx, ev) in events.into_iter().enumerate() {
+                    let obj = Object::new(ctx.clone())?;
+                    obj.set("type", ev.event_type)?;
+                    obj.set("instanceId", ev.instance_id)?;
+                    obj.set("reason", ev.reason)?;
+                    arr.set(idx, obj)?;
+                }
+                Ok(arr)
+            }),
+        )
+        .map_err(|e| e.to_string())?;
+        bridge
+            .set("pollAudioEvents", poll_audio_fn)
+            .map_err(|e| e.to_string())?;
+    }
+
+    // getAudioStats() -> AudioTelemetryStats
+    {
+        let st_ref = Rc::clone(&shared);
+        let stats_fn = Function::new(
+            ctx.clone(),
+            wrap_ctx_0_obj(move |ctx| {
+                let stats = st_ref.borrow().audio.stats();
+                let obj = Object::new(ctx)?;
+                obj.set("mode", stats.mode)?;
+                obj.set("unlocked", stats.unlocked)?;
+                obj.set("suspended", stats.suspended)?;
+                obj.set("activeVoices", stats.active_voices as u32)?;
+                obj.set("eventsStarted", stats.events_started as f64)?;
+                obj.set("sfxStarted", stats.sfx_started as f64)?;
+                obj.set("musicStarted", stats.music_started as f64)?;
+                obj.set("completedEvents", stats.completed_events as f64)?;
+                obj.set("peakLevel", stats.peak_level as f64)?;
+                Ok(obj)
+            }),
+        )
+        .map_err(|e| e.to_string())?;
+        bridge
+            .set("getAudioStats", stats_fn)
+            .map_err(|e| e.to_string())?;
+    }
+
+    // saveList() -> Array<{ slotId, metadataJson, bytes }>
+    {
+        let st_ref = Rc::clone(&shared);
+        let list_fn = Function::new(
+            ctx.clone(),
+            wrap_ctx_arr(move |ctx| {
+                let entries = st_ref
+                    .borrow()
+                    .save_store
+                    .list()
+                    .map_err(|msg| rquickjs::Exception::throw_message(&ctx, &msg))?;
+                let arr = Array::new(ctx.clone())?;
+                for (idx, entry) in entries.into_iter().enumerate() {
+                    let obj = Object::new(ctx.clone())?;
+                    obj.set("slotId", entry.slot_id)?;
+                    obj.set("metadataJson", entry.metadata_json)?;
+                    obj.set("bytes", entry.bytes as u32)?;
+                    arr.set(idx, obj)?;
+                }
+                Ok(arr)
+            }),
+        )
+        .map_err(|e| e.to_string())?;
+        bridge.set("saveList", list_fn).map_err(|e| e.to_string())?;
+    }
+
+    // saveRead(slotId) -> Uint8Array | null
+    {
+        let st_ref = Rc::clone(&shared);
+        let read_fn = Function::new(
+            ctx.clone(),
+            wrap_ctx_s_val(move |ctx, slot_id| {
+                let data = st_ref
+                    .borrow()
+                    .save_store
+                    .read(&slot_id)
+                    .map_err(|msg| rquickjs::Exception::throw_message(&ctx, &msg))?;
+                match data {
+                    Some(bytes) => {
+                        let arr = TypedArray::<u8>::new(ctx, bytes)?;
+                        Ok(arr.into_value())
+                    }
+                    None => Ok(Value::new_null(ctx)),
+                }
+            }),
+        )
+        .map_err(|e| e.to_string())?;
+        bridge.set("saveRead", read_fn).map_err(|e| e.to_string())?;
+    }
+
+    // saveWrite(slotId, bytes, metadataJson)
+    {
+        let st_ref = Rc::clone(&shared);
+        let write_fn = Function::new(
+            ctx.clone(),
+            wrap_ctx_sbs_unit(move |ctx, slot_id, bytes_arr, metadata_json| {
+                let raw = unsafe { bytes_arr.as_bytes() }.unwrap_or(&[]);
+                st_ref
+                    .borrow()
+                    .save_store
+                    .write(&slot_id, raw, &metadata_json)
+                    .map_err(|msg| rquickjs::Exception::throw_message(&ctx, &msg))?;
+                Ok(())
+            }),
+        )
+        .map_err(|e| e.to_string())?;
+        bridge
+            .set("saveWrite", write_fn)
+            .map_err(|e| e.to_string())?;
+    }
+
+    // saveDelete(slotId) -> boolean
+    {
+        let st_ref = Rc::clone(&shared);
+        let delete_fn = Function::new(
+            ctx.clone(),
+            wrap_ctx_s_bool(move |ctx, slot_id| {
+                st_ref
+                    .borrow()
+                    .save_store
+                    .delete(&slot_id)
+                    .map_err(|msg| rquickjs::Exception::throw_message(&ctx, &msg))
+            }),
+        )
+        .map_err(|e| e.to_string())?;
+        bridge
+            .set("saveDelete", delete_fn)
+            .map_err(|e| e.to_string())?;
+    }
+
     // dispose()
     {
         let st_ref = Rc::clone(&shared);
@@ -621,6 +858,27 @@ where
 fn wrap_ctx_arr<F>(f: F) -> F
 where
     F: for<'js> Fn(Ctx<'js>) -> rquickjs::Result<Array<'js>> + 'static,
+{
+    f
+}
+
+fn wrap_ctx_s_val<F>(f: F) -> F
+where
+    F: for<'js> Fn(Ctx<'js>, String) -> rquickjs::Result<Value<'js>> + 'static,
+{
+    f
+}
+
+fn wrap_ctx_sbs_unit<F>(f: F) -> F
+where
+    F: for<'js> Fn(Ctx<'js>, String, TypedArray<'js, u8>, String) -> rquickjs::Result<()> + 'static,
+{
+    f
+}
+
+fn wrap_ctx_s_bool<F>(f: F) -> F
+where
+    F: for<'js> Fn(Ctx<'js>, String) -> rquickjs::Result<bool> + 'static,
 {
     f
 }

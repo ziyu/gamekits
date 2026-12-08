@@ -13,16 +13,20 @@
     "bench:headless": "bash scripts/run-native.sh --headless --frames 120 --entities 2000"
   },
   "dependencies": {
+    "@gamekits/animator-core": "workspace:*",
     "@gamekits/app-host": "workspace:*",
     "@gamekits/asset": "workspace:*",
+    "@gamekits/audio-core": "workspace:*",
     "@gamekits/camera-core": "workspace:*",
     "@gamekits/core": "workspace:*",
+    "@gamekits/data": "workspace:*",
     "@gamekits/driver-core": "workspace:*",
     "@gamekits/driver-wgpu": "workspace:*",
     "@gamekits/event-bus": "workspace:*",
     "@gamekits/game-runtime": "workspace:*",
     "@gamekits/input-core": "workspace:*",
     "@gamekits/renderer-core": "workspace:*",
+    "@gamekits/save": "workspace:*",
     "@gamekits/ui-core": "workspace:*",
     "@gamekits/world": "workspace:*",
     "@gamekits/world-koota": "workspace:*"

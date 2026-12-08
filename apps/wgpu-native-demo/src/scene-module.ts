@@ -10,6 +10,12 @@ import {
 import type { GameInstallContext } from "@gamekits/game-runtime";
 import type { EntityId, GameWorld } from "@gamekits/world";
 import {
+  GUARDIAN_ASSET_ID,
+  HERO_WALKER_OBJECT_ID,
+  WING_LEFT_OBJECT_ID,
+  WING_RIGHT_OBJECT_ID
+} from "./animator-setup";
+import {
   OrbitalMotion,
   Transform3D,
   VisualBinding,
@@ -19,6 +25,7 @@ import {
 
 export const MONUMENT_ASSET_ID = "model.beacon-monument";
 export const DRONE_ASSET_ID = "model.orbital-drone";
+export { GUARDIAN_ASSET_ID };
 
 export type OrbitalSceneHandle = {
   initialize(): void;
@@ -31,9 +38,10 @@ export type OrbitalSceneHandle = {
   getModelMode(): WgpuModelMode;
   setMaterialPreset(preset: WgpuMaterialPreset): void;
   getMaterialPreset(): WgpuMaterialPreset;
+  hasGuardianSquad(): boolean;
+  getHeroPosition(): { x: number; y: number; z: number };
   simTimeSeconds(): number;
 };
-
 export type CreateOrbitalSceneModuleOptions = {
   renderer: WgpuRendererAdapter;
   initialEntityCount: number;
@@ -65,9 +73,10 @@ export function createOrbitalSceneModule(options: CreateOrbitalSceneModuleOption
   let targetEntityCount = Math.max(1, Math.trunc(options.initialEntityCount));
   let nextSerial = 0;
   let staticCreated = false;
+  let guardianSquadCreated = false;
   let monumentObj: WgpuNativeObject | undefined;
   const activeRecords: ActiveEntityRecord[] = [];
-
+  const heroPosition = { x: 2.2, y: 1.5, z: 12.2 };
   const resolveEngineLabel = (): string => {
     const info = renderer.native().hostInfo();
     return info?.jsEngine ?? "JS";
@@ -142,12 +151,60 @@ export function createOrbitalSceneModule(options: CreateOrbitalSceneModuleOption
           }
     });
     monumentObj = renderer.native().object("env.beacon.monument");
+
+    // Foreground skinned bipedal Guardian Walker squad driven by @gamekits/animator-core.
+    const guardianMeshId = renderer.native().resolveMeshId(GUARDIAN_ASSET_ID);
+    if (guardianMeshId !== undefined) {
+      guardianSquadCreated = true;
+      renderer.createObject({
+        id: HERO_WALKER_OBJECT_ID,
+        type: "model",
+        transform: {
+          position: { x: heroPosition.x, y: 0.0, z: heroPosition.z },
+          rotation: { x: 0, y: -0.62, z: 0 },
+          scale: { x: 1.75, y: 1.75, z: 1.75 }
+        },
+        props: {
+          assetId: GUARDIAN_ASSET_ID,
+          color: [1.0, 1.0, 1.0, 1.0],
+          emissive: 0.16
+        }
+      });
+      renderer.createObject({
+        id: WING_LEFT_OBJECT_ID,
+        type: "model",
+        transform: {
+          position: { x: -2.2, y: 0.0, z: 8.6 },
+          rotation: { x: 0, y: 0.42, z: 0 },
+          scale: { x: 1.25, y: 1.25, z: 1.25 }
+        },
+        props: {
+          assetId: GUARDIAN_ASSET_ID,
+          color: [0.82, 0.94, 1.0, 1.0],
+          emissive: 0.14
+        }
+      });
+      renderer.createObject({
+        id: WING_RIGHT_OBJECT_ID,
+        type: "model",
+        transform: {
+          position: { x: 6.4, y: 0.0, z: 9.0 },
+          rotation: { x: 0, y: -0.92, z: 0 },
+          scale: { x: 1.25, y: 1.25, z: 1.25 }
+        },
+        props: {
+          assetId: GUARDIAN_ASSET_ID,
+          color: [1.0, 0.9, 0.78, 1.0],
+          emissive: 0.14
+        }
+      });
+    }
   };
 
   const spawnDynamicEntity = (world: GameWorld, index: number, total: number): void => {
     const t = (index + 0.5) / Math.max(1, total);
-    const maxRadius = total <= 300 ? 24 : total <= 2500 ? 36 : total <= 6000 ? 46 : 58;
-    const minRadius = 6.2;
+    const maxRadius = total <= 300 ? 28 : total <= 2500 ? 40 : total <= 6000 ? 50 : 62;
+    const minRadius = 11.2;
     const ringRadius = minRadius + Math.sqrt(t) * (maxRadius - minRadius);
     const baseAngle = index * GOLDEN_ANGLE;
     const isPillar = index % 3 === 0;
@@ -388,6 +445,7 @@ export function createOrbitalSceneModule(options: CreateOrbitalSceneModuleOption
         worldRef = undefined;
         monumentObj = undefined;
         staticCreated = false;
+        guardianSquadCreated = false;
       };
     }
   });
@@ -429,9 +487,10 @@ export function createOrbitalSceneModule(options: CreateOrbitalSceneModuleOption
       options.onStateChange?.();
     },
     getMaterialPreset: () => materialPreset,
+    hasGuardianSquad: () => guardianSquadCreated,
+    getHeroPosition: () => ({ ...heroPosition }),
     simTimeSeconds: () => simTime
   };
-
   return { module, handle };
 }
 

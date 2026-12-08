@@ -7,11 +7,14 @@
   },
   "include": ["src"],
   "references": [
+    { "path": "../animator-core" },
     { "path": "../asset" },
+    { "path": "../audio-core" },
     { "path": "../camera-core" },
     { "path": "../core" },
     { "path": "../driver-core" },
     { "path": "../input-core" },
-    { "path": "../renderer-core" }
+    { "path": "../renderer-core" },
+    { "path": "../save" }
   ]
 }

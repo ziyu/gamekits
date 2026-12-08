@@ -64,7 +64,13 @@ pub struct StepMetrics {
 pub trait JsEngine {
     fn engine_name(&self) -> &'static str;
     fn shared(&self) -> &Rc<RefCell<SharedFrameState>>;
-    fn boot(&mut self, width: u32, height: u32, entity_count: usize) -> Result<(), String>;
+    fn boot(
+        &mut self,
+        width: u32,
+        height: u32,
+        entity_count: usize,
+        load_on_start: bool,
+    ) -> Result<(), String>;
     fn step(
         &mut self,
         delta_ms: f64,
@@ -72,6 +78,7 @@ pub trait JsEngine {
     ) -> Result<StepMetrics, String>;
     fn resize(&mut self, width: u32, height: u32) -> Result<(), String>;
     fn dispatch_ui_action(&mut self, action_json: &str) -> Result<(), String>;
+    fn get_demo_state_json(&mut self) -> Result<String, String>;
     fn dispose(&mut self);
 }
 
@@ -295,6 +302,15 @@ if (typeof globalThis.structuredClone !== "function") {
         seen.set(value, obj);
         for (const key of Object.keys(value)) obj[key] = structuredClone(value[key], seen);
         return obj;
+    };
+}
+try {
+    "a".localeCompare("b");
+} catch {
+    String.prototype.localeCompare = function localeCompare(other) {
+        const a = String(this);
+        const b = String(other);
+        return a < b ? -1 : a > b ? 1 : 0;
     };
 }
 "#;

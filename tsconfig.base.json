@@ -54,6 +54,8 @@
       "@gamekits/ai-core": ["packages/ai-core/src/index.ts"],
       "@gamekits/ai-core/testing": ["packages/ai-core/src/testing/index.ts"],
       "@gamekits/animator-core": ["packages/animator-core/src/index.ts"],
+      "@gamekits/animator-core/playback": ["packages/animator-core/src/playback/index.ts"],
+      "@gamekits/animator-core/testing": ["packages/animator-core/src/testing/index.ts"],
       "@gamekits/audio-core": ["packages/audio-core/src/index.ts"],
       "@gamekits/audio-core/backend": ["packages/audio-core/src/backend/index.ts"],
       "@gamekits/audio-core/testing": ["packages/audio-core/src/testing/index.ts"],

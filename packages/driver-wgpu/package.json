@@ -17,12 +17,15 @@
     "lint": "oxlint ."
   },
   "dependencies": {
+    "@gamekits/animator-core": "workspace:*",
     "@gamekits/asset": "workspace:*",
+    "@gamekits/audio-core": "workspace:*",
     "@gamekits/camera-core": "workspace:*",
     "@gamekits/core": "workspace:*",
     "@gamekits/driver-core": "workspace:*",
     "@gamekits/input-core": "workspace:*",
-    "@gamekits/renderer-core": "workspace:*"
+    "@gamekits/renderer-core": "workspace:*",
+    "@gamekits/save": "workspace:*"
   },
   "files": [
     "dist"

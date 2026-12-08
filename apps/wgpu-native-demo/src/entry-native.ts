@@ -5,6 +5,7 @@ type NativeBootArgs = {
   width?: number;
   height?: number;
   entityCount?: number;
+  loadOnStart?: boolean;
 };
 
 type NativeAppHook = {
@@ -13,9 +14,9 @@ type NativeAppHook = {
   resize(width: number, height: number): void;
   setEntityCount(count: number): void;
   dispatchUiAction(actionOrJson: WgpuUiAction | string): void;
+  getDemoStateJson(): string;
   dispose(): Promise<void>;
 };
-
 let instance: WgpuDemoAppInstance | undefined;
 
 const nativeApp: NativeAppHook = {
@@ -27,7 +28,8 @@ const nativeApp: NativeAppHook = {
       instance = createWgpuNativeDemoApp({
         width: opts.width ?? 1280,
         height: opts.height ?? 720,
-        entityCount: opts.entityCount ?? 2000
+        entityCount: opts.entityCount ?? 2000,
+        ...(opts.loadOnStart === undefined ? {} : { loadOnStart: opts.loadOnStart })
       });
       await instance.boot();
     } catch (err) {
@@ -52,6 +54,12 @@ const nativeApp: NativeAppHook = {
     const action: WgpuUiAction =
       typeof actionOrJson === "string" ? (JSON.parse(actionOrJson) as WgpuUiAction) : actionOrJson;
     instance.dispatchUiAction(action);
+  },
+  getDemoStateJson() {
+    if (!instance) {
+      return "{}";
+    }
+    return JSON.stringify(instance.getDemoState());
   },
   async dispose() {
     if (instance) {

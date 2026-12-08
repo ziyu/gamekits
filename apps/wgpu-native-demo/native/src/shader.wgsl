@@ -17,6 +17,8 @@ struct MaterialUniform {
 
 @group(0) @binding(0)
 var<uniform> camera: CameraUniform;
+@group(0) @binding(1)
+var<storage, read> joint_matrices: array<mat4x4<f32>>;
 
 @group(1) @binding(0)
 var<uniform> material: MaterialUniform;
@@ -29,8 +31,9 @@ struct VertexInput {
     @location(0) position: vec3<f32>,
     @location(1) normal: vec3<f32>,
     @location(2) uv: vec2<f32>,
+    @location(7) joints: vec4<u32>,
+    @location(8) weights: vec4<f32>,
 };
-
 struct InstanceInput {
     @location(3) pos_kind: vec4<f32>,
     @location(4) rot_vis: vec4<f32>,
@@ -91,6 +94,32 @@ fn vs_main(v: VertexInput, inst: InstanceInput) -> VertexOutput {
 
     let mesh_kind = inst.pos_kind.w;
     var local_pos = v.position;
+    var local_normal = v.normal;
+
+    // 4-bone GPU Linear-Blend Skinning when rot_vis.w >= 1.5 (poseSlot = round(rot_vis.w) - 2).
+    if (inst.rot_vis.w >= 1.5) {
+        let pose_slot = u32(round(inst.rot_vis.w)) - 2u;
+        let base = pose_slot * 64u;
+        let w_sum = v.weights.x + v.weights.y + v.weights.z + v.weights.w;
+        if (w_sum > 0.0001) {
+            let skin_mat =
+                v.weights.x * joint_matrices[base + v.joints.x] +
+                v.weights.y * joint_matrices[base + v.joints.y] +
+                v.weights.z * joint_matrices[base + v.joints.z] +
+                v.weights.w * joint_matrices[base + v.joints.w];
+            local_pos = (skin_mat * vec4<f32>(local_pos, 1.0)).xyz;
+            let skin_mat3 = mat3x3<f32>(
+                skin_mat[0].xyz,
+                skin_mat[1].xyz,
+                skin_mat[2].xyz
+            );
+            let skinned_n = skin_mat3 * local_normal;
+            if (length(skinned_n) > 0.0001) {
+                local_normal = normalize(skinned_n);
+            }
+        }
+    }
+
     // Built-in pillar kind (1.0): subtle tapered top when in Classic Cube mode.
     if (material.metallic_roughness_flags.w > 0.5 && mesh_kind > 0.5 && mesh_kind < 1.5 && local_pos.y > 0.0) {
         local_pos.x = local_pos.x * 0.78;
@@ -102,8 +131,7 @@ fn vs_main(v: VertexInput, inst: InstanceInput) -> VertexOutput {
 
     let scaled_pos = local_pos * inst.scale_emissive.xyz;
     let world_pos = rot_mat * scaled_pos + inst.pos_kind.xyz;
-    let world_normal = normalize(rot_mat * (v.normal / scale));
-
+    let world_normal = normalize(rot_mat * (local_normal / scale));
     out.clip_position = camera.view_proj * vec4<f32>(world_pos, 1.0);
     out.world_pos = world_pos;
     out.world_normal = world_normal;
