@@ -45,6 +45,7 @@
       "@gamekits/driver-core": ["packages/driver-core/src/index.ts"],
       "@gamekits/driver-phaser": ["packages/driver-phaser/src/index.ts"],
       "@gamekits/driver-three": ["packages/driver-three/src/index.ts"],
+      "@gamekits/driver-wgpu": ["packages/driver-wgpu/src/index.ts"],
       "@gamekits/asset": ["packages/asset/src/index.ts"],
       "@gamekits/app-host": ["packages/app-host/src/index.ts"],
       "@gamekits/tca": ["packages/tca/src/index.ts"],

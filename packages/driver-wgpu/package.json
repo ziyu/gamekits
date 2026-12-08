@@ -1,0 +1,30 @@
+{
+  "name": "@gamekits/driver-wgpu",
+  "version": "0.0.0-experimental.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "node ../../scripts/build-library-package.mjs",
+    "test": "vitest run --root ../.. --config vitest.config.ts packages/driver-wgpu/test --passWithNoTests",
+    "lint": "oxlint ."
+  },
+  "dependencies": {
+    "@gamekits/camera-core": "workspace:*",
+    "@gamekits/core": "workspace:*",
+    "@gamekits/driver-core": "workspace:*",
+    "@gamekits/input-core": "workspace:*",
+    "@gamekits/renderer-core": "workspace:*"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false
+}

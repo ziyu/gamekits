@@ -24,6 +24,8 @@ export default defineConfig({
         .pathname,
       "@gamekits/driver-three": new URL("./packages/driver-three/src/index.ts", import.meta.url)
         .pathname,
+      "@gamekits/driver-wgpu": new URL("./packages/driver-wgpu/src/index.ts", import.meta.url)
+        .pathname,
       "@gamekits/asset": new URL("./packages/asset/src/index.ts", import.meta.url).pathname,
       "@gamekits/app-host": new URL("./packages/app-host/src/index.ts", import.meta.url).pathname,
       "@gamekits/tca": new URL("./packages/tca/src/index.ts", import.meta.url).pathname,
