@@ -3,6 +3,7 @@ import { GameError } from "@gamekits/core";
 import type { DriverCapabilities, DriverLifecyclePhase } from "@gamekits/driver-core";
 import type { InputSourceAdapter } from "@gamekits/input-core";
 import type { RendererBootContext } from "@gamekits/renderer-core";
+import { createWgpuAssetLoaderAdapter, createWgpuMeshRegistry } from "./assets";
 import { createWgpuCameraAdapter3D } from "./camera3d";
 import { createWgpuRenderer } from "./create-wgpu-renderer";
 import { createWgpuInputSource } from "./input-source";
@@ -35,15 +36,23 @@ export function createWgpuDriver(options: WgpuDriverOptions = {}): WgpuGameDrive
   let bridge: WgpuNativeHostBridge | undefined = options.bridge;
   const cameraBuffer = new Float32Array(WGPU_CAMERA_STRIDE);
   const activeInputSources = new Set<InputSourceAdapter>();
+  const meshRegistry = createWgpuMeshRegistry(driverId);
 
   const getBridge = (): WgpuNativeHostBridge | undefined => {
     bridge ??= resolveGlobalWgpuHostBridge();
     return bridge;
   };
 
+  const assetLoader = createWgpuAssetLoaderAdapter({
+    id: `${driverId}.assets`,
+    bridge: getBridge,
+    registry: meshRegistry
+  });
+
   const renderer = createWgpuRenderer({
     id: `${driverId}.renderer`,
     bridge: getBridge,
+    meshRegistry,
     cameraBuffer,
     ...(options.clearColor === undefined ? {} : { clearColor: options.clearColor }),
     ...(options.initialCapacity === undefined ? {} : { initialCapacity: options.initialCapacity }),
@@ -62,6 +71,7 @@ export function createWgpuDriver(options: WgpuDriverOptions = {}): WgpuGameDrive
   const adapters: WgpuDriverAdapters = {
     renderer,
     camera3D,
+    assetLoader,
     createInputSource(inputOptions): InputSourceAdapter {
       const source = createWgpuInputSource({
         ...inputOptions,
@@ -140,6 +150,14 @@ export function createWgpuDriver(options: WgpuDriverOptions = {}): WgpuGameDrive
         source.destroy();
       }
       activeInputSources.clear();
+      const activeBridge = getBridge();
+      for (const assetId of meshRegistry.assetIds()) {
+        const reg = meshRegistry.unregister(assetId);
+        if (reg) {
+          activeBridge?.unloadMesh?.(reg.meshId);
+        }
+      }
+      meshRegistry.clear();
       renderer.destroy();
       bridge?.dispose?.();
       bridge = undefined;
@@ -150,9 +168,12 @@ export function createWgpuDriver(options: WgpuDriverOptions = {}): WgpuGameDrive
         renderer: true,
         input: true,
         camera: true,
+        assets: true,
         custom: {
           nativeHandles: true,
-          batchedTypedArraySync: true
+          batchedTypedArraySync: true,
+          multiMeshInstancing: true,
+          declarativeNativeUi: true
         }
       };
     },
@@ -163,7 +184,8 @@ export function createWgpuDriver(options: WgpuDriverOptions = {}): WgpuGameDrive
       return {
         bridge: getBridge(),
         renderer: renderer.native(),
-        cameraBuffer
+        cameraBuffer,
+        meshRegistry
       };
     },
     snapshot() {
@@ -172,11 +194,12 @@ export function createWgpuDriver(options: WgpuDriverOptions = {}): WgpuGameDrive
         kind: "wgpu",
         phase,
         capabilities: this.capabilities(),
-        adapters: ["renderer", "camera3D", "inputSource"],
+        adapters: ["renderer", "camera3D", "assetLoader", "inputSource"],
         details: {
           rendererId: renderer.id,
           bridgeReady: getBridge() !== undefined,
-          instanceCount: renderer.native().instanceCount()
+          instanceCount: renderer.native().instanceCount(),
+          loadedMeshes: meshRegistry.assetIds().length
         }
       };
     }

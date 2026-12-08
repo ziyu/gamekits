@@ -7,8 +7,10 @@ import type {
   RenderObjectId,
   RendererBootContext
 } from "@gamekits/renderer-core";
+import type { WgpuMeshRegistry } from "./assets";
 import { createWgpuInstanceStore, type WgpuInstanceStore } from "./instance-buffer";
 import {
+  WGPU_BUILTIN_MESH_ID,
   WGPU_CAMERA_STRIDE,
   WGPU_INSTANCE_STRIDE,
   type WgpuColorRgba,
@@ -23,6 +25,7 @@ import {
 
 const SUPPORTED_OBJECT_TYPES = [
   "mesh",
+  "model",
   "cube",
   "pillar",
   "plane",
@@ -37,6 +40,7 @@ const DEFAULT_INSTANCE_COLOR: WgpuColorRgba = [0.75, 0.82, 0.9, 1.0];
 export type WgpuRendererOptions = {
   id?: string;
   bridge: () => WgpuNativeHostBridge | undefined;
+  meshRegistry: WgpuMeshRegistry;
   cameraBuffer: Float32Array;
   clearColor?: WgpuColorRgba;
   initialCapacity?: number;
@@ -90,7 +94,14 @@ export function createWgpuRenderer(options: WgpuRendererOptions): WgpuRendererAd
       return;
     }
     dirty = false;
-    bridge.submitFrame(options.cameraBuffer, store.buffer(), store.count());
+    const packed = store.packForSubmit();
+    bridge.submitFrame(
+      options.cameraBuffer,
+      packed.buffer,
+      packed.instanceCount,
+      packed.batchData,
+      packed.batchCount
+    );
   };
 
   const requestSubmit = (): void => {
@@ -119,6 +130,26 @@ export function createWgpuRenderer(options: WgpuRendererOptions): WgpuRendererAd
     }
   };
 
+  const resolveMeshTarget = (
+    type: string,
+    props: Record<string, unknown>
+  ): { meshId: number; meshKind: WgpuMeshKind; assetId?: string } => {
+    if (typeof props.assetId === "string" && props.assetId.length > 0) {
+      const meshId = options.meshRegistry.requireMeshId(props.assetId);
+      return { meshId, meshKind: "mesh", assetId: props.assetId };
+    }
+    if (typeof props.meshId === "number" && Number.isInteger(props.meshId) && props.meshId >= 0) {
+      return {
+        meshId: props.meshId,
+        meshKind: props.meshId === WGPU_BUILTIN_MESH_ID ? resolveMeshKind(type, props) : "mesh"
+      };
+    }
+    return {
+      meshId: WGPU_BUILTIN_MESH_ID,
+      meshKind: resolveMeshKind(type, props)
+    };
+  };
+
   const nativeApi: WgpuRendererNative = {
     get surface() {
       return requireSurface();
@@ -126,15 +157,33 @@ export function createWgpuRenderer(options: WgpuRendererOptions): WgpuRendererAd
     instanceStride: WGPU_INSTANCE_STRIDE,
     cameraStride: WGPU_CAMERA_STRIDE,
     instanceBuffer: () => store.buffer(),
+    meshInstanceBuffer: (meshId) => store.meshBuffer(meshId),
     instanceCount: () => store.count(),
+    meshInstanceCount: (meshId) => store.meshCount(meshId),
+    meshBatches: () => store.batches(),
     cameraBuffer: () => options.cameraBuffer,
     getSlot: (objectId) => store.require(objectId).slot,
     object: (objectId) => store.require(objectId),
+    resolveMeshId: (assetId) => options.meshRegistry.getMeshId(assetId),
+    loadedMeshAssetIds: () => options.meshRegistry.assetIds(),
+    setObjectMesh(objectId, target) {
+      let nextMeshId = target.meshId;
+      let nextMeshKind = target.meshKind;
+      let nextAssetId = target.assetId;
+      if (target.assetId !== undefined) {
+        nextMeshId = options.meshRegistry.requireMeshId(target.assetId);
+        nextMeshKind ??= "mesh";
+      } else if (nextMeshId === undefined) {
+        nextMeshId = WGPU_BUILTIN_MESH_ID;
+      }
+      store.moveMesh(objectId, nextMeshId, nextMeshKind, nextAssetId);
+      requestSubmit();
+    },
     writeInstance(objectId, px, py, pz, rx, ry, rz, sx, sy, sz, r, g, b, a) {
       const record = store.require(objectId);
-      store.writeSlotTransform(record.slot, px, py, pz, rx, ry, rz, sx, sy, sz);
+      store.writeSlotTransform(record.slot, px, py, pz, rx, ry, rz, sx, sy, sz, record.meshId);
       if (r !== undefined && g !== undefined && b !== undefined) {
-        store.writeSlotColor(record.slot, r, g, b, a ?? 1);
+        store.writeSlotColor(record.slot, r, g, b, a ?? 1, undefined, record.meshId);
       }
       requestSubmit();
     },
@@ -142,12 +191,28 @@ export function createWgpuRenderer(options: WgpuRendererOptions): WgpuRendererAd
       store.writeSlotTransform(slot, px, py, pz, rx, ry, rz, sx, sy, sz);
       requestSubmit();
     },
+    writeMeshSlotTransform(meshId, slot, px, py, pz, rx, ry, rz, sx, sy, sz) {
+      store.writeSlotTransform(slot, px, py, pz, rx, ry, rz, sx, sy, sz, meshId);
+      requestSubmit();
+    },
     writeSlotColor(slot, r, g, b, a, emissive) {
       store.writeSlotColor(slot, r, g, b, a, emissive);
       requestSubmit();
     },
+    writeMeshSlotColor(meshId, slot, r, g, b, a, emissive) {
+      store.writeSlotColor(slot, r, g, b, a, emissive, meshId);
+      requestSubmit();
+    },
     applyObjectState(objectId, state) {
-      store.applyState(objectId, state);
+      const resolvedState: WgpuRenderObjectState =
+        state.assetId !== undefined
+          ? {
+              ...state,
+              meshId: options.meshRegistry.requireMeshId(state.assetId),
+              meshKind: state.meshKind ?? "mesh"
+            }
+          : state;
+      store.applyState(objectId, resolvedState);
       requestSubmit();
     },
     markDirty() {
@@ -157,6 +222,18 @@ export function createWgpuRenderer(options: WgpuRendererOptions): WgpuRendererAd
     flush,
     setTitle(title) {
       options.bridge()?.setTitle?.(title);
+    },
+    submitUiSnapshot(snapshot) {
+      options.bridge()?.submitUiSnapshot?.(JSON.stringify(snapshot));
+    },
+    pollUiActions() {
+      return options.bridge()?.pollUiActions?.() ?? [];
+    },
+    setMaterialPreset(preset) {
+      options.bridge()?.setMaterialPreset?.(preset);
+    },
+    hostInfo() {
+      return options.bridge()?.getHostInfo?.();
     }
   };
 
@@ -169,37 +246,41 @@ export function createWgpuRenderer(options: WgpuRendererOptions): WgpuRendererAd
       }
       bootContext = ctx;
       const bridge = requireBridge();
+      const width = Math.max(1, Math.trunc(ctx.width));
+      const height = Math.max(1, Math.trunc(ctx.height));
       surface =
         ctx.container ??
         bridge.init({
-          width: ctx.width,
-          height: ctx.height,
+          width,
+          height,
           clearColor: options.clearColor ?? DEFAULT_CLEAR_COLOR
         });
       emitDiagnostic("renderer.booted", {
         rendererId,
-        width: ctx.width,
-        height: ctx.height,
-        backend: surface.backend
+        backend: surface.backend,
+        width: surface.width,
+        height: surface.height
       });
     },
     destroy() {
       emitDiagnostic("renderer.destroyed", { rendererId });
       store.clear();
+      surface = undefined;
       dirty = false;
       batchDepth = 0;
-      surface = undefined;
       bootContext = undefined;
+    },
+    resize(width, height) {
+      const w = Math.max(1, Math.trunc(width));
+      const h = Math.max(1, Math.trunc(height));
+      const current = requireSurface();
+      current.width = w;
+      current.height = h;
+      requireBridge().resize(w, h);
+      emitDiagnostic("renderer.resized", { rendererId, width: w, height: h });
     },
     getView() {
       return requireSurface();
-    },
-    resize(width, height) {
-      const current = requireSurface();
-      current.width = width;
-      current.height = height;
-      requireBridge().resize(width, height);
-      emitDiagnostic("renderer.resized", { rendererId, width, height });
     },
     createObject(definition: RenderObjectDefinition): RenderObjectId {
       if (
@@ -211,29 +292,28 @@ export function createWgpuRenderer(options: WgpuRendererOptions): WgpuRendererAd
           { rendererId, objectType: definition.type }
         );
       }
-
       const objectId = definition.id ?? `wgpu-object-${nextObjectId}`;
       nextObjectId += 1;
-
       const props = definition.props ?? {};
-      const meshKind = resolveMeshKind(definition.type, props);
+      const target = resolveMeshTarget(definition.type, props);
       const color = resolveColor(props, definition.alpha);
-      const emissive = typeof props.emissive === "number" ? props.emissive : 0;
-      const t = definition.transform;
+      const emissive = readNumericProp(props, "emissive", 0);
 
       store.allocate({
         id: objectId,
         type: definition.type,
-        meshKind,
-        px: t?.position?.x ?? 0,
-        py: t?.position?.y ?? 0,
-        pz: t?.position?.z ?? 0,
-        rx: t?.rotation?.x ?? 0,
-        ry: t?.rotation?.y ?? 0,
-        rz: t?.rotation?.z ?? 0,
-        sx: t?.scale?.x ?? readNumericProp(props, "width", 1),
-        sy: t?.scale?.y ?? readNumericProp(props, "height", 1),
-        sz: t?.scale?.z ?? readNumericProp(props, "depth", 1),
+        meshId: target.meshId,
+        assetId: target.assetId,
+        meshKind: target.meshKind,
+        px: definition.transform?.position?.x ?? 0,
+        py: definition.transform?.position?.y ?? 0,
+        pz: definition.transform?.position?.z ?? 0,
+        rx: definition.transform?.rotation?.x ?? 0,
+        ry: definition.transform?.rotation?.y ?? 0,
+        rz: definition.transform?.rotation?.z ?? 0,
+        sx: definition.transform?.scale?.x ?? readNumericProp(props, "width", 1),
+        sy: definition.transform?.scale?.y ?? readNumericProp(props, "height", 1),
+        sz: definition.transform?.scale?.z ?? readNumericProp(props, "depth", 1),
         color,
         emissive,
         visible: definition.visible ?? true
@@ -243,7 +323,8 @@ export function createWgpuRenderer(options: WgpuRendererOptions): WgpuRendererAd
         rendererId,
         objectId,
         type: definition.type,
-        meshKind
+        meshId: target.meshId,
+        meshKind: target.meshKind
       });
       requestSubmit();
       return objectId;
@@ -255,7 +336,7 @@ export function createWgpuRenderer(options: WgpuRendererOptions): WgpuRendererAd
     },
     command(objectId: RenderObjectId, command: RenderCommand) {
       store.require(objectId);
-      applyWgpuCommand(rendererId, objectId, command, store);
+      applyWgpuCommand(rendererId, objectId, command, store, options.meshRegistry);
       requestSubmit();
     },
     native(): WgpuRendererNative {
@@ -296,7 +377,8 @@ function applyWgpuCommand(
   rendererId: string,
   objectId: RenderObjectId,
   command: RenderCommand,
-  store: WgpuInstanceStore
+  store: WgpuInstanceStore,
+  meshRegistry: WgpuMeshRegistry
 ): void {
   const args = command.args ?? {};
   switch (command.type) {
@@ -323,6 +405,19 @@ function applyWgpuCommand(
       });
       return;
     }
+    case "mesh.set": {
+      if (typeof args.assetId === "string" && args.assetId.length > 0) {
+        const meshId = meshRegistry.requireMeshId(args.assetId);
+        store.moveMesh(objectId, meshId, "mesh", args.assetId);
+      } else if (typeof args.meshId === "number") {
+        store.moveMesh(
+          objectId,
+          args.meshId,
+          args.meshId === WGPU_BUILTIN_MESH_ID ? "cube" : "mesh"
+        );
+      }
+      return;
+    }
     case "animation.play":
       return;
     default:
@@ -336,11 +431,12 @@ function applyWgpuCommand(
 
 function resolveMeshKind(type: string, props: Record<string, unknown>): WgpuMeshKind {
   const propMesh = props.mesh;
-  if (propMesh === "cube" || propMesh === "pillar" || propMesh === "plane") {
+  if (propMesh === "cube" || propMesh === "pillar" || propMesh === "plane" || propMesh === "mesh") {
     return propMesh;
   }
   if (type === "pillar") return "pillar";
   if (type === "plane") return "plane";
+  if (type === "model") return "mesh";
   return "cube";
 }
 

@@ -8,6 +8,7 @@
   "include": ["src"],
   "references": [
     { "path": "../../packages/app-host" },
+    { "path": "../../packages/asset" },
     { "path": "../../packages/camera-core" },
     { "path": "../../packages/core" },
     { "path": "../../packages/driver-core" },
@@ -16,6 +17,7 @@
     { "path": "../../packages/game-runtime" },
     { "path": "../../packages/input-core" },
     { "path": "../../packages/renderer-core" },
+    { "path": "../../packages/ui-core" },
     { "path": "../../packages/world" },
     { "path": "../../packages/world-koota" }
   ]

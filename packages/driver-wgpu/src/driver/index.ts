@@ -1,3 +1,4 @@
+export * from "./assets";
 export * from "./camera3d";
 export * from "./create-wgpu-driver";
 export * from "./create-wgpu-renderer";

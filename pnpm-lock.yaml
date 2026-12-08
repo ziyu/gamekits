@@ -689,6 +689,9 @@ importers:
       '@gamekits/app-host':
         specifier: workspace:*
         version: link:../../packages/app-host
+      '@gamekits/asset':
+        specifier: workspace:*
+        version: link:../../packages/asset
       '@gamekits/camera-core':
         specifier: workspace:*
         version: link:../../packages/camera-core
@@ -713,6 +716,9 @@ importers:
       '@gamekits/renderer-core':
         specifier: workspace:*
         version: link:../../packages/renderer-core
+      '@gamekits/ui-core':
+        specifier: workspace:*
+        version: link:../../packages/ui-core
       '@gamekits/world':
         specifier: workspace:*
         version: link:../../packages/world
@@ -1028,6 +1034,9 @@ importers:
 
   packages/driver-wgpu:
     dependencies:
+      '@gamekits/asset':
+        specifier: workspace:*
+        version: link:../asset
       '@gamekits/camera-core':
         specifier: workspace:*
         version: link:../camera-core

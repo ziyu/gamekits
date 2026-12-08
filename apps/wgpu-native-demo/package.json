@@ -4,15 +4,17 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "generate:assets": "node scripts/generate-glb-assets.mjs",
     "build:bundle": "node scripts/build-bundle.mjs",
     "build": "tsc -p tsconfig.json --noEmit && node scripts/build-bundle.mjs",
     "test": "vitest run --root ../.. --config vitest.config.ts apps/wgpu-native-demo/src --passWithNoTests",
     "lint": "oxlint src scripts",
     "start:native": "bash scripts/run-native.sh",
-    "bench:headless": "bash scripts/run-native.sh --headless --frames 90 --entities 2000"
+    "bench:headless": "bash scripts/run-native.sh --headless --frames 120 --entities 2000"
   },
   "dependencies": {
     "@gamekits/app-host": "workspace:*",
+    "@gamekits/asset": "workspace:*",
     "@gamekits/camera-core": "workspace:*",
     "@gamekits/core": "workspace:*",
     "@gamekits/driver-core": "workspace:*",
@@ -21,6 +23,7 @@
     "@gamekits/game-runtime": "workspace:*",
     "@gamekits/input-core": "workspace:*",
     "@gamekits/renderer-core": "workspace:*",
+    "@gamekits/ui-core": "workspace:*",
     "@gamekits/world": "workspace:*",
     "@gamekits/world-koota": "workspace:*"
   },

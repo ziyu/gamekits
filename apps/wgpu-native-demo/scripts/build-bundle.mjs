@@ -46,4 +46,4 @@ await build({
   }
 });
 
-console.log(`Built QuickJS bundle: ${resolve(outDir, "game-bundle.js")}`);
+console.log(`Built JS bundle: ${resolve(outDir, "game-bundle.js")}`);

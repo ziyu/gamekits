@@ -26,7 +26,8 @@ export type OrbitalMotionData = {
 
 export type VisualBindingData = {
   objectId: string;
-  meshKind: "cube" | "pillar";
+  meshKind: "cube" | "pillar" | "mesh";
+  assetId?: string | undefined;
 };
 
 export const Transform3D = defineComponent<Transform3DData>({
@@ -63,6 +64,7 @@ export const VisualBinding = defineComponent<VisualBindingData>({
   id: "wgpu.visual_binding",
   create: (data) => ({
     objectId: data?.objectId ?? "",
-    meshKind: data?.meshKind ?? "cube"
+    meshKind: data?.meshKind ?? "mesh",
+    assetId: data?.assetId
   })
 });

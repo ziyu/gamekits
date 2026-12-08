@@ -1,20 +1,25 @@
+import { createAssetManager } from "@gamekits/asset";
 import { createCameraController3D } from "@gamekits/camera-core";
 import { createInputRouter } from "@gamekits/input-core";
 import { describe, expect, it } from "vitest";
 import {
   createWgpuDriver,
+  WGPU_BATCH_STRIDE,
+  WGPU_BUILTIN_MESH_ID,
   WGPU_CAMERA_STRIDE,
   WGPU_INSTANCE_STRIDE,
   WGPU_MESH_KIND_ID,
   type WgpuNativeHostBridge,
   type WgpuNativeInputEvent,
-  type WgpuSurfaceHandle
+  type WgpuSurfaceHandle,
+  type WgpuUiAction
 } from "../src";
 
 type SubmittedFrame = {
   camera: Float32Array;
   instances: Float32Array;
   instanceCount: number;
+  batches: Array<{ meshId: number; start: number; count: number }>;
   cameraRef: Float32Array;
   instanceRef: Float32Array;
 };
@@ -26,6 +31,11 @@ function createMockWgpuHostBridge() {
   const titles: string[] = [];
   const queuedInput: WgpuNativeInputEvent[] = [];
   const listeners = new Set<(event: WgpuNativeInputEvent) => void>();
+  const loadedMeshes = new Map<number, { assetId: string; source: string | Uint8Array }>();
+  const unloadedMeshIds: number[] = [];
+  const uiSnapshots: string[] = [];
+  const queuedUiActions: WgpuUiAction[] = [];
+  let nextMeshId = 1;
   let disposed = false;
 
   const bridge: WgpuNativeHostBridge = {
@@ -42,14 +52,49 @@ function createMockWgpuHostBridge() {
     resize(width, height) {
       resizes.push({ width, height });
     },
-    submitFrame(cameraData, instanceData, instanceCount) {
+    submitFrame(cameraData, instanceData, instanceCount, batchData, batchCount = 0) {
+      const batches: Array<{ meshId: number; start: number; count: number }> = [];
+      if (batchData && batchCount > 0) {
+        for (let i = 0; i < batchCount; i += 1) {
+          const off = i * WGPU_BATCH_STRIDE;
+          batches.push({
+            meshId: batchData[off] ?? 0,
+            start: batchData[off + 1] ?? 0,
+            count: batchData[off + 2] ?? 0
+          });
+        }
+      }
       frames.push({
         camera: new Float32Array(cameraData),
         instances: new Float32Array(instanceData.subarray(0, instanceCount * WGPU_INSTANCE_STRIDE)),
         instanceCount,
+        batches,
         cameraRef: cameraData,
         instanceRef: instanceData
       });
+    },
+    loadMesh(assetId, sourcePath) {
+      const meshId = nextMeshId++;
+      loadedMeshes.set(meshId, { assetId, source: sourcePath });
+      return { meshId, vertexCount: 108, indexCount: 108, hasTexture: true };
+    },
+    loadMeshBytes(assetId, bytes) {
+      const meshId = nextMeshId++;
+      loadedMeshes.set(meshId, { assetId, source: new Uint8Array(bytes) });
+      return { meshId, vertexCount: 36, indexCount: 36, hasTexture: false };
+    },
+    unloadMesh(meshId) {
+      loadedMeshes.delete(meshId);
+      unloadedMeshIds.push(meshId);
+    },
+    getHostInfo() {
+      return { jsEngine: "v8", gpuBackend: "Metal (Mock)" };
+    },
+    submitUiSnapshot(snapshotJson) {
+      uiSnapshots.push(snapshotJson);
+    },
+    pollUiActions() {
+      return queuedUiActions.splice(0, queuedUiActions.length);
     },
     setTitle(title) {
       titles.push(title);
@@ -75,6 +120,10 @@ function createMockWgpuHostBridge() {
     titles,
     queuedInput,
     listeners,
+    loadedMeshes,
+    unloadedMeshIds,
+    uiSnapshots,
+    queuedUiActions,
     pushInput(event: WgpuNativeInputEvent) {
       for (const listener of listeners) {
         listener(event);
@@ -349,6 +398,158 @@ describe("@gamekits/driver-wgpu", () => {
     expect(() => renderer.command?.("dup", { type: "unknown.cmd" })).toThrow(
       /Unsupported render command/
     );
+
+    driver.dispose();
+  });
+
+  it("loads and unloads .glb model assets through @gamekits/asset AssetLoaderAdapter", async () => {
+    const mock = createMockWgpuHostBridge();
+    const driver = createWgpuDriver({ bridge: mock.bridge, renderMode: "manual" });
+    await driver.boot({ width: 1280, height: 720 });
+
+    const assets = createAssetManager({ adapter: driver.adapters().assetLoader });
+    assets.registerMany([
+      {
+        id: "model.monument",
+        type: "model",
+        source: { type: "resource", path: "beacon-monument.glb" }
+      },
+      {
+        id: "model.inline",
+        type: "model",
+        source: { type: "memory", data: new Uint8Array([1, 2, 3, 4]) }
+      }
+    ]);
+
+    const s1 = await assets.load("model.monument");
+    const s2 = await assets.load("model.inline");
+    expect(s1.status).toBe("loaded");
+    expect(s2.status).toBe("loaded");
+
+    const native = driver.adapters().renderer.native();
+    const monumentMeshId = native.resolveMeshId("model.monument");
+    const inlineMeshId = native.resolveMeshId("model.inline");
+    expect(monumentMeshId).toBe(1);
+    expect(inlineMeshId).toBe(2);
+    expect(mock.loadedMeshes.get(1)?.source).toBe("beacon-monument.glb");
+    expect(native.loadedMeshAssetIds()).toEqual(["model.monument", "model.inline"]);
+
+    // Unload releases mesh on native host and is idempotent.
+    await assets.unload("model.monument");
+    expect(native.resolveMeshId("model.monument")).toBeUndefined();
+    expect(mock.unloadedMeshIds).toEqual([1]);
+
+    // Driver dispose cleans up remaining registered meshes.
+    driver.dispose();
+    expect(mock.unloadedMeshIds).toEqual([1, 2]);
+  });
+
+  it("packs multi-mesh instanced batches in a single submitFrame call and supports runtime mesh switching", async () => {
+    const mock = createMockWgpuHostBridge();
+    const driver = createWgpuDriver({ bridge: mock.bridge, renderMode: "manual" });
+    await driver.boot({ width: 1280, height: 720 });
+
+    const assets = createAssetManager({ adapter: driver.adapters().assetLoader });
+    assets.registerMany([
+      {
+        id: "model.monument",
+        type: "model",
+        source: { type: "resource", path: "beacon-monument.glb" }
+      },
+      {
+        id: "model.drone",
+        type: "model",
+        source: { type: "resource", path: "orbital-drone.glb" }
+      }
+    ]);
+    await assets.load("model.monument");
+    await assets.load("model.drone");
+
+    const { renderer } = driver.adapters();
+    const native = renderer.native();
+    const monumentMeshId = native.resolveMeshId("model.monument")!;
+    const droneMeshId = native.resolveMeshId("model.drone")!;
+
+    mock.frames.length = 0;
+    native.batch(() => {
+      renderer.createObject({
+        id: "ground",
+        type: "plane",
+        transform: { position: { x: 0, y: 0, z: 0 } }
+      });
+      renderer.createObject({
+        id: "hero",
+        type: "model",
+        transform: { position: { x: 0, y: 1, z: 0 } },
+        props: { assetId: "model.monument" }
+      });
+      for (let i = 0; i < 5; i += 1) {
+        renderer.createObject({
+          id: `drone-${i}`,
+          type: "model",
+          transform: { position: { x: i + 10, y: 2, z: -i } },
+          props: { assetId: "model.drone" }
+        });
+      }
+    });
+
+    // Still strictly 1 submitFrame call across 3 distinct meshes!
+    expect(mock.frames).toHaveLength(1);
+    const frame = mock.frames[0]!;
+    expect(frame.instanceCount).toBe(7);
+    expect(frame.batches).toEqual([
+      { meshId: WGPU_BUILTIN_MESH_ID, start: 0, count: 1 },
+      { meshId: monumentMeshId, start: 1, count: 1 },
+      { meshId: droneMeshId, start: 2, count: 5 }
+    ]);
+
+    // Verify contiguous drone data starts at slot 2 in packed buffer.
+    const drone0Base = 2 * WGPU_INSTANCE_STRIDE;
+    expect(frame.instances[drone0Base]).toBeCloseTo(10, 5);
+    expect(frame.instances[drone0Base + 3]).toBe(WGPU_MESH_KIND_ID.mesh);
+
+    // Runtime mesh switch moves drone-0 to builtin cube bucket and compacts drone bucket.
+    native.setObjectMesh("drone-0", { meshId: WGPU_BUILTIN_MESH_ID, meshKind: "cube" });
+    native.flush();
+    const switched = mock.frames.at(-1)!;
+    expect(switched.instanceCount).toBe(7);
+    expect(switched.batches).toEqual([
+      { meshId: WGPU_BUILTIN_MESH_ID, start: 0, count: 2 },
+      { meshId: monumentMeshId, start: 2, count: 1 },
+      { meshId: droneMeshId, start: 3, count: 4 }
+    ]);
+    expect(native.object("drone-0").meshId).toBe(WGPU_BUILTIN_MESH_ID);
+
+    // Narrow declarative UI snapshot & action polling work through bridge without egui types.
+    native.submitUiSnapshot({
+      id: "hud.main",
+      title: "HUD",
+      visible: true,
+      focused: false,
+      engineName: "v8",
+      gpuBackend: "Metal (Mock)",
+      entityCount: 5,
+      entityPresets: [200, 2000, 5000, 10000],
+      paused: false,
+      modelMode: "glb-pbr",
+      materialPreset: "metallic",
+      loadedMeshes: native.loadedMeshAssetIds(),
+      metrics: {
+        fps: 60,
+        jsTickMs: 0.4,
+        syncMs: 0.1,
+        gpuMs: 1.2,
+        totalMs: 1.7,
+        drawCalls: 3,
+        triangles: 344
+      },
+      focusScope: "game"
+    });
+    expect(mock.uiSnapshots).toHaveLength(1);
+    expect(JSON.parse(mock.uiSnapshots[0]!).engineName).toBe("v8");
+
+    mock.queuedUiActions.push({ type: "ui.toggle_pause" });
+    expect(native.pollUiActions()).toEqual([{ type: "ui.toggle_pause" }]);
 
     driver.dispose();
   });

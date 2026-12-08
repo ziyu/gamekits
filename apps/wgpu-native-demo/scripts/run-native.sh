@@ -6,6 +6,7 @@ APP_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 NATIVE_DIR="$APP_DIR/native"
 BIN_PATH="$NATIVE_DIR/target/release/gamekits-wgpu-host"
 BUNDLE_PATH="$APP_DIR/dist/game-bundle.js"
+ASSETS_DIR="$APP_DIR/assets"
 
 # Auto-detect installed rustup toolchain bin without modifying global ~/.cargo/bin
 if ! command -v cargo >/dev/null 2>&1; then
@@ -20,6 +21,10 @@ if ! command -v cargo >/dev/null 2>&1; then
   done
 fi
 
+if [ ! -f "$ASSETS_DIR/beacon-monument.glb" ] || [ ! -f "$ASSETS_DIR/orbital-drone.glb" ]; then
+  node "$APP_DIR/scripts/generate-glb-assets.mjs"
+fi
+
 if [ ! -f "$BUNDLE_PATH" ] || [ "${WGPU_REBUILD_BUNDLE:-0}" = "1" ]; then
   node "$APP_DIR/scripts/build-bundle.mjs"
 fi
@@ -32,4 +37,4 @@ if [ ! -x "$BIN_PATH" ] || [ "${WGPU_REBUILD_NATIVE:-0}" = "1" ]; then
   (cd "$NATIVE_DIR" && cargo build --release)
 fi
 
-exec "$BIN_PATH" --bundle "$BUNDLE_PATH" "$@"
+exec "$BIN_PATH" --bundle "$BUNDLE_PATH" --assets-dir "$ASSETS_DIR" "$@"

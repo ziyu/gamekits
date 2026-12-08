@@ -17,6 +17,7 @@
     "lint": "oxlint ."
   },
   "dependencies": {
+    "@gamekits/asset": "workspace:*",
     "@gamekits/camera-core": "workspace:*",
     "@gamekits/core": "workspace:*",
     "@gamekits/driver-core": "workspace:*",

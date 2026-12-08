@@ -1,5 +1,12 @@
 import { defineGameModule, type GameModule } from "@gamekits/core";
-import { WGPU_INSTANCE_STRIDE, type WgpuRendererAdapter } from "@gamekits/driver-wgpu";
+import {
+  WGPU_BUILTIN_MESH_ID,
+  WGPU_INSTANCE_STRIDE,
+  type WgpuMaterialPreset,
+  type WgpuModelMode,
+  type WgpuNativeObject,
+  type WgpuRendererAdapter
+} from "@gamekits/driver-wgpu";
 import type { GameInstallContext } from "@gamekits/game-runtime";
 import type { EntityId, GameWorld } from "@gamekits/world";
 import {
@@ -10,24 +17,35 @@ import {
   type Transform3DData
 } from "./components";
 
+export const MONUMENT_ASSET_ID = "model.beacon-monument";
+export const DRONE_ASSET_ID = "model.orbital-drone";
+
 export type OrbitalSceneHandle = {
+  initialize(): void;
   setEntityCount(count: number): void;
   getEntityCount(): number;
   setPaused(paused: boolean): void;
   togglePaused(): boolean;
   isPaused(): boolean;
+  setModelMode(mode: WgpuModelMode): void;
+  getModelMode(): WgpuModelMode;
+  setMaterialPreset(preset: WgpuMaterialPreset): void;
+  getMaterialPreset(): WgpuMaterialPreset;
   simTimeSeconds(): number;
 };
 
 export type CreateOrbitalSceneModuleOptions = {
   renderer: WgpuRendererAdapter;
   initialEntityCount: number;
+  onStateChange?: () => void;
   onTitleChange?: (title: string) => void;
 };
 
 type ActiveEntityRecord = {
   entityId: EntityId;
   objectId: string;
+  nativeObj: WgpuNativeObject;
+  isPillar: boolean;
   transform: Transform3DData;
   motion: OrbitalMotionData;
 };
@@ -42,16 +60,42 @@ export function createOrbitalSceneModule(options: CreateOrbitalSceneModuleOption
   let worldRef: GameWorld | undefined;
   let simTime = 0;
   let paused = false;
+  let modelMode: WgpuModelMode = "glb-pbr";
+  let materialPreset: WgpuMaterialPreset = "metallic";
   let targetEntityCount = Math.max(1, Math.trunc(options.initialEntityCount));
   let nextSerial = 0;
   let staticCreated = false;
+  let monumentObj: WgpuNativeObject | undefined;
   const activeRecords: ActiveEntityRecord[] = [];
+
+  const resolveEngineLabel = (): string => {
+    const info = renderer.native().hostInfo();
+    return info?.jsEngine ?? "JS";
+  };
 
   const updateTitle = (): void => {
     const status = paused ? "PAUSED" : "LIVE";
-    const title = `GameKits Native wgpu + QuickJS-NG | ${activeRecords.length} ECS entities (${status}) | [1/2/3] Scale [WASD+Drag] Cam [Space] Pause`;
+    const engine = resolveEngineLabel();
+    const modeLabel = modelMode === "glb-pbr" ? "PBR GLB" : "Classic Cube";
+    const title = `GameKits wgpu [${engine}] | ${activeRecords.length} ECS (${modeLabel}, ${status})`;
     renderer.native().setTitle(title);
     options.onTitleChange?.(title);
+    options.onStateChange?.();
+  };
+
+  const resolveSwarmTarget = (
+    isPillar: boolean
+  ): { meshId: number; assetId?: string; meshKind: "cube" | "pillar" | "mesh" } => {
+    if (modelMode === "glb-pbr") {
+      const droneMeshId = renderer.native().resolveMeshId(DRONE_ASSET_ID);
+      if (droneMeshId !== undefined) {
+        return { meshId: droneMeshId, assetId: DRONE_ASSET_ID, meshKind: "mesh" };
+      }
+    }
+    return {
+      meshId: WGPU_BUILTIN_MESH_ID,
+      meshKind: isPillar ? "pillar" : "cube"
+    };
   };
 
   const ensureStaticEnvironment = (): void => {
@@ -66,73 +110,71 @@ export function createOrbitalSceneModule(options: CreateOrbitalSceneModuleOption
       type: "plane",
       transform: {
         position: { x: 0, y: -0.25, z: 0 },
-        scale: { x: 240, y: 0.4, z: 240 }
+        scale: { x: 260, y: 0.4, z: 260 }
       },
       props: {
         mesh: "plane",
-        color: [0.1, 0.13, 0.18, 1.0],
+        color: [0.09, 0.12, 0.17, 1.0],
         emissive: 0.0
       }
     });
 
-    // Central luminous monument pillar to anchor depth perception.
+    // Central hero PBR .glb monument (or classic fallback if asset not loaded).
+    const monumentMeshId = renderer.native().resolveMeshId(MONUMENT_ASSET_ID);
+    const useMonumentGlb = modelMode === "glb-pbr" && monumentMeshId !== undefined;
     renderer.createObject({
-      id: "env.beacon.base",
-      type: "cube",
+      id: "env.beacon.monument",
+      type: useMonumentGlb ? "model" : "pillar",
       transform: {
-        position: { x: 0, y: 0.45, z: 0 },
-        scale: { x: 4.4, y: 0.9, z: 4.4 }
+        position: { x: 0, y: 0.0, z: 0 },
+        scale: useMonumentGlb ? { x: 1.75, y: 1.75, z: 1.75 } : { x: 2.2, y: 8.5, z: 2.2 }
       },
-      props: {
-        mesh: "cube",
-        color: [0.22, 0.28, 0.38, 1.0],
-        emissive: 0.08
-      }
+      props: useMonumentGlb
+        ? {
+            assetId: MONUMENT_ASSET_ID,
+            color: [1.0, 1.0, 1.0, 1.0],
+            emissive: 0.22
+          }
+        : {
+            mesh: "pillar",
+            color: [0.38, 0.86, 1.0, 1.0],
+            emissive: 0.4
+          }
     });
-    renderer.createObject({
-      id: "env.beacon.spire",
-      type: "pillar",
-      transform: {
-        position: { x: 0, y: 3.9, z: 0 },
-        scale: { x: 1.8, y: 6.2, z: 1.8 }
-      },
-      props: {
-        mesh: "pillar",
-        color: [0.35, 0.85, 1.0, 1.0],
-        emissive: 0.42
-      }
-    });
+    monumentObj = renderer.native().object("env.beacon.monument");
   };
 
   const spawnDynamicEntity = (world: GameWorld, index: number, total: number): void => {
     const t = (index + 0.5) / Math.max(1, total);
-    const maxRadius = total <= 300 ? 24 : total <= 2500 ? 36 : 46;
-    const minRadius = 5.2;
+    const maxRadius = total <= 300 ? 24 : total <= 2500 ? 36 : total <= 6000 ? 46 : 58;
+    const minRadius = 6.2;
     const ringRadius = minRadius + Math.sqrt(t) * (maxRadius - minRadius);
     const baseAngle = index * GOLDEN_ANGLE;
     const isPillar = index % 3 === 0;
-    const scaleBase = total <= 300 ? 0.95 : total <= 2500 ? 0.68 : 0.52;
-    const sx = isPillar ? scaleBase * 0.72 : scaleBase;
-    const sy = isPillar ? scaleBase * (1.7 + (index % 5) * 0.35) : scaleBase;
+    const scaleBase = total <= 300 ? 1.15 : total <= 2500 ? 0.8 : total <= 6000 ? 0.64 : 0.52;
+    const sx = isPillar ? scaleBase * 0.82 : scaleBase;
+    const sy = isPillar ? scaleBase * (1.35 + (index % 5) * 0.2) : scaleBase * 1.1;
     const sz = sx;
-    const baseY = sy * 0.5 + 0.65 + (index % 7) * 0.14;
+    const baseY = sy * 0.65 + 1.0 + (index % 7) * 0.22;
     const angularSpeed = (0.55 / Math.sqrt(ringRadius * 0.18)) * (index % 2 === 0 ? 1 : -0.82);
     const waveAmp = 0.65 + (index % 5) * 0.28;
     const waveFreq = 1.6 + (index % 4) * 0.45;
     const wavePhase = ringRadius * 0.32 + baseAngle * 0.5;
-    const spinX = isPillar ? 0.12 : 0.9 + (index % 5) * 0.25;
-    const spinY = 0.7 + (index % 7) * 0.22;
+    const spinX = isPillar ? 0.18 : 0.85 + (index % 5) * 0.22;
+    const spinY = 0.75 + (index % 7) * 0.22;
 
     const x = Math.cos(baseAngle) * ringRadius;
     const z = Math.sin(baseAngle) * ringRadius;
     const y = baseY + Math.sin(wavePhase) * waveAmp;
 
     const [r, g, b] = paletteColor(t, isPillar);
-    const emissive = isPillar ? 0.16 : 0.08;
+    const emissive = isPillar ? 0.18 : 0.08;
 
     const entityId = world.spawn();
     const objectId = `swarm-${nextSerial}`;
     nextSerial += 1;
+
+    const swarmTarget = resolveSwarmTarget(isPillar);
 
     world.add(entityId, Transform3D, { x, y, z, rx: 0, ry: baseAngle, rz: 0, sx, sy, sz });
     world.add(entityId, OrbitalMotion, {
@@ -148,40 +190,53 @@ export function createOrbitalSceneModule(options: CreateOrbitalSceneModuleOption
     });
     world.add(entityId, VisualBinding, {
       objectId,
-      meshKind: isPillar ? "pillar" : "cube"
+      meshKind: swarmTarget.meshKind,
+      assetId: swarmTarget.assetId
     });
 
     renderer.createObject({
       id: objectId,
-      type: isPillar ? "pillar" : "cube",
+      type: swarmTarget.assetId ? "model" : swarmTarget.meshKind,
       transform: {
         position: { x, y, z },
         rotation: { x: 0, y: baseAngle, z: 0 },
         scale: { x: sx, y: sy, z: sz }
       },
-      props: {
-        mesh: isPillar ? "pillar" : "cube",
-        color: [r, g, b, 1.0],
-        emissive
-      }
+      props: swarmTarget.assetId
+        ? {
+            assetId: swarmTarget.assetId,
+            color: [r, g, b, 1.0],
+            emissive
+          }
+        : {
+            mesh: swarmTarget.meshKind,
+            color: [r, g, b, 1.0],
+            emissive
+          }
     });
 
     const transform = world.get(entityId, Transform3D);
     const motion = world.get(entityId, OrbitalMotion);
+    const nativeObj = renderer.native().object(objectId);
     if (transform && motion) {
-      activeRecords.push({ entityId, objectId, transform, motion });
+      activeRecords.push({
+        entityId,
+        objectId,
+        nativeObj,
+        isPillar,
+        transform,
+        motion
+      });
     }
   };
 
-  const reconcileEntityCount = (world: GameWorld, desired: number): void => {
-    const nextCount = Math.max(1, Math.trunc(desired));
+  const reconcileEntityCount = (world: GameWorld, desiredCount: number): void => {
+    const nextCount = Math.max(1, Math.trunc(desiredCount));
     targetEntityCount = nextCount;
-    const native = renderer.native();
 
-    native.batch(() => {
+    renderer.native().batch(() => {
       ensureStaticEnvironment();
 
-      // Despawn all existing dynamic entities when rescaling so spatial spiral stays balanced.
       if (activeRecords.length !== nextCount) {
         while (activeRecords.length > 0) {
           const rec = activeRecords.pop();
@@ -200,55 +255,108 @@ export function createOrbitalSceneModule(options: CreateOrbitalSceneModuleOption
     updateTitle();
   };
 
+  const applyModelMode = (nextMode: WgpuModelMode): void => {
+    if (modelMode === nextMode) {
+      return;
+    }
+    modelMode = nextMode;
+    const native = renderer.native();
+    const monumentMeshId = native.resolveMeshId(MONUMENT_ASSET_ID);
+    const droneMeshId = native.resolveMeshId(DRONE_ASSET_ID);
+
+    native.batch(() => {
+      if (monumentObj) {
+        if (nextMode === "glb-pbr" && monumentMeshId !== undefined) {
+          native.setObjectMesh(monumentObj.id, { assetId: MONUMENT_ASSET_ID, meshKind: "mesh" });
+          native.applyObjectState(monumentObj.id, {
+            position: { x: 0, y: 0.0, z: 0 },
+            scale: { x: 1.75, y: 1.75, z: 1.75 },
+            color: [1.0, 1.0, 1.0, 1.0],
+            emissive: 0.22
+          });
+        } else {
+          native.setObjectMesh(monumentObj.id, {
+            meshId: WGPU_BUILTIN_MESH_ID,
+            meshKind: "pillar"
+          });
+          native.applyObjectState(monumentObj.id, {
+            position: { x: 0, y: 4.2, z: 0 },
+            scale: { x: 2.2, y: 8.5, z: 2.2 },
+            color: [0.38, 0.86, 1.0, 1.0],
+            emissive: 0.4
+          });
+        }
+      }
+
+      const len = activeRecords.length;
+      for (let i = 0; i < len; i += 1) {
+        const rec = activeRecords[i]!;
+        if (nextMode === "glb-pbr" && droneMeshId !== undefined) {
+          native.setObjectMesh(rec.objectId, { assetId: DRONE_ASSET_ID, meshKind: "mesh" });
+        } else {
+          native.setObjectMesh(rec.objectId, {
+            meshId: WGPU_BUILTIN_MESH_ID,
+            meshKind: rec.isPillar ? "pillar" : "cube"
+          });
+        }
+      }
+      native.markDirty();
+    });
+    updateTitle();
+  };
+
   const syncAllToTypedArray = (dtSec: number): void => {
     if (!paused) {
       simTime += dtSec;
     }
 
     const native = renderer.native();
-    const buf = native.instanceBuffer();
     const t = simTime;
     const len = activeRecords.length;
 
     native.batch(() => {
-      // Gently pulse/rotate the central beacon spire.
-      const spireSlot = native.getSlot("env.beacon.spire");
-      const spireBase = spireSlot * WGPU_INSTANCE_STRIDE;
-      buf[spireBase + 1] = 3.9 + Math.sin(t * 2.2) * 0.35;
-      buf[spireBase + 5] = t * 0.75;
-      buf[spireBase + 11] = 0.35 + (Math.sin(t * 3.0) * 0.5 + 0.5) * 0.35;
+      // Gently pulse/rotate the central hero monument.
+      if (monumentObj && monumentObj.slot >= 0) {
+        const monBuf = native.meshInstanceBuffer(monumentObj.meshId);
+        const monBase = monumentObj.slot * WGPU_INSTANCE_STRIDE;
+        monBuf[monBase + 5] = t * 0.42;
+        monBuf[monBase + 11] = 0.2 + (Math.sin(t * 2.4) * 0.5 + 0.5) * 0.28;
+      }
 
-      // Update every ECS entity's real Transform3D component and pack directly into the reused Float32Array.
-      for (let i = 0; i < len; i += 1) {
-        const rec = activeRecords[i]!;
-        const tr = rec.transform;
-        const m = rec.motion;
+      if (len > 0) {
+        // Fast path: all swarm entities live in one contiguous mesh bucket.
+        const swarmMeshId = activeRecords[0]!.nativeObj.meshId;
+        const buf = native.meshInstanceBuffer(swarmMeshId);
 
-        const angle = m.baseAngle + t * m.angularSpeed;
-        const radialPulse = m.ringRadius + Math.sin(t * 1.1 + m.wavePhase) * 0.85;
-        const x = Math.cos(angle) * radialPulse;
-        const z = Math.sin(angle) * radialPulse;
-        const y = m.baseY + Math.sin(t * m.waveFreq + m.wavePhase) * m.waveAmp;
-        const rx = t * m.spinX;
-        const ry = angle + t * m.spinY;
-        const rz = Math.sin(t * 0.9 + m.wavePhase) * 0.22;
+        for (let i = 0; i < len; i += 1) {
+          const rec = activeRecords[i]!;
+          const tr = rec.transform;
+          const m = rec.motion;
 
-        tr.x = x;
-        tr.y = y;
-        tr.z = z;
-        tr.rx = rx;
-        tr.ry = ry;
-        tr.rz = rz;
+          const angle = m.baseAngle + t * m.angularSpeed;
+          const radialPulse = m.ringRadius + Math.sin(t * 1.1 + m.wavePhase) * 0.85;
+          const x = Math.cos(angle) * radialPulse;
+          const z = Math.sin(angle) * radialPulse;
+          const y = m.baseY + Math.sin(t * m.waveFreq + m.wavePhase) * m.waveAmp;
+          const rx = t * m.spinX;
+          const ry = angle + t * m.spinY;
+          const rz = Math.sin(t * 0.9 + m.wavePhase) * 0.22;
 
-        // Direct packed Float32Array write via slot index (zero object allocations, single submit at batch end).
-        const slot = native.getSlot(rec.objectId);
-        const base = slot * WGPU_INSTANCE_STRIDE;
-        buf[base] = x;
-        buf[base + 1] = y;
-        buf[base + 2] = z;
-        buf[base + 4] = rx;
-        buf[base + 5] = ry;
-        buf[base + 6] = rz;
+          tr.x = x;
+          tr.y = y;
+          tr.z = z;
+          tr.rx = rx;
+          tr.ry = ry;
+          tr.rz = rz;
+
+          const base = rec.nativeObj.slot * WGPU_INSTANCE_STRIDE;
+          buf[base] = x;
+          buf[base + 1] = y;
+          buf[base + 2] = z;
+          buf[base + 4] = rx;
+          buf[base + 5] = ry;
+          buf[base + 6] = rz;
+        }
       }
 
       native.markDirty();
@@ -259,11 +367,13 @@ export function createOrbitalSceneModule(options: CreateOrbitalSceneModuleOption
     id: "wgpu.demo.orbital_scene",
     install(ctx) {
       worldRef = ctx.world;
-      reconcileEntityCount(ctx.world, targetEntityCount);
 
       ctx.systems.register({
         id: "wgpu.demo.orbital_sim",
         update(step) {
+          if (!staticCreated && worldRef) {
+            reconcileEntityCount(worldRef, targetEntityCount);
+          }
           syncAllToTypedArray(step.delta / 1000);
         }
       });
@@ -276,12 +386,19 @@ export function createOrbitalSceneModule(options: CreateOrbitalSceneModuleOption
           }
         }
         worldRef = undefined;
+        monumentObj = undefined;
         staticCreated = false;
       };
     }
   });
 
   const handle: OrbitalSceneHandle = {
+    initialize() {
+      if (worldRef && !staticCreated) {
+        reconcileEntityCount(worldRef, targetEntityCount);
+        syncAllToTypedArray(0);
+      }
+    },
     setEntityCount(count: number) {
       if (!worldRef) {
         targetEntityCount = Math.max(1, Math.trunc(count));
@@ -301,6 +418,17 @@ export function createOrbitalSceneModule(options: CreateOrbitalSceneModuleOption
       return paused;
     },
     isPaused: () => paused,
+    setModelMode(mode) {
+      applyModelMode(mode);
+      syncAllToTypedArray(0);
+    },
+    getModelMode: () => modelMode,
+    setMaterialPreset(preset) {
+      materialPreset = preset;
+      renderer.native().setMaterialPreset(preset);
+      options.onStateChange?.();
+    },
+    getMaterialPreset: () => materialPreset,
     simTimeSeconds: () => simTime
   };
 
@@ -308,10 +436,10 @@ export function createOrbitalSceneModule(options: CreateOrbitalSceneModuleOption
 }
 
 function paletteColor(t: number, isPillar: boolean): [number, number, number] {
-  // Vivid teal -> cyan -> amber -> coral gradient across orbital radius.
-  const hue = (0.52 + t * 0.42 + (isPillar ? 0.08 : 0)) % 1.0;
-  const sat = isPillar ? 0.78 : 0.85;
-  const val = isPillar ? 0.96 : 0.88;
+  // Vivid sapphire -> cyan -> amber -> coral metallic palette across orbital radius.
+  const hue = (0.54 + t * 0.44 + (isPillar ? 0.06 : 0)) % 1.0;
+  const sat = isPillar ? 0.72 : 0.82;
+  const val = isPillar ? 0.96 : 0.9;
   return hsvToRgb(hue, sat, val);
 }
 
