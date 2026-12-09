@@ -54,7 +54,9 @@
     "multiplayer-physics-arena-demo": "0.1.0",
     "@gamekits/character-controller": "0.1.0-alpha.6",
     "@gamekits/save-indexeddb": "0.1.0-alpha.7",
-    "@gamekits/workspace": "0.1.0-alpha.10"
+    "@gamekits/workspace": "0.1.0-alpha.10",
+    "wgpu-native-demo": "0.1.0",
+    "@gamekits/driver-wgpu": "0.0.0-experimental.0"
   },
   "changesets": [
     "ai-core-runtime",
@@ -68,6 +70,7 @@
     "auto-pr-38",
     "auto-pr-44",
     "auto-pr-47",
+    "auto-pr-52",
     "combat-gas-ability-delivery",
     "gamekits-namespace-rename",
     "gameplay-foundation-host-tooling",
