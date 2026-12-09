@@ -1,5 +1,17 @@
 # @gamekits/test-utils
 
+## 0.1.0-alpha.13
+
+### Minor Changes
+
+- be1175f: feat: generalize renderer-core surface and add native wgpu + V8/QuickJS prototype
+
+### Patch Changes
+
+- Updated dependencies [be1175f]
+  - @gamekits/renderer-core@0.1.0-alpha.12
+  - @gamekits/animator-core@0.1.0-alpha.12
+
 ## 0.1.0-alpha.12
 
 ### Patch Changes

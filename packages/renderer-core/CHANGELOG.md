@@ -1,5 +1,11 @@
 # @gamekits/renderer-core
 
+## 0.1.0-alpha.12
+
+### Minor Changes
+
+- be1175f: feat: generalize renderer-core surface and add native wgpu + V8/QuickJS prototype
+
 ## 0.1.0-alpha.11
 
 ## 0.1.0-alpha.10

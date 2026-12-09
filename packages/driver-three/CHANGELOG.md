@@ -1,5 +1,13 @@
 # @gamekits/driver-three
 
+## 0.1.0-alpha.12
+
+### Patch Changes
+
+- Updated dependencies [be1175f]
+  - @gamekits/renderer-core@0.1.0-alpha.12
+  - @gamekits/animator-core@0.1.0-alpha.12
+
 ## 0.1.0-alpha.11
 
 ### Patch Changes
