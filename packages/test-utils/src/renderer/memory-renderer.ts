@@ -30,7 +30,9 @@ export type MemoryRendererNative = {
 
 export type MemoryRendererAdapter = RendererAdapter<
   MemoryRendererNative,
-  MemoryRenderObject | MemoryRenderNode
+  MemoryRenderObject | MemoryRenderNode,
+  unknown,
+  HTMLElement
 > & {
   objects(): MemoryRenderObject[];
 };
@@ -50,6 +52,15 @@ function createRendererView(rendererId: string): HTMLElement {
       // Test-only stand-in for environments without DOM globals.
     }
   } as unknown as HTMLElement;
+}
+
+function isAppendableContainer(value: unknown): value is { append(node: HTMLElement): void } {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "append" in value &&
+    typeof value.append === "function"
+  );
 }
 
 export function createMemoryRenderer(id = "memory-renderer"): MemoryRendererAdapter {
@@ -76,7 +87,9 @@ export function createMemoryRenderer(id = "memory-renderer"): MemoryRendererAdap
       width = ctx.width;
       height = ctx.height;
       onDiagnostic = ctx.onDiagnostic;
-      ctx.container.append?.(view);
+      if (isAppendableContainer(ctx.container)) {
+        ctx.container.append(view);
+      }
       onDiagnostic?.({
         type: "renderer.booted",
         payload: { rendererId: id, width, height },
