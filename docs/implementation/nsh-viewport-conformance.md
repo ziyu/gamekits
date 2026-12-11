@@ -2,6 +2,8 @@
 
 状态：Closed（首批框架实验结束，不是平台支持声明）。**不进入应用迁移**。同一台 Apple Silicon 上分别跑了发布版浏览器页面、AppKit 应用和 UIKit 模拟器应用。真 iPhone 没有连接，设备包未签名。
 
+实现提交：`0ccb60cf2b86c4d0bf93958877b7c385e5658919`。单独的无 renderer 消费方 `cargo tree` 里没有 `wgpu` 或 `nsh-gpu`；单独消费 `viewport-wgpu` 的图里没有 NSH crate。两图留在 `.nsh-cache/evidence/{host-only,renderer-only}.tree`，实际组合应用的图由 `scripts/nsh/evidence.mjs` 检查。LSP 对 `GameViewport` 只解析到组件定义和 `Survey.tsx` 的导入/使用；GitNexus 名字查询给出 CRITICAL，指定文件又给出 UNKNOWN，不作为真实调用证据。
+
 ## 复现和试玩
 
 在仓库根目录执行。仅 Apple Silicon 验证机需要这些 NSH 工具；原项目的 Web 命令未改变。Corepack/pnpm 11.1.2；实跑 Node 26.11.1、Xcode 27.0 (27A266a)、macOS 27.2.1、M2 Max 38 核 GPU、Retina。`bootstrap.mjs` 校验三份官方归档的 SHA256；不会向 PATH 或用户目录安装 CLI。
@@ -62,6 +64,13 @@ node scripts/nsh/probe.mjs recast-aot native # 可选实验，要求 Binaryen wa
 | Recast 0.43.1 | `008696e1a67df34aa3c830417a520034a2a358c838fc631084681f7f8f1f7a38` | 烘焙 9 多边形、3 个直线路点，禁行后 `start-unprojectable` | **失败**：原 backend 报初始化失败，cause 为缺少 WebAssembly |
 
 候选只试一种：Binaryen 把**同一 Recast 二进制**预编译为 JS，在构建时通过原 Emscripten `instantiateWasm` 钩子装配。不是 QuickJS 原生运行 WASM，不向全局挂假的 WebAssembly，也不是另一套 gameplay/backend。仍由 `@gamekits/navigation-recast` 烘焙、加载和查询。20 次释放重建：全部路点坐标、禁行结果、多边形数和 Web WASM 深相等。AppKit 样本 p95 35.0 ms；iOS 模拟器 29.1 ms；Web WASM 0.9 ms。这是每轮含烘焙、重建、查询、释放的 wall time，不是每帧预算；未测真机、RSS 回落、大场景和全部导航协议。Rapier 尚无已验证 Native 替代。原始结果为 `f3-{wasm,recast-aot}-{native,appkit,simulator}.txt`、`f3-web.json`、`f3-compare.txt`。
+
+## 定向复查
+
+- `node scripts/nsh/build.mjs survey web test --browser '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'` 与 `node scripts/nsh/build.mjs survey macos test`：HUD/点选、笔记/模态、销毁/重新接入，Chrome 与 AppKit 各 3/3 通过，见 `nsh-test-web.txt`、`mac-controls-test.txt`。AppKit 另一次冷启动构建超时，未产生测试结果；不计为通过。
+- `corepack pnpm exec tsc -p fixtures/nsh-conformance/tsconfig.json --noEmit` 和 `corepack pnpm exec oxfmt --check packages/nsh-ui scripts/nsh fixtures/nsh-conformance` 通过。没有以旧 App 全量测试代替这些验证。
+- 在可见活动页比较间隔至少 450 ms 的中心 500×300 区域，旋转时变化、暂停时零变化（`frame-change.txt`）。Mac 实际窗口从 760×592 改到 685×539 后，点舞台中心仍只选中一次。再次切入 Mac 窗口，`survey.stop 1357` 对应 `survey.start 1357`（`mac-resize.txt`、`mac-final-run.txt`）。
+- 可携带的证据包 `.nsh-cache/nsh-conformance-evidence.tar.gz` 包含八份构建记录、产物/入口哈希、输入日志、同场景截图、GPU 采样摘要及三类原生 VM 的实际探针结果。
 
 ## F4/F5 的决定
 
