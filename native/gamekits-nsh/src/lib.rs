@@ -1,28 +1,41 @@
-#![cfg(feature = "viewport-wgpu")]
 use nsh_core::prelude::*;
+#[cfg(feature = "viewport-wgpu")]
 use nsh_gpu::GpuRegistry;
+#[cfg(feature = "viewport-wgpu")]
 use std::collections::HashMap;
+#[cfg(feature = "viewport-wgpu")]
 use std::sync::{
     Arc, LazyLock, Mutex,
     atomic::{AtomicU32, AtomicU64, Ordering},
 };
 
+#[cfg(feature = "physics-rapier")]
+mod physics;
+#[cfg(feature = "physics-rapier")]
+use physics::RapierScene;
+
+#[cfg(feature = "viewport-wgpu")]
 mod renderer;
 
 // Each mount receives a unique mailbox. Only the complete latest pose crosses threads;
 // no JS storage, window, surface, queue or per-frame event is retained by the plugin.
+#[cfg(feature = "viewport-wgpu")]
 static NEXT: AtomicU32 = AtomicU32::new(1);
+#[cfg(feature = "viewport-wgpu")]
 struct Slot {
     program: String,
     vertices: u32,
     pose: AtomicU64,
 }
+#[cfg(feature = "viewport-wgpu")]
 static VIEWS: LazyLock<Mutex<HashMap<u32, Arc<Slot>>>> = LazyLock::new(Default::default);
 
+#[cfg(feature = "viewport-wgpu")]
 /// Mailboxes for the optional native triangle viewport.
 #[module]
 pub struct Frames;
 
+#[cfg(feature = "viewport-wgpu")]
 #[module]
 impl Frames {
     /// Binds one immutable draw program to a new viewport generation.
@@ -57,6 +70,9 @@ impl Frames {
 
 #[native_module("gamekits-nsh")]
 fn native(registry: &mut Registry) {
+    #[cfg(feature = "physics-rapier")]
+    registry.class::<RapierScene>();
+    #[cfg(feature = "viewport-wgpu")]
     registry
         .module::<Frames>()
         .gpu_renderer("gamekits.viewport", renderer::Viewport::default);

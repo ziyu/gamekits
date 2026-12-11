@@ -2,7 +2,7 @@ import { signal, Text, View } from "nsh";
 import { Dialog, Input } from "nsh/base";
 import { GameViewport } from "@gamekits/nsh-ui";
 import { Frames, Surface } from "@gamekits/nsh-profile";
-import { createSurvey } from "survey-domain";
+import { createSurvey, loadPhysics, type SurveyPhysics } from "survey-domain";
 
 function Control(props: { id: string; label: string; run: () => void }) {
   return (
@@ -25,6 +25,12 @@ function Control(props: { id: string; label: string; run: () => void }) {
 }
 export function Survey(props: { name: string; id: string }) {
   const mounted = signal(true);
+  const ready = signal<SurveyPhysics | undefined>(undefined),
+    error = signal("");
+  void loadPhysics().then(
+    (p) => ready.set(p),
+    (e) => error.set(String(e))
+  );
   return (
     <If
       when={mounted()}
@@ -34,16 +40,32 @@ export function Survey(props: { name: string; id: string }) {
         </View>
       }
     >
-      <Instrument name={props.name} id={props.id} disconnect={() => mounted.set(false)} />
+      <If when={ready()} else={<Text>{error() || "正在初始化物理场景…"}</Text>}>
+        {(loaded) => (
+          <Instrument
+            name={props.name}
+            id={props.id}
+            physics={loaded()}
+            disconnect={() => mounted.set(false)}
+          />
+        )}
+      </If>
     </If>
   );
 }
 
-function Instrument(props: { name: string; id: string; disconnect: () => void }) {
+function Instrument(props: {
+  name: string;
+  id: string;
+  physics: SurveyPhysics;
+  disconnect: () => void;
+}) {
   const revision = signal(0),
     note = signal(""),
     modal = signal(false);
-  const session = createSurvey(props.id, Frames, () => revision.update((n) => n + 1));
+  const session = createSurvey(props.id, Frames, props.physics, () =>
+    revision.update((n) => n + 1)
+  );
   const state = () => {
     revision();
     return session.state;
@@ -91,8 +113,12 @@ function Instrument(props: { name: string; id: string; disconnect: () => void })
             label={state().coral ? "珊瑚" : "青瓷"}
             run={() => session.action("color")}
           />
+          <Control id="drop" label="投放探针" run={() => session.action("drop")} />
         </View>
       </View>
+      <Text testID="physics" style={{ fontSize: 13, color: "#193538" }}>
+        {(revision(), session.readPhysics())}
+      </Text>
       <Text
         testID="status"
         style={{ fontSize: 13, color: "#456567" }}

@@ -9,6 +9,7 @@ test("HUD actions do not pick; selecting the mesh highlights it exactly once", a
   expect(app.shows("操作 0   /   待命")).toBe(true);
   await app.press("id:stage");
   await app.waitFor("已选中 · 航标");
+  expect(app.texts().some((text) => text.includes("3D 射线 beacon.shell"))).toBe(true);
   expect(app.shows("操作 1   /   待命")).toBe(true);
   await app.screenshot("selected.png");
   await app.press("id:pause");

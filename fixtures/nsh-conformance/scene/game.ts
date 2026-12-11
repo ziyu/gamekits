@@ -6,6 +6,10 @@ import { createEventBus } from "@gamekits/event-bus";
 import { createInputRouter } from "@gamekits/input-core";
 import { createUiRuntime, type UiFocusScope } from "@gamekits/ui-core";
 import shader from "./mesh.wgsl";
+import { instrumentPhysics, FIXED_MS } from "./physics";
+import type { SurveyPhysics } from "survey-physics";
+export { loadPhysics } from "survey-physics";
+export type { SurveyPhysics } from "survey-physics";
 
 const Pose = defineComponent({ id: "survey.pose", create: () => ({ angle: 0.4 }) });
 export function createSurvey(
@@ -15,12 +19,21 @@ export function createSurvey(
     submit(slot: number, angle: number, flags: number): void;
     close(slot: number): void;
   },
+  physics: SurveyPhysics,
   changed: () => void
 ) {
   const world = createKootaWorld(),
     entity = world.spawn(),
     ui = createUiRuntime();
   world.add(entity, Pose);
+  const instrument = (() => {
+    try {
+      return instrumentPhysics(physics);
+    } catch (error) {
+      world.dispose();
+      throw error;
+    }
+  })();
   const state = { paused: false, coral: false, selected: false, picks: 0, held: false, steps: 0 };
   const input = createInputRouter({
     defaultContexts: [{ id: "stage", priority: 1, scopes: ["viewport"] }]
@@ -43,6 +56,7 @@ export function createSurvey(
       return;
     }
     state.held = e.phase === "pressed" || e.phase === "held";
+    instrument.turn(state.held);
     if (e.phase !== "held") {
       console.info("viewport.input", e.phase, e.contextId);
       changed();
@@ -52,16 +66,18 @@ export function createSurvey(
     world,
     eventBus: createEventBus(),
     seed: id,
+    timing: { mode: "fixed", stepMs: FIXED_MS, maxStepsPerTick: 3 },
     modules: [
       {
         id: "survey",
         install({ systems }) {
           systems.register({
             id: "survey.spin",
-            update({ delta }) {
+            update() {
               if (!state.paused) {
-                world.get(entity, Pose)!.angle += (state.held ? 0.003 : 0.00055) * delta;
+                world.get(entity, Pose)!.angle = instrument.step();
                 state.steps++;
+                if (state.steps % 12 === 0) changed();
               }
             }
           });
@@ -100,6 +116,7 @@ export function createSurvey(
           },
           dispose() {
             game.dispose();
+            instrument.dispose();
             world.dispose();
             ui.clear();
             console.info("survey.disposed", world.isDisposed());
@@ -118,41 +135,17 @@ export function createSurvey(
     ui.setFocus({ scope });
     if (scope !== "game") input.cancelAll();
   }
-  function action(type: "pause" | "color") {
+  function action(type: "pause" | "color" | "drop") {
     focus("ui");
     ui.dispatch({ type, source: "hud" });
     if (type === "pause") state.paused = !state.paused;
+    else if (type === "drop") instrument.launch();
     else state.coral = !state.coral;
     if (activeSlot !== undefined) present(activeSlot);
     changed();
   }
   function select(x: number, y: number) {
-    const a = world.get(entity, Pose)!.angle;
-    // Orthographic ray against the rotated cube in object space. Clip-space coordinates are in stage-height units.
-    const px = x / 0.42,
-      py = y / 0.42,
-      c = Math.cos(a),
-      s = Math.sin(a),
-      co = 0.9,
-      si = 0.435,
-      k = co * co + si * si;
-    const origin = [px * c + (py * si * s) / k, (py * co) / k, px * s - (py * si * c) / k],
-      dir = [(-co * s) / k, si / k, (co * c) / k];
-    let lo = -Infinity,
-      hi = Infinity;
-    for (let i = 0; i < 3; i++) {
-      const o = origin[i]!,
-        d = dir[i]!;
-      if (Math.abs(d) < 1e-7) {
-        if (Math.abs(o) > 1) hi = -Infinity;
-        continue;
-      }
-      const l = (-1 - o) / d,
-        r = (1 - o) / d;
-      lo = Math.max(lo, Math.min(l, r));
-      hi = Math.min(hi, Math.max(l, r));
-    }
-    state.selected = lo <= hi;
+    state.selected = instrument.pick(x, y);
     state.picks++;
     if (activeSlot !== undefined) present(activeSlot);
     changed();
@@ -163,6 +156,7 @@ export function createSurvey(
     state,
     focus,
     action,
+    readPhysics: instrument.read,
     open() {
       activeSlot = frames.open(shader, 42);
       present(activeSlot);

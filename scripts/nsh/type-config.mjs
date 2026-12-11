@@ -11,6 +11,8 @@ export function writeTypeConfig(cache) {
     "gamekits-nsh": [".nsh-cache/apps/macos/survey/.nsh/types/gamekits-nsh.d.ts"],
     "@gamekits/nsh-ui": ["packages/nsh-ui/src/GameViewport.tsx"],
     "@gamekits/nsh-profile": ["scripts/nsh/profiles/web.ts"],
+    "survey-physics": ["scripts/nsh/profiles/physics.web.ts"],
+    "survey-replay": ["fixtures/nsh-conformance/probes/replay-entry.ts"],
     "survey-domain": ["fixtures/nsh-conformance/scene/game.ts"]
   });
   writeFileSync(

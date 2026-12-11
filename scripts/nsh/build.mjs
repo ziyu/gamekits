@@ -11,14 +11,15 @@ const [app = "survey", target = "web", operation = "package", ...flags] = proces
 if (
   !["survey", "relay"].includes(app) ||
   !["web", "ios", "ios-simulator", "macos"].includes(target) ||
-  !["package", "test", "stage"].includes(operation)
+  !["package", "test", "stage", "replay"].includes(operation)
 )
   throw Error(
-    "usage: node scripts/nsh/build.mjs survey|relay web|macos|ios-simulator|ios [package|test|stage] [NSH flags]"
+    "usage: node scripts/nsh/build.mjs survey|relay web|macos|ios-simulator|ios [package|test|stage|replay] [NSH flags]"
   );
 const cache = resolve(".nsh-cache"),
   source = resolve(`fixtures/nsh-conformance/${app}`),
-  stage = resolve(cache, `apps/${target}/${app}`);
+  replay = operation === "replay",
+  stage = resolve(cache, `${replay ? "replay-apps" : "apps"}/${target}/${app}`);
 const plugin = resolve("native/gamekits-nsh"),
   web = target === "web";
 mkdirSync(stage, { recursive: true });
@@ -36,13 +37,19 @@ const write = (path, data) =>
   writeFileSync(resolve(stage, path), JSON.stringify(data, null, 2) + "\n");
 const manifest = JSON.parse(readFileSync(`${source}/app.json`));
 const domain = await build({
-  entryPoints: ["fixtures/nsh-conformance/scene/game.ts"],
+  entryPoints: [
+    operation === "replay"
+      ? "fixtures/nsh-conformance/probes/replay-entry.ts"
+      : "fixtures/nsh-conformance/scene/game.ts"
+  ],
   outfile: `${stage}/domain.js`,
   format: "esm",
   platform: "browser",
   target: "es2022",
   bundle: true,
   tsconfig: "tsconfig.base.json",
+  alias: { "survey-physics": resolve(`scripts/nsh/profiles/physics.${web ? "web" : "native"}.ts`) },
+  external: ["gamekits-nsh"],
   loader: { ".wgsl": "text" },
   define: { "process.env.NODE_ENV": '"production"' },
   plugins: [isolatedKoota()],
@@ -51,11 +58,14 @@ const domain = await build({
 });
 const alias = {
   "survey-domain": "./domain.js",
+  "survey-replay": "./domain.js",
   "@gamekits/nsh-ui": rel("packages/nsh-ui/src/GameViewport.tsx"),
   "@gamekits/nsh-profile": rel(`scripts/nsh/profiles/${web ? "web" : "native"}.ts`)
 };
 const graph = await build({
-  entryPoints: [`${source}/App.tsx`],
+  entryPoints: [
+    operation === "replay" ? "fixtures/nsh-conformance/probes/Replay.tsx" : `${source}/App.tsx`
+  ],
   bundle: true,
   write: false,
   metafile: true,
@@ -72,14 +82,18 @@ write("graph.json", { domain: domain.metafile, ui: graph.metafile });
 const native = web
   ? {}
   : {
-      features: [...new Set([...(manifest.features ?? []), "shader"])],
+      features: replay ? [] : [...new Set([...(manifest.features ?? []), "shader"])],
       dependencies: {
         ...manifest.dependencies,
-        "gamekits-nsh": { path: rel(plugin), features: ["viewport-wgpu"] }
+        "gamekits-nsh": {
+          path: rel(plugin),
+          features: replay ? ["physics-rapier"] : ["viewport-wgpu", "physics-rapier"]
+        }
       }
     };
 write("nsh.json", {
   ...manifest,
+  ...(replay ? { id: "org.gamekits.rapierreplay", name: "RapierReplay" } : {}),
   nsh: "=0.9.0",
   resolve: { alias },
   ...native,
@@ -101,10 +115,18 @@ write("nsh.json", {
   },
   ...(web ? { web: { ...manifest.web, host: "./web-host.js" } } : {})
 });
-writeFileSync(`${stage}/App.tsx`, `import ${JSON.stringify(rel(`${source}/App.tsx`))};\n`);
+writeFileSync(
+  `${stage}/App.tsx`,
+  `import ${JSON.stringify(replay ? "./Replay.tsx" : rel(`${source}/App.tsx`))};\n`
+);
 if (web) copyFileSync("scripts/nsh/profiles/web-host.js", `${stage}/web-host.js`);
 if (existsSync("fixtures/nsh-conformance/scene/controls.test.tsx"))
   copyFileSync("fixtures/nsh-conformance/scene/controls.test.tsx", `${stage}/controls.test.tsx`);
+if (operation === "replay") {
+  const dir = "fixtures/nsh-conformance/probes";
+  for (const f of ["Replay.tsx", "replay.test.tsx"]) copyFileSync(`${dir}/${f}`, `${stage}/${f}`);
+  copyFileSync(process.env.RAPIER_INCOMING || `${dir}/incoming.json`, `${stage}/incoming.json`);
+}
 const bin = process.env.NSH_BIN || resolve(cache, "release/nsh/bin/nsh");
 const env = {
   ...process.env,
@@ -133,7 +155,7 @@ if (operation !== "stage")
       ? ["package", ".", "--target", target, "--out", resolve(cache, `out/${target}`), ...flags]
       : [
           "test",
-          "controls.test.tsx",
+          operation === "replay" ? "replay.test.tsx" : "controls.test.tsx",
           "--target",
           target === "ios-simulator" ? "ios" : target,
           ...flags

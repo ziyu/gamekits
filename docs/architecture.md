@@ -124,6 +124,8 @@ Sandbox 的长期演示设计见 `docs/apps/sandbox.md`。具体工作流状态�
 
 `fixtures/nsh-conformance` 独立验证 NSH 宿主。私有 `nsh-ui` 接受 profile 注入的视口，不选择游戏图形后端；NSH 与 wgpu 的可选接线见 [ADR 0068](adr/0068-optional-nsh-viewport.md)。
 
+NSH 原生物理通过独立的 `physics-rapier` feature 装配，`@gamekits/physics-core` 不反向依赖宿主或 Rust；边界见 [ADR 0069](adr/0069-native-rapier-scenes.md)。
+
 `apps/multiplayer-demo` 是 Multiplayer 的独立验证应用，用本地 Colyseus backend 跑通 host authority、client command、GameRuntime bridge 和可见 diagnostics。它不是 Sandbox 子面板，也不把 demo command 上推为 `multiplayer-core` 协议。
 
 `apps/multiplayer-outpost-siege-demo` 是全框架综合验证应用。它在 Room-owned server authority 下组合 App Host、Data/Asset、World、Physics、Combat、TCA/GAS、AI/Navigation、Multiplayer、Animator、Phaser Driver、Input/Camera/Renderer/Audio、React UI、Save、Platform 和 DevTools，验证数据驱动、实体化、物理化多人战斗以及完整资源、存档、诊断和负载链路。它与 Multiplayer Demo 的最小回归职责分离，玩法、Schema 和 app-specific orchestration 保持 app-local；其他 renderer/physics/navigation backend 变体继续由专属 Lab 和 conformance test 验证。

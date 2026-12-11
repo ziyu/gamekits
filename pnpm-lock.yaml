@@ -1242,6 +1242,12 @@ importers:
         specifier: workspace:*
         version: link:../world
 
+  packages/physics-rapier-native:
+    dependencies:
+      '@gamekits/physics-core':
+        specifier: workspace:*
+        version: link:../physics-core
+
   packages/physics-rapier2d:
     dependencies:
       '@dimforge/rapier2d-compat':
