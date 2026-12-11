@@ -313,6 +313,7 @@ Driver diagnostic 是低频应用事实，进入 App Host diagnostics 或 DevToo
 - 新增 Three、Pixi、Godot bridge 等 Driver 时，先复用现有 Renderer/Input/Asset/Camera/Physics 协议，不够用再通过 ADR 调整协议。
 - Driver 调整 render density 时必须把 backing store、camera、input/picking 和 resize 作为一个坐标契约测试；profile 对 pixel ratio 设置设备上限，默认值保持 1 以避免让所有应用承担额外 fill-rate。
 - 测试 Driver 时优先使用 fake runtime/driver harness 验证 lifecycle、adapter mapping 和 native handle boundary，浏览器或真实 canvas 只用于少量端到端验证。
+- 装配原生 wgpu 应用时，将 `driver.adapters()` 的 `animation`、`audioBackend`、`saveStore` 分别传给 Animator GameModule、GameAudio 和 SaveManager。在宿主帧内调用 `audioBackend.pollEvents()`，让 GameAudio 收到原生播放完成事件。
 
 ### 模块使用
 
@@ -320,3 +321,4 @@ Driver diagnostic 是低频应用事实，进入 App Host diagnostics 或 DevToo
 - Driver 的 typed native bridge 应优先暴露真实后端类型；内部测试夹具或 helper 需要结构化目标时，只使用按能力命名的窄 internal target，不维护 `*Like` 形式的后端 shadow API。
 - Driver diagnostics 只发低频事实，例如 runtime phase、adapter map、surface size、asset cache summary；不要把每帧 render patch 或 raw input 打进 diagnostics。
 - 可复用 GameModule 和非表现层业务代码只消费 Driver 派生的 RendererAdapter、AssetLoaderAdapter、InputSource、camera sync adapter 或 physics backend adapter，不直接拿 Phaser Scene 或 Three Scene 写玩法。
+- 在原生 wgpu 应用中，业务代码通过 Animator marker 触发脚步等音效，通过 SaveManager 的 slot id 保存或载入。GPU 姿态槽、音频设备和磁盘路径由 driver 与宿主管理。

@@ -332,6 +332,8 @@ Adapter 是单协议实现；Driver 是跨协议外部 runtime owner。App Host 
 
 外部 runtime 的 render density 也是跨协议组合问题：Driver 统一持有 logical viewport、canvas/backing store、native camera 和 input source 的换算。Renderer Core、Camera Core、Input Core 和 gameplay 坐标不暴露设备物理像素；具体 App profile 只选择 Driver render policy。
 
+原生 wgpu 应用从 `@gamekits/driver-wgpu` 取得动画播放、音频和文件存档适配器。设备及文件系统由 Rust 宿主持有，游戏侧消费 Animator、Audio 和 Save 协议。见 [ADR 0066](adr/0066-wgpu-native-playback-and-save.md)。
+
 详细设计见 `docs/modules/driver.md`，决策背景见 `docs/adr/0007-driver-integration-layer.md`。
 
 ### Input

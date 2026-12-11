@@ -89,7 +89,7 @@ impl NativeSaveStore {
             let Some(file_name) = path.file_name().and_then(|n| n.to_str()) else {
                 continue;
             };
-            if !file_name.ends_with(SLOT_EXTENSION) || file_name.starts_with('.') {
+            if !file_name.ends_with(SLOT_EXTENSION) {
                 continue;
             }
             let slot_id = &file_name[..file_name.len() - SLOT_EXTENSION.len()];
@@ -310,6 +310,13 @@ mod tests {
         assert!(store.delete("slot-1").unwrap());
         assert!(!store.delete("slot-1").unwrap());
         assert!(store.list().unwrap().is_empty());
+
+        store.write(".autosave", payload, "{}").unwrap();
+        let reopened = NativeSaveStore::new(dir.clone());
+        let slots = reopened.list().unwrap();
+        assert_eq!(slots.len(), 1);
+        assert_eq!(slots[0].slot_id, ".autosave");
+        assert_eq!(reopened.read(".autosave").unwrap().unwrap(), payload);
 
         let _ = fs::remove_dir_all(&dir);
     }
