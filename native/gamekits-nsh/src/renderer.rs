@@ -1,0 +1,65 @@
+use nsh_core::JsonValue;
+use nsh_gpu::{GpuFrame, GpuRenderer};
+use std::sync::{Arc, atomic::Ordering};
+use viewport_wgpu::Pipeline;
+
+#[derive(Default)]
+pub struct Viewport {
+    slot: Option<Arc<super::Slot>>,
+    pipeline: Option<Pipeline>,
+}
+impl Drop for Viewport {
+    fn drop(&mut self) {
+        eprintln!("gamekits.viewport renderer dropped");
+    }
+}
+impl GpuRenderer for Viewport {
+    fn set_prop(&mut self, name: &str, value: Option<&JsonValue>) {
+        if name == "slot" {
+            self.slot = value
+                .and_then(JsonValue::as_u64)
+                .and_then(|id| super::VIEWS.lock().unwrap().get(&(id as u32)).cloned());
+            self.pipeline = None;
+        }
+    }
+    fn animating(&self) -> bool {
+        self.slot.is_some()
+    }
+    fn render(&mut self, f: &mut GpuFrame<'_>) {
+        let Some(slot) = &self.slot else {
+            return;
+        };
+        if self
+            .pipeline
+            .as_ref()
+            .is_none_or(|p| p.format != f.format())
+        {
+            self.pipeline = Some(Pipeline::new(
+                f.device(),
+                f.queue(),
+                f.format(),
+                &slot.program,
+            ));
+            eprintln!(
+                "gamekits.viewport format={:?} pixels={}x{} scale={}",
+                f.format(),
+                f.width(),
+                f.height(),
+                f.scale()
+            );
+        }
+        let bits = slot.pose.load(Ordering::Relaxed);
+        let uniforms = [
+            f32::from_bits(bits as u32),
+            f.height() as f32 / f.width().max(1) as f32,
+            ((bits >> 32) & 1) as f32,
+            ((bits >> 33) & 1) as f32,
+        ];
+        let view = f.target().clone();
+        let queue = f.queue().clone();
+        self.pipeline
+            .as_ref()
+            .unwrap()
+            .draw(&queue, &view, f.encoder(), uniforms, slot.vertices);
+    }
+}

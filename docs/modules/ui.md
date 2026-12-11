@@ -11,6 +11,7 @@ UI 是应用层能力，不是 GameRuntime 的一部分。它负责低频 HUD、
 - `@gamekits/ui-core`
 - `@gamekits/react-ui`
 - `@gamekits/devtools-ui`
+- `@gamekits/nsh-ui`（私有 NSH 视口组件；[后端装配边界](../adr/0068-optional-nsh-viewport.md)）。
 
 核心原则：
 

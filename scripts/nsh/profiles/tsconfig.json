@@ -1,0 +1,1 @@
+{ "extends": "../../../.nsh-cache/types.json", "include": ["*.ts"] }
