@@ -20,31 +20,13 @@ impl RapierScene {
     pub fn advance(&mut self, commands: Vec<u8>, ms: Option<f64>) -> Result<Vec<u8>, String> {
         self.scene.advance(ms, &commands)
     }
-    /// All native ray intersections after membership filtering, with distance and normal.
-    pub fn ray(
-        &self,
-        x: f64,
-        y: f64,
-        z: f64,
-        dx: f64,
-        dy: f64,
-        dz: f64,
-        max: f64,
-        solid: bool,
-        category: u32,
-        mask: u32,
-    ) -> Vec<u8> {
-        self.scene.solver().ray(
-            [x as f32, y as f32, z as f32],
-            [dx as f32, dy as f32, dz as f32],
-            max as f32,
-            solid,
-            [category, mask],
-        )
+    /// Run one explicit filtered spatial query; Web and native use Rapier's query pipeline.
+    pub fn query(&self, packet: Vec<u8>) -> Result<Vec<u8>, String> {
+        self.scene.solver().query(&packet)
     }
-    /// Backend-private binary snapshot including contact caches and island state.
-    pub fn capture(&self) -> Result<Vec<u8>, String> {
-        self.scene.solver().checkpoint()
+    /// Integrity-protected private snapshot including solver state and adapter ID metadata.
+    pub fn capture(&self, metadata: String) -> Result<Vec<u8>, String> {
+        self.scene.solver().checkpoint(&metadata)
     }
     /// Restore a checkpoint of this backend and dimension.
     pub fn restore(&mut self, bytes: Vec<u8>) -> Result<(), String> {

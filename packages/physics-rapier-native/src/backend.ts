@@ -21,7 +21,8 @@ import {
   type RapierWorldFactory,
   type BridgeTiming
 } from "./bridge";
-import { queryRay } from "./query-ray";
+import { spatialQuery } from "./query";
+import { shapeWords, axesMask } from "./shape";
 
 type NativeStats = { lastStep: BridgeTiming };
 type Body = {
@@ -31,8 +32,7 @@ type Body = {
 };
 type Collider = { slot: number; state: PhysicsColliderState };
 type Checkpoint = {
-  version: 1;
-  bytes: Uint8Array;
+  sceneId: string;
   bodyId: number;
   colliderId: number;
   next: number;
@@ -55,7 +55,7 @@ export function createNativeRapierBackend(
       bodies: true,
       colliders: true,
       sensors: true,
-      queries: ["raycast"],
+      queries: ["point", "raycast", "shape-cast", "overlap", "check", "bounds"],
       deterministic: false,
       checkpoints: { captureRestore: true, fullScene: true, deterministicReplay: true },
       bodyCommands: {
@@ -64,7 +64,7 @@ export function createNativeRapierBackend(
         applicationPoint: true,
         wakePolicy: true
       },
-      custom: { shapes: "ball,box,capsule", lockedAxes: false }
+      custom: { shapes: "ball,box,capsule,polygon,polyline", lockedAxes: true }
     }),
     createScene: (config) => open(config ?? {})
   };
@@ -75,6 +75,7 @@ export function createNativeRapierBackend(
       gravity = config.gravity ?? (dim === "2d" ? { x: 0, y: -9.81 } : { x: 0, y: -9.81, z: 0 });
     const world = new World(dim === "2d" ? 2 : 3, ...vec(dim, gravity)),
       ops = new Commands(),
+      queryBuffer = new Commands(),
       bodies = new Map<string, Body>(),
       colliders = new Map<string, Collider>(),
       bySlot = new Map<number, PhysicsColliderState>(),
@@ -181,7 +182,6 @@ export function createNativeRapierBackend(
         check();
         const key = b.id ?? `body-${bodyId++}`;
         if (bodies.has(key)) throw Error("physics.body_duplicate");
-        if (b.lockedAxes?.length) throw Error("physics.native: lockedAxes unsupported");
         const n = slot();
         const userData = b.userData ? clone(b.userData) : undefined;
         ops.put(
@@ -195,7 +195,8 @@ export function createNativeRapierBackend(
           finite(b.gravityScale ?? 1),
           finite(b.damping?.linear ?? 0),
           finite(b.damping?.angular ?? 0),
-          Number(b.continuousCollisionDetection ?? false)
+          Number(b.continuousCollisionDetection ?? false),
+          axesMask(dim, b.lockedAxes)
         );
         bodies.set(key, {
           slot: n,
@@ -264,30 +265,14 @@ export function createNativeRapierBackend(
         if (colliders.has(key)) throw Error("physics.collider_duplicate");
         const parent = c.bodyId === undefined ? 0 : bodies.get(c.bodyId)?.slot;
         if (parent === undefined) throw Error("physics.body_missing");
-        const s = c.shape;
-        let shape: number, size: number[];
-        if (s.type === "box" && (dim === "3d" ? s.depth !== undefined : s.depth === undefined)) {
-          shape = 1;
-          size = [s.width, s.height, s.depth ?? 0];
-        } else if (s.type === "capsule") {
-          shape = 2;
-          size = [s.radius, s.height, 0];
-        } else if ((dim === "3d" && s.type === "sphere") || (dim === "2d" && s.type === "circle")) {
-          shape = 0;
-          size = [s.radius, 0, 0];
-        } else throw Error(`physics.native: unsupported ${dim} shape ${s.type}`);
-        if (size.some((x) => finite(x) < 0) || size[0] === 0)
-          throw Error("physics.native: invalid dimensions");
+        const shape = shapeWords(dim, c.shape);
         const mat = c.material ? materials.get(c.material) : undefined;
         if (c.material && !mat) throw Error("physics.native: unknown material");
         const n = slot();
         const state = { ...clone(c), id: key, enabled: true, sensor: c.sensor ?? false };
+        ops.put(2, n, parent);
+        for (const word of shape) ops.put(word);
         ops.put(
-          2,
-          n,
-          parent,
-          shape,
-          ...size,
           +(c.sensor ?? false),
           ...bits(c.filter, groupNames),
           ...vec(dim, c.offset?.position),
@@ -336,10 +321,9 @@ export function createNativeRapierBackend(
       },
       query(q) {
         check();
-        if (q.type !== "raycast") throw Error(`physics.native: unsupported query ${q.type}`);
         flush();
         lastStep.calls++;
-        return queryRay(world, dim, q, bySlot, groupNames);
+        return spatialQuery(world, dim, q, bySlot, bodies, colliders, queryBuffer, groupNames);
       },
       snapshot: () => ({
         id,
@@ -355,34 +339,41 @@ export function createNativeRapierBackend(
         check();
         flush();
         lastStep.calls++;
-        const bytes = world.capture();
         const p: Checkpoint = {
-          version: 1,
-          bytes,
+          sceneId: id,
           next,
           bodyId,
           colliderId,
           active,
-          bodies: clone([...bodies]),
-          colliders: clone([...colliders])
+          bodies: [...bodies],
+          colliders: [...colliders]
         };
-        return { backend, sceneId: id, byteLength: bytes.length, payload: p };
+        const bytes = world.capture(JSON.stringify(p));
+        return { backend, sceneId: id, byteLength: bytes.length, payload: { version: 2, bytes } };
       },
       restoreCheckpoint(cp: PhysicsSceneCheckpoint) {
         check();
-        const p = cp.payload as Checkpoint;
+        const payload = cp.payload as { version: number; bytes: Uint8Array };
         if (
           cp.backend !== backend ||
           cp.sceneId !== id ||
-          p?.version !== 1 ||
-          !(p.bytes instanceof Uint8Array) ||
-          p.bytes.length !== cp.byteLength
+          payload?.version !== 2 ||
+          !(payload.bytes instanceof Uint8Array) ||
+          payload.bytes.length !== cp.byteLength ||
+          cp.byteLength < 16
         )
           throw Error("physics.native: incompatible checkpoint");
-        const savedBodies = clone(p.bodies),
-          savedColliders = clone(p.colliders);
+        const bytes = payload.bytes,
+          len = new DataView(bytes.buffer, bytes.byteOffset + 8, 4).getUint32(0, true);
+        if (len > bytes.length - 16) throw Error("physics.native: invalid checkpoint header");
+        const p: Checkpoint = JSON.parse(new TextDecoder().decode(bytes.subarray(12, 12 + len)));
+        if (p.sceneId !== id || !Array.isArray(p.bodies) || !Array.isArray(p.colliders))
+          throw Error("physics.native: mismatched checkpoint metadata");
+        const savedBodies = new Map(p.bodies),
+          savedColliders = new Map(p.colliders);
+        // All decoding and validation precedes mutation. Rust verifies the checksum and deserializes a candidate world before swapping.
         lastStep.calls++;
-        world.restore(p.bytes);
+        world.restore(bytes);
         ops.size = 0;
         next = p.next;
         bodyId = p.bodyId;
@@ -408,6 +399,7 @@ export function createNativeRapierBackend(
         bySlot.clear();
         rows.clear();
         ops.release();
+        queryBuffer.release();
         frame = new Float32Array();
         world.dispose();
       }

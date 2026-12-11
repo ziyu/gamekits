@@ -11,18 +11,32 @@ const [app = "survey", target = "web", operation = "package", ...flags] = proces
 if (
   !["survey", "relay"].includes(app) ||
   !["web", "ios", "ios-simulator", "macos"].includes(target) ||
-  !["package", "test", "stage", "replay"].includes(operation)
+  !["package", "test", "stage", "replay", "sandbox-physics"].includes(operation)
 )
   throw Error(
-    "usage: node scripts/nsh/build.mjs survey|relay web|macos|ios-simulator|ios [package|test|stage|replay] [NSH flags]"
+    "usage: node scripts/nsh/build.mjs survey|relay web|macos|ios-simulator|ios [package|test|stage|replay|sandbox-physics] [NSH flags]"
   );
 const cache = resolve(".nsh-cache"),
   source = resolve(`fixtures/nsh-conformance/${app}`),
-  replay = operation === "replay",
-  stage = resolve(cache, `${replay ? "replay-apps" : "apps"}/${target}/${app}`);
+  sandbox = operation === "sandbox-physics",
+  replay = operation === "replay" || sandbox,
+  stage = resolve(cache, sandbox ? "sandbox-apps" : replay ? "replay-apps" : "apps", target, app);
 const plugin = resolve("native/gamekits-nsh"),
   web = target === "web";
 mkdirSync(stage, { recursive: true });
+// Cargo locks compilation, not the later nsh test processes that reopen the host binary.
+// A physics-only host and the viewport host have the same filename in the shared target dir.
+if (!web && process.platform === "darwin" && process.env.GAMEKITS_NSH_BUILD_LOCK !== cache) {
+  exec(
+    "/usr/bin/lockf",
+    ["-k", resolve(cache, "native-build.lock"), process.execPath, ...process.argv.slice(1)],
+    {
+      env: { ...process.env, GAMEKITS_NSH_BUILD_LOCK: cache },
+      stdio: "inherit"
+    }
+  );
+  process.exit(0);
+}
 writeTypeConfig(cache);
 if (!web) {
   copyFileSync("scripts/nsh/locks/native.nsh.lock", `${stage}/nsh.lock`);
@@ -38,9 +52,11 @@ const write = (path, data) =>
 const manifest = JSON.parse(readFileSync(`${source}/app.json`));
 const domain = await build({
   entryPoints: [
-    operation === "replay"
-      ? "fixtures/nsh-conformance/probes/replay-entry.ts"
-      : "fixtures/nsh-conformance/scene/game.ts"
+    sandbox
+      ? "fixtures/nsh-conformance/sandbox/entry.ts"
+      : replay
+        ? "fixtures/nsh-conformance/probes/replay-entry.ts"
+        : "fixtures/nsh-conformance/scene/game.ts"
   ],
   outfile: `${stage}/domain.js`,
   format: "esm",
@@ -52,6 +68,7 @@ const domain = await build({
   external: ["gamekits-nsh"],
   loader: { ".wgsl": "text" },
   define: { "process.env.NODE_ENV": '"production"' },
+  inject: sandbox && !web ? [resolve("scripts/nsh/profiles/clone-data.ts")] : [],
   plugins: [isolatedKoota()],
   metafile: true,
   logLevel: "silent"
@@ -63,9 +80,7 @@ const alias = {
   "@gamekits/nsh-profile": rel(`scripts/nsh/profiles/${web ? "web" : "native"}.ts`)
 };
 const graph = await build({
-  entryPoints: [
-    operation === "replay" ? "fixtures/nsh-conformance/probes/Replay.tsx" : `${source}/App.tsx`
-  ],
+  entryPoints: [replay ? "fixtures/nsh-conformance/probes/Replay.tsx" : `${source}/App.tsx`],
   bundle: true,
   write: false,
   metafile: true,
@@ -122,7 +137,7 @@ writeFileSync(
 if (web) copyFileSync("scripts/nsh/profiles/web-host.js", `${stage}/web-host.js`);
 if (existsSync("fixtures/nsh-conformance/scene/controls.test.tsx"))
   copyFileSync("fixtures/nsh-conformance/scene/controls.test.tsx", `${stage}/controls.test.tsx`);
-if (operation === "replay") {
+if (replay) {
   const dir = "fixtures/nsh-conformance/probes";
   for (const f of ["Replay.tsx", "replay.test.tsx"]) copyFileSync(`${dir}/${f}`, `${stage}/${f}`);
   copyFileSync(process.env.RAPIER_INCOMING || `${dir}/incoming.json`, `${stage}/incoming.json`);
@@ -155,7 +170,7 @@ if (operation !== "stage")
       ? ["package", ".", "--target", target, "--out", resolve(cache, `out/${target}`), ...flags]
       : [
           "test",
-          operation === "replay" ? "replay.test.tsx" : "controls.test.tsx",
+          replay ? "replay.test.tsx" : "controls.test.tsx",
           "--target",
           target === "ios-simulator" ? "ios" : target,
           ...flags

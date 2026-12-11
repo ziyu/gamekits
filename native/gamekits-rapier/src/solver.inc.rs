@@ -73,19 +73,15 @@ impl World {
                         .linear_damping(r.scalar()?)
                         .angular_damping(r.scalar()?)
                         .ccd_enabled(r.id()? != 0)
+                        .locked_axes(
+                            LockedAxes::from_bits(r.id()? as u8).ok_or("invalid axis mask")?,
+                        )
                         .user_data(id as u128);
                     self.bodies.insert(id, self.w.insert_body(desc));
                 }
                 2 => {
                     let parent = r.id()?;
-                    let shape = r.id()?;
-                    let size = r.array()?;
-                    let mut desc = match shape {
-                        0 => ColliderBuilder::ball(size[0]),
-                        1 => cuboid(size),
-                        2 => ColliderBuilder::capsule_y(size[1] / 2., size[0]),
-                        _ => return Err("unsupported shape".into()),
-                    };
+                    let mut desc = ColliderBuilder::new(read_shape(&mut r)?);
                     let sensor = r.id()? != 0;
                     let g = groups(r.id()?, r.id()?);
                     let pos = vecn(r.array()?);
@@ -175,8 +171,6 @@ impl World {
                             let p = Pose::from_parts(vecn(r.array()?), rotation(r.array()?));
                             if c.parent().is_some() {
                                 c.set_position_wrt_parent(p)
-                            } else {
-                                c.set_position(p)
                             }
                         }
                         _ => unreachable!(),
@@ -228,29 +222,35 @@ impl crate::Solver for World {
         }
         Ok(out)
     }
-    fn ray(&self, o: [f32; 3], v: [f32; 3], dist: f32, solid: bool, g: [u32; 2]) -> Vec<u8> {
-        let mut out = Vec::new();
-        let ray = Ray::new(vecn(o), vecn(v));
-        for (_, c, hit) in self.w.intersect_ray(
-            ray,
-            dist,
-            solid,
-            QueryFilter::default().groups(groups(g[0], g[1])),
-        ) {
-            floats(&mut out, [c.user_data as f32, hit.time_of_impact]);
-            floats(&mut out, xyz(hit.normal));
-        }
-        out
+    fn query(&self, packet: &[u8]) -> Result<Vec<u8>, String> {
+        self.spatial(packet)
     }
-    fn checkpoint(&self) -> Result<Vec<u8>, String> {
+    fn checkpoint(&self, metadata: &str) -> Result<Vec<u8>, String> {
+        let length = u32::try_from(metadata.len()).map_err(|_| "metadata too large")?;
         let mut out = Vec::from(CHECKPOINT.as_slice());
+        out.extend_from_slice(&length.to_le_bytes());
+        out.extend_from_slice(metadata.as_bytes());
         bincode::serialize_into(&mut out, &self.w).map_err(|e| e.to_string())?;
+        let crc = crc32fast::hash(&out);
+        out.extend_from_slice(&crc.to_le_bytes());
         Ok(out)
     }
     fn restore(&mut self, bytes: &[u8]) -> Result<(), String> {
-        let bytes = bytes
+        let (data, crc) = bytes
+            .split_last_chunk::<4>()
+            .ok_or("truncated checkpoint")?;
+        if crc32fast::hash(data) != u32::from_le_bytes(*crc) {
+            return Err("checkpoint integrity mismatch".into());
+        }
+        let data = data
             .strip_prefix(CHECKPOINT.as_slice())
             .ok_or("wrong native checkpoint dimension or version")?;
+        let (size, tail) = data
+            .split_first_chunk::<4>()
+            .ok_or("missing checkpoint metadata")?;
+        let bytes = tail
+            .get(u32::from_le_bytes(*size) as usize..)
+            .ok_or("bad checkpoint metadata length")?;
         let w: PhysicsWorld = bincode::DefaultOptions::new()
             .with_fixint_encoding()
             .with_limit(64 << 20)

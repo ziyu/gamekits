@@ -5,8 +5,8 @@ function App() {
   const message = signal("running"),
     report = signal("");
   void loadPhysics()
-    .then((physics) => {
-      report.set(JSON.stringify(recordReplay(physics, portable as Transfer)));
+    .then(async (physics) => {
+      report.set(JSON.stringify(await recordReplay(physics, portable as Transfer)));
       message.set("complete");
     })
     .catch((e) => {

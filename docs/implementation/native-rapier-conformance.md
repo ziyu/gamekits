@@ -2,6 +2,8 @@
 
 状态：Closed。**原生 Rapier F3 在已测的 2D/3D 契约子集通过；不代表完整 Sandbox 替换、iPhone 真机或发货门禁通过。** 起点 `bd22cd78819e19f6510dc62ed38fbb363bc3e1d8`，未迁移 `apps/*`。物理与绘制是独立的装配选项，见 [ADR 0069](../adr/0069-native-rapier-scenes.md)。
 
+原 Sandbox 角色、战斗和多人投射体消费路径的后续验证见[物理回归矩阵](sandbox-physics-parity.md)。本文以下限制和测量仅对应本次历史基线。
+
 ## 固定的实际实现
 
 | 组件 | 固定依据 | 选择及差异 |

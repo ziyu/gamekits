@@ -3,11 +3,12 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { compareSandbox } from "./compare-sandbox.mjs";
 const dir = resolve(process.env.RAPIER_EVIDENCE || ".nsh-cache/f3-rapier");
 mkdirSync(dir, { recursive: true });
 const [action = "run", extra] = process.argv.slice(2);
-function execute(target, label, incoming) {
-  const args = ["scripts/nsh/build.mjs", "survey", target, "replay", "-v"];
+function execute(target, label, incoming, operation = "replay") {
+  const args = ["scripts/nsh/build.mjs", "survey", target, operation, "-v"];
   if (target === "web")
     args.push(
       "--browser",
@@ -34,6 +35,7 @@ function execute(target, label, incoming) {
   if (!json) throw Error(`Missing app VM replay in ${dir}/${label}.log`);
   const result = JSON.parse(json);
   writeFileSync(`${dir}/${label}.json`, JSON.stringify(result, null, 2) + "\n");
+  if (operation === "sandbox-physics") return result;
   writeFileSync(
     `${dir}/${label}.portable.json`,
     JSON.stringify(Object.fromEntries(result.runs.map((r) => [r.dim, r.snapshot])), null, 2) + "\n"
@@ -108,7 +110,41 @@ function gate(web, native, reverse) {
     cyclesPerDimension: 20
   };
 }
-if (action === "target") {
+if (action === "sandbox") {
+  if (extra === "compare") {
+    const baseline = JSON.parse(
+      readFileSync(
+        new URL(
+          "../../docs/implementation/sandbox-physics/unsealed-web-baseline.json",
+          import.meta.url
+        )
+      )
+    );
+    const current = load("sandbox-web");
+    assert.equal(current.seed, baseline.seed);
+    for (const [section, expected] of Object.entries(baseline.results)) {
+      const actual = current.results[section];
+      // Adding early corruption rejection must not change even one trajectory or ID on this pinned Web runtime.
+      if (section.startsWith("island-")) {
+        const { rejected: _old, ...before } = expected;
+        const { rejected: _new, ...after } = actual;
+        assert.deepEqual(after, before, `Web baseline: ${section}`);
+      } else assert.deepEqual(actual, expected, `Web baseline: ${section}`);
+    }
+    const summary = {
+      ...compareSandbox(current, load("sandbox-macos")),
+      frozenWebSections: Object.keys(baseline.results).length
+    };
+    writeFileSync(`${dir}/sandbox-comparison.json`, JSON.stringify(summary, null, 2) + "\n");
+    console.log(summary);
+    if (!summary.passed) process.exitCode = 1;
+  } else if (extra === "web" || extra === "macos") {
+    const r = execute(extra, `sandbox-${extra}`, undefined, "sandbox-physics");
+    console.log(
+      Object.fromEntries(Object.entries(r.results).map(([k, v]) => [k, v.error ?? "executed"]))
+    );
+  } else throw Error("sandbox web|macos|compare");
+} else if (action === "target") {
   const [target, label, incoming] = process.argv.slice(3);
   execute(target, label, incoming);
 } else if (action === "run" || action === "compare") {

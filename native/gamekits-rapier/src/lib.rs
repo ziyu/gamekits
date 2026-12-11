@@ -7,15 +7,8 @@ mod wire;
 
 pub trait Solver {
     fn advance(&mut self, dt_ms: Option<f64>, commands: &[u8]) -> Result<Vec<u8>, String>;
-    fn ray(
-        &self,
-        origin: [f32; 3],
-        dir: [f32; 3],
-        distance: f32,
-        solid: bool,
-        groups: [u32; 2],
-    ) -> Vec<u8>;
-    fn checkpoint(&self) -> Result<Vec<u8>, String>;
+    fn query(&self, packet: &[u8]) -> Result<Vec<u8>, String>;
+    fn checkpoint(&self, metadata: &str) -> Result<Vec<u8>, String>;
     fn restore(&mut self, bytes: &[u8]) -> Result<(), String>;
     fn counts(&self) -> [u32; 2];
 }

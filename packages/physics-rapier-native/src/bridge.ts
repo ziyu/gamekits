@@ -8,19 +8,8 @@ import type {
 /** One synchronous VM boundary. No NSH types in the adapter or the domain. */
 export interface RapierWorldPort {
   advance(commands: Uint8Array, ms?: number | null): Uint8Array;
-  ray(
-    x: number,
-    y: number,
-    z: number,
-    dx: number,
-    dy: number,
-    dz: number,
-    max: number,
-    solid: boolean,
-    category: number,
-    mask: number
-  ): Uint8Array;
-  capture(): Uint8Array;
+  query(packet: Uint8Array): Uint8Array;
+  capture(metadata: string): Uint8Array;
   restore(bytes: Uint8Array): void;
   dispose(): void;
 }
