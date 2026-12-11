@@ -3,6 +3,7 @@ import { Dialog, Input } from "nsh/base";
 import { GameViewport } from "@gamekits/nsh-ui";
 import { Frames, Surface } from "@gamekits/nsh-profile";
 import { createSurvey, loadPhysics, type SurveyPhysics } from "survey-domain";
+import { FieldPanel } from "../services/FieldPanel";
 
 function Control(props: { id: string; label: string; run: () => void }) {
   return (
@@ -150,6 +151,15 @@ function Instrument(props: {
             modal.set(true);
           }}
         />
+        <If when={session.field}>
+          {(field) => (
+            <FieldPanel
+              field={field()}
+              revision={revision}
+              focus={(open) => session.focus(open ? "modal" : "ui")}
+            />
+          )}
+        </If>
         <Control id="disconnect" label="断开会话" run={props.disconnect} />
       </View>
       <Dialog

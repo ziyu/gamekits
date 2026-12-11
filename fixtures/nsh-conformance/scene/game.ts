@@ -8,6 +8,8 @@ import { createUiRuntime, type UiFocusScope } from "@gamekits/ui-core";
 import shader from "./mesh.wgsl";
 import { instrumentPhysics, FIXED_MS } from "./physics";
 import type { SurveyPhysics } from "survey-physics";
+import { servicesProfile } from "survey-services";
+import { createFieldServices } from "../services/field-services";
 export { loadPhysics } from "survey-physics";
 export type { SurveyPhysics } from "survey-physics";
 
@@ -85,9 +87,45 @@ export function createSurvey(
       }
     ]
   });
+  const field =
+    servicesProfile &&
+    createFieldServices(
+      id,
+      servicesProfile(id),
+      state,
+      () => game.clock.snapshot(),
+      (s) => game.clock.restore(s),
+      changed
+    );
   const host = createAppHost({
     id,
     services: [
+      ...(field
+        ? [
+            {
+              key: { id: "asset" },
+              service: field.assets,
+              lifecycle: { id: "asset", dispose: field.releaseAssets }
+            },
+            {
+              key: { id: "save" },
+              service: field.save,
+              lifecycle: { id: "save", dispose: field.closeStore }
+            },
+            {
+              key: { id: "audio" },
+              service: field.audio,
+              lifecycle: {
+                id: "audio",
+                dependencies: ["asset"],
+                start: field.start,
+                stop: field.stop,
+                tick: (_ctx: unknown, f: { delta: number }) => field.tick(f.delta),
+                dispose: field.dispose
+              }
+            }
+          ]
+        : []),
       {
         key: { id: "input" },
         service: input,
@@ -153,6 +191,7 @@ export function createSurvey(
   }
   return {
     host,
+    field,
     state,
     focus,
     action,

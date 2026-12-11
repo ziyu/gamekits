@@ -13,6 +13,10 @@ use std::sync::{
 mod physics;
 #[cfg(feature = "physics-rapier")]
 use physics::RapierScene;
+#[cfg(all(feature = "pcm-output", target_os = "macos"))]
+mod pcm;
+#[cfg(feature = "slot-files")]
+mod slots;
 
 #[cfg(feature = "viewport-wgpu")]
 mod renderer;
@@ -70,6 +74,10 @@ impl Frames {
 
 #[native_module("gamekits-nsh")]
 fn native(registry: &mut Registry) {
+    #[cfg(all(feature = "pcm-output", target_os = "macos"))]
+    registry.class::<pcm::PcmOutput>();
+    #[cfg(feature = "slot-files")]
+    registry.module::<slots::SlotFiles>();
     #[cfg(feature = "physics-rapier")]
     registry.class::<RapierScene>();
     #[cfg(feature = "viewport-wgpu")]

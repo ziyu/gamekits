@@ -5,6 +5,7 @@ import { relative, resolve } from "node:path";
 import pins from "./pins.json" with { type: "json" };
 import { isolatedKoota } from "./isolated-koota.mjs";
 import { writeTypeConfig } from "./type-config.mjs";
+import { stageAudio } from "./audio-content.mjs";
 const require = createRequire(import.meta.url),
   { build } = createRequire(require.resolve("vite/package.json"))("esbuild");
 const [app = "survey", target = "web", operation = "package", ...flags] = process.argv.slice(2);
@@ -50,6 +51,10 @@ const rel = (file) => "./" + relative(stage, resolve(file));
 const write = (path, data) =>
   writeFileSync(resolve(stage, path), JSON.stringify(data, null, 2) + "\n");
 const manifest = JSON.parse(readFileSync(`${source}/app.json`));
+const desktopServices = !replay && (web || target === "macos");
+if (desktopServices) stageAudio(stage);
+else writeFileSync(`${stage}/audio-content.ts`, "export const content = [];\n");
+writeFileSync(`${stage}/no-services.ts`, "export const servicesProfile = undefined;\n");
 const domain = await build({
   entryPoints: [
     sandbox
@@ -64,16 +69,23 @@ const domain = await build({
   target: "es2022",
   bundle: true,
   tsconfig: "tsconfig.base.json",
-  alias: { "survey-physics": resolve(`scripts/nsh/profiles/physics.${web ? "web" : "native"}.ts`) },
-  external: ["gamekits-nsh"],
+  alias: {
+    "survey-physics": resolve(`scripts/nsh/profiles/physics.${web ? "web" : "native"}.ts`),
+    "survey-services": desktopServices
+      ? resolve(`scripts/nsh/profiles/services.${web ? "web" : "native"}.ts`)
+      : `${stage}/no-services.ts`
+  },
+  external: ["gamekits-nsh", "survey-content", "crypto", "fs/promises", "path"],
   loader: { ".wgsl": "text" },
   define: { "process.env.NODE_ENV": '"production"' },
-  inject: sandbox && !web ? [resolve("scripts/nsh/profiles/clone-data.ts")] : [],
+  inject:
+    !web && (sandbox || desktopServices) ? [resolve("scripts/nsh/profiles/clone-data.ts")] : [],
   plugins: [isolatedKoota()],
   metafile: true,
   logLevel: "silent"
 });
 const alias = {
+  "survey-content": "./audio-content.ts",
   "survey-domain": "./domain.js",
   "survey-replay": "./domain.js",
   "@gamekits/nsh-ui": rel("packages/nsh-ui/src/GameViewport.tsx"),
@@ -87,7 +99,9 @@ const graph = await build({
   jsx: "preserve",
   format: "esm",
   platform: "browser",
-  external: ["nsh", "nsh/*", "gamekits-nsh"],
+  external: ["nsh", "nsh/*", "gamekits-nsh", "crypto", "fs/promises", "path"],
+  loader: { ".wav": "file" },
+  outdir: stage,
   alias: Object.fromEntries(Object.entries(alias).map(([k, v]) => [k, resolve(stage, v)]))
 });
 for (const path of [...Object.keys(domain.metafile.inputs), ...Object.keys(graph.metafile.inputs)])
@@ -102,18 +116,40 @@ const native = web
         ...manifest.dependencies,
         "gamekits-nsh": {
           path: rel(plugin),
-          features: replay ? ["physics-rapier"] : ["viewport-wgpu", "physics-rapier"]
+          features: replay
+            ? ["physics-rapier"]
+            : [
+                "viewport-wgpu",
+                "physics-rapier",
+                ...(desktopServices ? ["pcm-output", "slot-files"] : [])
+              ]
         }
       }
     };
 write("nsh.json", {
   ...manifest,
+  ...(desktopServices && !web && process.env.NSH_F4_DATA_DIR
+    ? { dataDir: resolve(process.env.NSH_F4_DATA_DIR) }
+    : {}),
   ...(replay ? { id: "org.gamekits.rapierreplay", name: "RapierReplay" } : {}),
   nsh: "=0.9.0",
   resolve: { alias },
   ...native,
   capabilities: {
     ...manifest.capabilities,
+    ...(desktopServices
+      ? {
+          audio: true,
+          ...(!web
+            ? {
+                fs: {
+                  read: ["${dataDir}/field-instrument"],
+                  write: ["${dataDir}/field-instrument"]
+                }
+              }
+            : {})
+        }
+      : {}),
     windows: manifest.capabilities?.windows ?? true,
     ...(web
       ? {

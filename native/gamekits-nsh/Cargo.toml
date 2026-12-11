@@ -8,9 +8,14 @@ publish = false
 default = []
 viewport-wgpu = ["dep:nsh-gpu", "dep:viewport-wgpu"]
 physics-rapier = ["dep:gamekits-rapier"]
+pcm-output = ["dep:gamekits-audio"]
+slot-files = []
 
 [dependencies]
 nsh-core = "=0.9.0"
 nsh-gpu = { version = "=0.9.0", optional = true }
 viewport-wgpu = { path = "../viewport-wgpu", optional = true }
 gamekits-rapier = { path = "../gamekits-rapier", optional = true }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+gamekits-audio = { path = "../gamekits-audio", features = ["device"], optional = true }
