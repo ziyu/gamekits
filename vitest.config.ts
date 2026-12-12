@@ -137,6 +137,12 @@ export default defineConfig({
         .pathname,
       "@gamekits/platform-tauri": new URL("./packages/platform-tauri/src/index.ts", import.meta.url)
         .pathname,
+      "@gamekits/platform-nsh": new URL("./packages/platform-nsh/src/index.ts", import.meta.url)
+        .pathname,
+      "@gamekits/nsh-ui/input": new URL(
+        "./packages/nsh-ui/src/input/nsh-input-source.ts",
+        import.meta.url
+      ).pathname,
       "@gamekits/renderer-core": new URL("./packages/renderer-core/src/index.ts", import.meta.url)
         .pathname,
       "@gamekits/renderer-phaser": new URL(

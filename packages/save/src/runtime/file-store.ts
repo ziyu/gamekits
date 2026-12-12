@@ -4,11 +4,19 @@ import { createMissingSlotError, createSaveError } from "./errors";
 import { serializeStoreMutation } from "./store-queue";
 import type { SaveSlotSummary, SaveStore } from "./types";
 
+export type PlatformFileSaveStoreDiagnostic = {
+  code: "save.corrupted";
+  slotId: string;
+  message: string;
+  cause?: unknown;
+};
+
 export type PlatformFileSaveStoreOptions = {
   fs: PlatformFileSystem;
   path: PlatformPath;
   directory?: string;
   baseDir?: FsBaseDir;
+  onDiagnostic?: ((event: PlatformFileSaveStoreDiagnostic) => void) | undefined;
 };
 
 type SlotRecord = { format: "gamekits.slot.v1"; data: string; metadata: SaveSlotSummary };
@@ -43,20 +51,39 @@ export function createPlatformFileSaveStore(options: PlatformFileSaveStoreOption
       if (!(await fs.exists(directory, fsOptions))) return [];
       const entries = await fs.listDir(directory, fsOptions);
       const summaries = new Map<string, SaveSlotSummary>();
+      const emitCorrupted = (slotId: string, message: string, cause: unknown): void => {
+        try {
+          options.onDiagnostic?.({ code: "save.corrupted", slotId, message, cause });
+        } catch {
+          /* Diagnostics never abort slot listing. */
+        }
+      };
       for (const entry of entries) {
         if (!entry.isFile || !entry.name.endsWith(".json")) continue;
         const id = entry.name.slice(0, -5);
         if (await fs.exists(slotPath(id, "slot"), fsOptions)) continue;
         if (!(await fs.exists(slotPath(id, "save"), fsOptions))) continue;
-        const metadata = JSON.parse(
-          await fs.readText(slotPath(id, "json"), fsOptions)
-        ) as SaveSlotSummary;
-        if (metadata?.id === id) summaries.set(id, metadata);
+        try {
+          const metadata = JSON.parse(
+            await fs.readText(slotPath(id, "json"), fsOptions)
+          ) as SaveSlotSummary;
+          if (metadata?.id === id) {
+            summaries.set(id, metadata);
+          } else {
+            emitCorrupted(id, "Legacy slot metadata id mismatch", undefined);
+          }
+        } catch (error) {
+          emitCorrupted(id, "Failed to parse legacy slot metadata", error);
+        }
       }
       for (const entry of entries) {
         if (!entry.isFile || !entry.name.endsWith(".slot")) continue;
         const id = entry.name.slice(0, -5);
-        summaries.set(id, (await readRecord(id)).metadata);
+        try {
+          summaries.set(id, (await readRecord(id)).metadata);
+        } catch (error) {
+          emitCorrupted(id, "Failed to read slot record", error);
+        }
       }
       return [...summaries.values()];
     },

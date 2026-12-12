@@ -1,1 +1,4 @@
-{ "extends": "../../.nsh-cache/types.json", "include": ["src/**/*.tsx"] }
+{
+  "extends": "../../.nsh-cache/types.json",
+  "include": ["src/**/*.ts", "src/**/*.tsx"]
+}

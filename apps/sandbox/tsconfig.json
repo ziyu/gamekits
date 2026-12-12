@@ -7,6 +7,7 @@
     "jsx": "react-jsx"
   },
   "include": ["src"],
+  "exclude": ["src/nsh"],
   "references": [
     { "path": "../../packages/camera-core" },
     { "path": "../../packages/character-controller" },

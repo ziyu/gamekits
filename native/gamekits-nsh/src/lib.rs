@@ -20,6 +20,8 @@ mod slots;
 
 #[cfg(feature = "viewport-wgpu")]
 mod renderer;
+#[cfg(feature = "viewport-wgpu")]
+mod viewport_host;
 
 // Each mount receives a unique mailbox. Only the complete latest pose crosses threads;
 // no JS storage, window, surface, queue or per-frame event is retained by the plugin.
@@ -83,5 +85,7 @@ fn native(registry: &mut Registry) {
     #[cfg(feature = "viewport-wgpu")]
     registry
         .module::<Frames>()
-        .gpu_renderer("gamekits.viewport", renderer::Viewport::default);
+        .module::<viewport_host::ViewportHost>()
+        .gpu_renderer("gamekits.viewport", renderer::Viewport::default)
+        .gpu_renderer("gamekits.wgpu", renderer::WgpuStageRenderer::default);
 }

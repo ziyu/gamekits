@@ -3,7 +3,11 @@ import { GameError } from "@gamekits/core";
 import type { DriverCapabilities, DriverLifecyclePhase } from "@gamekits/driver-core";
 import type { InputSourceAdapter } from "@gamekits/input-core";
 import type { RendererBootContext } from "@gamekits/renderer-core";
-import { createWgpuAssetLoaderAdapter, createWgpuMeshRegistry } from "./assets";
+import {
+  createWgpuAssetLoaderAdapter,
+  createWgpuMeshRegistry,
+  createWgpuTextureRegistry
+} from "./assets";
 import { createWgpuCameraAdapter3D } from "./camera3d";
 import { createWgpuRenderer } from "./create-wgpu-renderer";
 import { createWgpuInputSource } from "./input-source";
@@ -37,6 +41,7 @@ export function createWgpuDriver(options: WgpuDriverOptions = {}): WgpuGameDrive
   const cameraBuffer = new Float32Array(WGPU_CAMERA_STRIDE);
   const activeInputSources = new Set<InputSourceAdapter>();
   const meshRegistry = createWgpuMeshRegistry(driverId);
+  const textureRegistry = createWgpuTextureRegistry();
 
   const getBridge = (): WgpuNativeHostBridge | undefined => {
     bridge ??= resolveGlobalWgpuHostBridge();
@@ -46,7 +51,8 @@ export function createWgpuDriver(options: WgpuDriverOptions = {}): WgpuGameDrive
   const assetLoader = createWgpuAssetLoaderAdapter({
     id: `${driverId}.assets`,
     bridge: getBridge,
-    registry: meshRegistry
+    registry: meshRegistry,
+    textureRegistry
   });
 
   const renderer = createWgpuRenderer({
@@ -158,6 +164,13 @@ export function createWgpuDriver(options: WgpuDriverOptions = {}): WgpuGameDrive
         }
       }
       meshRegistry.clear();
+      for (const assetId of textureRegistry.assetIds()) {
+        const reg = textureRegistry.unregister(assetId);
+        if (reg) {
+          activeBridge?.unloadTexture?.(reg.assetId);
+        }
+      }
+      textureRegistry.clear();
       renderer.destroy();
       bridge?.dispose?.();
       bridge = undefined;

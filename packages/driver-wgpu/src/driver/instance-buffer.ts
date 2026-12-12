@@ -471,7 +471,16 @@ export function createWgpuInstanceStore(
       }
       if (state.visible !== undefined) {
         record.visible = state.visible;
-        data[base + 7] = state.visible ? 1 : 0;
+      }
+      if ("poseSlot" in state) {
+        record.poseSlot = state.poseSlot;
+      }
+      if (state.visible !== undefined || "poseSlot" in state) {
+        data[base + 7] = !record.visible
+          ? 0
+          : record.poseSlot !== undefined
+            ? record.poseSlot + 2
+            : 1;
       }
       if (state.scale) {
         if (state.scale.x !== undefined) data[base + 8] = state.scale.x;

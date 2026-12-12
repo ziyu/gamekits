@@ -1,7 +1,7 @@
 use nsh_core::JsonValue;
 use nsh_gpu::{GpuFrame, GpuRenderer};
 use std::sync::{Arc, atomic::Ordering};
-use viewport_wgpu::Pipeline;
+use viewport_wgpu::{Pipeline, ViewportRenderer};
 
 #[derive(Default)]
 pub struct Viewport {
@@ -61,5 +61,77 @@ impl GpuRenderer for Viewport {
             .as_ref()
             .unwrap()
             .draw(&queue, &view, f.encoder(), uniforms, slot.vertices);
+    }
+}
+
+#[derive(Default)]
+pub struct WgpuStageRenderer {
+    slot: Option<Arc<super::viewport_host::WgpuSlot>>,
+    renderer: Option<ViewportRenderer>,
+}
+
+impl Drop for WgpuStageRenderer {
+    fn drop(&mut self) {
+        eprintln!("gamekits.wgpu renderer dropped");
+    }
+}
+
+impl GpuRenderer for WgpuStageRenderer {
+    fn set_prop(&mut self, name: &str, value: Option<&JsonValue>) {
+        if name == "slot" {
+            self.slot = value
+                .and_then(JsonValue::as_u64)
+                .and_then(|id| super::viewport_host::WGPU_SLOTS.lock().unwrap().get(&(id as u32)).cloned());
+            self.renderer = None;
+        }
+    }
+
+    fn animating(&self) -> bool {
+        self.slot.is_some()
+    }
+
+    fn render(&mut self, f: &mut GpuFrame<'_>) {
+        let Some(slot) = &self.slot else {
+            return;
+        };
+        if self
+            .renderer
+            .as_ref()
+            .is_none_or(|r| r.format != f.format())
+        {
+            self.renderer = Some(ViewportRenderer::new(
+                f.device(),
+                f.queue(),
+                f.format(),
+                f.width(),
+                f.height(),
+            ));
+            eprintln!(
+                "gamekits.wgpu format={:?} pixels={}x{} scale={}",
+                f.format(),
+                f.width(),
+                f.height(),
+                f.scale()
+            );
+        }
+
+        let (resources, frame) = {
+            let mut guard = slot.state.lock().unwrap();
+            let resources = std::mem::take(&mut guard.pending_resources);
+            let frame = guard.frame.clone();
+            (resources, frame)
+        };
+
+        let device = f.device().clone();
+        let queue = f.queue().clone();
+        let view = f.target().clone();
+        let width = f.width();
+        let height = f.height();
+        let renderer = self.renderer.as_mut().unwrap();
+        for cmd in resources {
+            renderer.apply_resource_command(&device, &queue, cmd);
+        }
+        let stats = renderer.render(&device, &queue, &view, f.encoder(), width, height, &frame);
+        slot.state.lock().unwrap().stats = stats;
     }
 }

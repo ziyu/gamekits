@@ -1,5 +1,8 @@
 // Page-side registration, not an application renderer or second event loop.
+import { registerWebWgpuViewport } from "./web-wgpu-renderer.js";
+
 export function createHost(player) {
+  const handleWgpuPost = registerWebWgpuViewport(player);
   const programs = new Map(),
     slots = new Map();
   player.registerComponent("gamekits.viewport", () => {
@@ -133,6 +136,7 @@ export function createHost(player) {
       throw new Error(`Unsupported viewport host call: ${name}`);
     },
     post(name, msg) {
+      if (handleWgpuPost(name, msg)) return;
       const slot = slots.get(msg.slot);
       if (name === "viewport.open") {
         programs.set(msg.slot, msg);

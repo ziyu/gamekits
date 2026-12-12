@@ -1,0 +1,4 @@
+{
+  "extends": "../../.nsh-cache/types.json",
+  "include": ["src/nsh/**/*.ts", "src/nsh/**/*.tsx", "src/runtime/bridge.ts", "src/runtime/types.ts"]
+}

@@ -1223,6 +1223,12 @@ importers:
       '@gamekits/app-host':
         specifier: workspace:*
         version: link:../app-host
+      '@gamekits/input-core':
+        specifier: workspace:*
+        version: link:../input-core
+      '@gamekits/ui-core':
+        specifier: workspace:*
+        version: link:../ui-core
 
   packages/physics-core:
     dependencies:
@@ -1285,6 +1291,15 @@ importers:
       '@gamekits/core':
         specifier: workspace:*
         version: link:../core
+
+  packages/platform-nsh:
+    dependencies:
+      '@gamekits/platform-core':
+        specifier: workspace:*
+        version: link:../platform-core
+      '@gamekits/save':
+        specifier: workspace:*
+        version: link:../save
 
   packages/platform-tauri:
     dependencies:

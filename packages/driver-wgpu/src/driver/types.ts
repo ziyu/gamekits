@@ -81,7 +81,155 @@ export type WgpuMeshRegistration = {
   vertexCount: number;
   indexCount: number;
   hasTexture?: boolean;
+  hasSkin?: boolean;
+  animationClips?: string[];
 };
+
+export type WgpuTextureRegistration = {
+  assetId: string;
+  width: number;
+  height: number;
+};
+
+export type WgpuSceneLighting = {
+  clear: readonly [number, number, number, number];
+  keyDirection: readonly [number, number, number, number];
+  fillDirection: readonly [number, number, number, number];
+  keyColor: readonly [number, number, number, number];
+  fillColor: readonly [number, number, number, number];
+  sky: readonly [number, number, number, number];
+  ground: readonly [number, number, number, number];
+  fog: readonly [number, number, number, number];
+  fogRange: readonly [number, number, number, number];
+};
+
+export type WgpuAnimationPoseLayerCommand = {
+  clipName: string;
+  timeSec: number;
+  weight?: number;
+  mode?: "replace" | "additive";
+};
+
+export type WgpuAnimationPoseCommand = {
+  poseSlot: number;
+  meshId: number;
+  layers: WgpuAnimationPoseLayerCommand[];
+};
+
+export type WgpuViewport2D = {
+  logicalWidth: number;
+  logicalHeight: number;
+  cameraX: number;
+  cameraY: number;
+  zoom: number;
+  backgroundColor: WgpuColorRgba;
+};
+
+export type WgpuDraw2DCommand =
+  | {
+      op: "rect";
+      x: number;
+      y: number;
+      w: number;
+      h: number;
+      fill?: WgpuColorRgba;
+      stroke?: WgpuColorRgba;
+      strokeWidth?: number;
+      rounding?: number;
+      rotation?: number;
+    }
+  | {
+      op: "circle";
+      x: number;
+      y: number;
+      radius: number;
+      fill?: WgpuColorRgba;
+      stroke?: WgpuColorRgba;
+      strokeWidth?: number;
+    }
+  | {
+      op: "line";
+      x1: number;
+      y1: number;
+      x2: number;
+      y2: number;
+      color: WgpuColorRgba;
+      width?: number;
+      dashed?: boolean;
+    }
+  | {
+      op: "polygon";
+      points: ReadonlyArray<readonly [number, number]>;
+      fill?: WgpuColorRgba;
+      stroke?: WgpuColorRgba;
+      strokeWidth?: number;
+      closed?: boolean;
+    }
+  | {
+      op: "arc";
+      x: number;
+      y: number;
+      radius: number;
+      startAngle: number;
+      endAngle: number;
+      color: WgpuColorRgba;
+      width?: number;
+    }
+  | {
+      op: "progress_bar";
+      x: number;
+      y: number;
+      w: number;
+      h: number;
+      progress: number;
+      bgColor: WgpuColorRgba;
+      fillColor: WgpuColorRgba;
+      borderColor?: WgpuColorRgba;
+    }
+  | {
+      op: "text";
+      x: number;
+      y: number;
+      text: string;
+      color: WgpuColorRgba;
+      size?: number;
+      align?: "left" | "center" | "right";
+      bold?: boolean;
+      bgColor?: WgpuColorRgba;
+    }
+  | {
+      op: "sprite";
+      assetId: string;
+      uv?: readonly [number, number, number, number];
+      x: number;
+      y: number;
+      w: number;
+      h: number;
+      tint?: WgpuColorRgba;
+      rotation?: number;
+    };
+
+export type WgpuDrawList2D = {
+  viewport: WgpuViewport2D;
+  commands: readonly WgpuDraw2DCommand[];
+};
+
+export type WgpuFrameStats = {
+  format?: string;
+  width?: number;
+  height?: number;
+  drawCalls3d?: number;
+  drawCalls2d?: number;
+  triangles3d?: number;
+  triangles2d?: number;
+  loadedMeshes?: number;
+  loadedTextures?: number;
+  frameCount?: number;
+};
+
+export type WgpuRendererStatus =
+  | { state: "ready"; backend: string; format?: string }
+  | { state: "unavailable"; backend: "none"; reason: string };
 
 export type WgpuMeshBatch = {
   meshId: number;
@@ -174,6 +322,16 @@ export type WgpuNativeHostBridge = {
   loadMesh?(assetId: string, sourcePath: string): WgpuMeshRegistration;
   loadMeshBytes?(assetId: string, bytes: Uint8Array): WgpuMeshRegistration;
   unloadMesh?(meshId: number): void;
+  loadTextureBytes?(
+    assetId: string,
+    bytes: Uint8Array,
+    options?: { mimeType?: string; width?: number; height?: number }
+  ): WgpuTextureRegistration;
+  unloadTexture?(assetId: string): void;
+  submitDrawList2d?(drawList: WgpuDrawList2D | undefined): void;
+  submitAnimationPoses?(poses: readonly WgpuAnimationPoseCommand[]): void;
+  setLighting?(lighting: WgpuSceneLighting | undefined): void;
+  getFrameStats?(): WgpuFrameStats | undefined;
   getHostInfo?(): WgpuHostInfo;
   submitUiSnapshot?(snapshotJson: string): void;
   pollUiActions?(): WgpuUiAction[];
@@ -194,6 +352,7 @@ export type WgpuRenderObjectState = {
   meshKind?: WgpuMeshKind;
   meshId?: number;
   assetId?: string;
+  poseSlot?: number | undefined;
 };
 
 export type WgpuNativeObject = {
@@ -204,6 +363,7 @@ export type WgpuNativeObject = {
   assetId?: string | undefined;
   meshKind: WgpuMeshKind;
   visible: boolean;
+  poseSlot?: number | undefined;
 };
 
 export type WgpuRendererNative = {
@@ -283,6 +443,16 @@ export type WgpuRendererNative = {
   submitUiSnapshot(snapshot: WgpuUiPanelSnapshot): void;
   pollUiActions(): WgpuUiAction[];
   setMaterialPreset(preset: WgpuMaterialPreset): void;
+  setLighting(lighting: WgpuSceneLighting | undefined): void;
+  submitDrawList2d(drawList: WgpuDrawList2D | undefined): void;
+  submitAnimationPoses(poses: readonly WgpuAnimationPoseCommand[]): void;
+  loadTextureBytes(
+    assetId: string,
+    bytes: Uint8Array,
+    options?: { mimeType?: string; width?: number; height?: number }
+  ): WgpuTextureRegistration | undefined;
+  unloadTexture(assetId: string): void;
+  frameStats(): WgpuFrameStats | undefined;
   hostInfo(): WgpuHostInfo | undefined;
 };
 

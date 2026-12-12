@@ -38,6 +38,8 @@
       "@gamekits/platform-core": ["packages/platform-core/src/index.ts"],
       "@gamekits/platform-web": ["packages/platform-web/src/index.ts"],
       "@gamekits/platform-tauri": ["packages/platform-tauri/src/index.ts"],
+      "@gamekits/platform-nsh": ["packages/platform-nsh/src/index.ts"],
+      "@gamekits/nsh-ui/input": ["packages/nsh-ui/src/input/nsh-input-source.ts"],
       "@gamekits/data": ["packages/data/src/index.ts"],
       "@gamekits/workspace": ["packages/workspace/src/index.ts"],
       "@gamekits/workspace/browser": ["packages/workspace/src/browser/index.ts"],

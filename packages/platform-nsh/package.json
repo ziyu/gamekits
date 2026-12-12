@@ -1,0 +1,27 @@
+{
+  "name": "@gamekits/platform-nsh",
+  "version": "0.0.0-experimental.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "node ../../scripts/build-library-package.mjs",
+    "test": "vitest run --root ../.. --config vitest.config.ts packages/platform-nsh/test --passWithNoTests",
+    "lint": "oxlint ."
+  },
+  "dependencies": {
+    "@gamekits/platform-core": "workspace:*",
+    "@gamekits/save": "workspace:*"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false
+}

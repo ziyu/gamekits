@@ -1,30 +1,74 @@
 import { execFileSync as exec } from "node:child_process";
+import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { relative, resolve } from "node:path";
+import { basename, relative, resolve } from "node:path";
 import pins from "./pins.json" with { type: "json" };
 import { isolatedKoota } from "./isolated-koota.mjs";
 import { writeTypeConfig } from "./type-config.mjs";
 import { stageAudio } from "./audio-content.mjs";
-const require = createRequire(import.meta.url),
-  { build } = createRequire(require.resolve("vite/package.json"))("esbuild");
-const [app = "survey", target = "web", operation = "package", ...flags] = process.argv.slice(2);
+
+const require = createRequire(import.meta.url);
+const { build } = createRequire(require.resolve("vite/package.json"))("esbuild");
+
+const [appArg = "survey", target = "web", operation = "package", ...flags] = process.argv.slice(2);
 if (
-  !["survey", "relay"].includes(app) ||
   !["web", "ios", "ios-simulator", "macos"].includes(target) ||
   !["package", "test", "stage", "replay", "sandbox-physics"].includes(operation)
-)
+) {
   throw Error(
-    "usage: node scripts/nsh/build.mjs survey|relay web|macos|ios-simulator|ios [package|test|stage|replay|sandbox-physics] [NSH flags]"
+    "usage: node scripts/nsh/build.mjs <sandbox|survey|relay|app-dir> web|macos|ios-simulator|ios [package|test|stage|replay|sandbox-physics] [NSH flags]"
   );
-const cache = resolve(".nsh-cache"),
-  source = resolve(`fixtures/nsh-conformance/${app}`),
-  sandbox = operation === "sandbox-physics",
-  replay = operation === "replay" || sandbox,
-  stage = resolve(cache, sandbox ? "sandbox-apps" : replay ? "replay-apps" : "apps", target, app);
-const plugin = resolve("native/gamekits-nsh"),
-  web = target === "web";
+}
+
+function resolveAppSpec(spec) {
+  if (["survey", "relay"].includes(spec)) {
+    return {
+      mode: "fixture",
+      app: spec,
+      source: resolve(`fixtures/nsh-conformance/${spec}`),
+      manifestPath: resolve(`fixtures/nsh-conformance/${spec}/app.json`)
+    };
+  }
+  const workspaceAppDir = resolve(`apps/${spec}`);
+  if (existsSync(resolve(workspaceAppDir, "nsh.app.json"))) {
+    return {
+      mode: "workspace",
+      app: spec,
+      source: workspaceAppDir,
+      manifestPath: resolve(workspaceAppDir, "nsh.app.json")
+    };
+  }
+  const explicitDir = resolve(spec);
+  if (existsSync(resolve(explicitDir, "nsh.app.json"))) {
+    return {
+      mode: "workspace",
+      app: basename(explicitDir),
+      source: explicitDir,
+      manifestPath: resolve(explicitDir, "nsh.app.json")
+    };
+  }
+  throw Error(
+    `Unknown NSH app '${spec}': expected survey, relay, apps/<name>/nsh.app.json, or directory with nsh.app.json`
+  );
+}
+
+const resolvedApp = resolveAppSpec(appArg);
+const { mode, app, source, manifestPath } = resolvedApp;
+const cache = resolve(".nsh-cache");
+const sandboxPhysics = operation === "sandbox-physics";
+const replay = operation === "replay" || sandboxPhysics;
+const stage = resolve(
+  cache,
+  sandboxPhysics ? "sandbox-apps" : replay ? "replay-apps" : "apps",
+  target,
+  app
+);
+const plugin = resolve("native/gamekits-nsh");
+const web = target === "web";
+
 mkdirSync(stage, { recursive: true });
+
 // Cargo locks compilation, not the later nsh test processes that reopen the host binary.
 // A physics-only host and the viewport host have the same filename in the shared target dir.
 if (!web && process.platform === "darwin" && process.env.GAMEKITS_NSH_BUILD_LOCK !== cache) {
@@ -38,77 +82,226 @@ if (!web && process.platform === "darwin" && process.env.GAMEKITS_NSH_BUILD_LOCK
   );
   process.exit(0);
 }
+
 writeTypeConfig(cache);
+
 if (!web) {
   copyFileSync("scripts/nsh/locks/native.nsh.lock", `${stage}/nsh.lock`);
   for (const folder of ["rust", "rust-describe"]) {
     const ws = `${stage}/.nsh/${folder}`;
     mkdirSync(ws, { recursive: true });
-    copyFileSync("scripts/nsh/locks/Cargo.lock", `${ws}/Cargo.lock`);
+    if (process.env.GAMEKITS_NSH_REFRESH_LOCK !== "1") {
+      copyFileSync("scripts/nsh/locks/Cargo.lock", `${ws}/Cargo.lock`);
+    }
   }
 }
+
 const rel = (file) => "./" + relative(stage, resolve(file));
 const write = (path, data) =>
   writeFileSync(resolve(stage, path), JSON.stringify(data, null, 2) + "\n");
-const manifest = JSON.parse(readFileSync(`${source}/app.json`));
+const sha256File = (file) => createHash("sha256").update(readFileSync(file)).digest("hex");
+
+const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
 const desktopServices = !replay && (web || target === "macos");
-if (desktopServices) stageAudio(stage);
-else writeFileSync(`${stage}/audio-content.ts`, "export const content = [];\n");
-writeFileSync(`${stage}/no-services.ts`, "export const servicesProfile = undefined;\n");
-const domain = await build({
-  entryPoints: [
-    sandbox
-      ? "fixtures/nsh-conformance/sandbox/entry.ts"
-      : replay
-        ? "fixtures/nsh-conformance/probes/replay-entry.ts"
-        : "fixtures/nsh-conformance/scene/game.ts"
-  ],
-  outfile: `${stage}/domain.js`,
-  format: "esm",
-  platform: "browser",
-  target: "es2022",
-  bundle: true,
-  tsconfig: "tsconfig.base.json",
-  alias: {
-    "survey-physics": resolve(`scripts/nsh/profiles/physics.${web ? "web" : "native"}.ts`),
-    "survey-services": desktopServices
-      ? resolve(`scripts/nsh/profiles/services.${web ? "web" : "native"}.ts`)
-      : `${stage}/no-services.ts`
-  },
-  external: ["gamekits-nsh", "survey-content", "crypto", "fs/promises", "path"],
-  loader: { ".wgsl": "text" },
-  define: { "process.env.NODE_ENV": '"production"' },
-  inject:
-    !web && (sandbox || desktopServices) ? [resolve("scripts/nsh/profiles/clone-data.ts")] : [],
-  plugins: [isolatedKoota()],
-  metafile: true,
-  logLevel: "silent"
-});
-const alias = {
-  "survey-content": "./audio-content.ts",
-  "survey-domain": "./domain.js",
-  "survey-replay": "./domain.js",
-  "@gamekits/nsh-ui": rel("packages/nsh-ui/src/GameViewport.tsx"),
-  "@gamekits/nsh-profile": rel(`scripts/nsh/profiles/${web ? "web" : "native"}.ts`)
-};
-const graph = await build({
-  entryPoints: [replay ? "fixtures/nsh-conformance/probes/Replay.tsx" : `${source}/App.tsx`],
-  bundle: true,
-  write: false,
-  metafile: true,
-  jsx: "preserve",
-  format: "esm",
-  platform: "browser",
-  external: ["nsh", "nsh/*", "gamekits-nsh", "crypto", "fs/promises", "path"],
-  loader: { ".wav": "file" },
-  outdir: stage,
-  alias: Object.fromEntries(Object.entries(alias).map(([k, v]) => [k, resolve(stage, v)]))
-});
-for (const path of [...Object.keys(domain.metafile.inputs), ...Object.keys(graph.metafile.inputs)])
-  if (/(?:^|\/)(react(-dom)?|egui|wgpu-native-demo)(?:\/|$)/.test(path))
-    throw Error(`Forbidden UI dependency: ${path}`);
-write("graph.json", { domain: domain.metafile, ui: graph.metafile });
-const native = web
+
+let alias = {};
+let domainMeta = {};
+let uiMeta = {};
+let testFileName = "controls.test.tsx";
+let nativeFeatures = [];
+
+if (mode === "workspace") {
+  const entryPath = resolve(source, manifest.entry ?? "./src/nsh/App.tsx");
+  const domainEntryPath = manifest.domainEntry ? resolve(source, manifest.domainEntry) : undefined;
+  const testEntryPath = manifest.testEntry ? resolve(source, manifest.testEntry) : undefined;
+  if (testEntryPath) testFileName = basename(testEntryPath);
+
+  if (domainEntryPath) {
+    const domain = await build({
+      entryPoints: [domainEntryPath],
+      outfile: `${stage}/domain.js`,
+      format: "esm",
+      platform: "browser",
+      target: "es2022",
+      bundle: true,
+      tsconfig: "tsconfig.base.json",
+      alias: {
+        "@gamekits/nsh-profile/wgpu": resolve(
+          `scripts/nsh/profiles/wgpu.${web ? "web" : "native"}.ts`
+        ),
+        "@gamekits/nsh-profile/physics": resolve(
+          `scripts/nsh/profiles/physics.${web ? "web" : "native"}.ts`
+        ),
+        "@gamekits/nsh-profile/services": resolve(
+          `scripts/nsh/profiles/services.${web ? "web" : "native"}.ts`
+        )
+      },
+      external: ["nsh", "nsh/*", "gamekits-nsh", "crypto", "fs/promises", "path"],
+      define: { "process.env.NODE_ENV": '"production"' },
+      inject: !web ? [resolve("scripts/nsh/profiles/clone-data.ts")] : [],
+      plugins: [isolatedKoota()],
+      metafile: true,
+      logLevel: "silent"
+    });
+    domainMeta = domain.metafile;
+  }
+
+  alias = {
+    ...(domainEntryPath ? { [`${app}-domain`]: "./domain.js" } : {}),
+    "@gamekits/nsh-ui": rel("packages/nsh-ui/src/index.ts"),
+    "@gamekits/nsh-ui/input": rel("packages/nsh-ui/src/input/nsh-input-source.ts"),
+    "@gamekits/devtools-ui/nsh": rel("packages/devtools-ui/src/nsh/index.ts"),
+    "@gamekits/nsh-profile/wgpu": rel(`scripts/nsh/profiles/wgpu.${web ? "web" : "native"}.ts`),
+    "@gamekits/nsh-profile/physics": rel(
+      `scripts/nsh/profiles/physics.${web ? "web" : "native"}.ts`
+    ),
+    "@gamekits/nsh-profile/services": rel(
+      `scripts/nsh/profiles/services.${web ? "web" : "native"}.ts`
+    ),
+    "@gamekits/platform-nsh": rel("packages/platform-nsh/src/index.ts"),
+    "@gamekits/platform-core": rel("packages/platform-core/src/index.ts"),
+    "@gamekits/driver-wgpu": rel("packages/driver-wgpu/src/index.ts"),
+    "@gamekits/driver-core": rel("packages/driver-core/src/index.ts"),
+    "@gamekits/renderer-core": rel("packages/renderer-core/src/index.ts"),
+    "@gamekits/camera-core": rel("packages/camera-core/src/index.ts"),
+    "@gamekits/input-core": rel("packages/input-core/src/index.ts"),
+    "@gamekits/ui-core": rel("packages/ui-core/src/index.ts"),
+    "@gamekits/devtools": rel("packages/devtools/src/index.ts"),
+    "@gamekits/app-host": rel("packages/app-host/src/index.ts"),
+    "@gamekits/game-runtime": rel("packages/game-runtime/src/index.ts"),
+    "@gamekits/event-bus": rel("packages/event-bus/src/index.ts"),
+    "@gamekits/asset": rel("packages/asset/src/index.ts"),
+    "@gamekits/save": rel("packages/save/src/index.ts"),
+    "@gamekits/core": rel("packages/core/src/index.ts")
+  };
+
+  const graph = await build({
+    entryPoints: [entryPath],
+    bundle: true,
+    write: false,
+    metafile: true,
+    jsx: "preserve",
+    format: "esm",
+    platform: "browser",
+    external: ["nsh", "nsh/*", "gamekits-nsh", "crypto", "fs/promises", "path"],
+    loader: { ".wav": "file", ".png": "file", ".glb": "file" },
+    outdir: stage,
+    alias: Object.fromEntries(Object.entries(alias).map(([k, v]) => [k, resolve(stage, v)]))
+  });
+  uiMeta = graph.metafile;
+
+  const forbidden =
+    /(?:^|\/)(react(-dom)?|egui|wgpu-native-demo|react-ui|driver-phaser|driver-three)(?:\/|$)/;
+  for (const inputPath of [
+    ...Object.keys(domainMeta.inputs ?? {}),
+    ...Object.keys(uiMeta.inputs ?? {})
+  ]) {
+    if (forbidden.test(inputPath)) {
+      throw Error(`Forbidden UI/legacy dependency in NSH app '${app}': ${inputPath}`);
+    }
+  }
+
+  nativeFeatures = manifest.nativeFeatures ?? ["viewport-wgpu", "physics-rapier", "slot-files"];
+  if (target !== "macos") {
+    nativeFeatures = nativeFeatures.filter((f) => f !== "pcm-output");
+  }
+
+  writeFileSync(`${stage}/App.tsx`, `import ${JSON.stringify(rel(entryPath))};\n`);
+  if (testEntryPath && existsSync(testEntryPath)) {
+    copyFileSync(testEntryPath, `${stage}/${testFileName}`);
+  }
+} else {
+  if (desktopServices) stageAudio(stage);
+  else writeFileSync(`${stage}/audio-content.ts`, "export const content = [];\n");
+  writeFileSync(`${stage}/no-services.ts`, "export const servicesProfile = undefined;\n");
+
+  const domain = await build({
+    entryPoints: [
+      sandboxPhysics
+        ? "fixtures/nsh-conformance/sandbox/entry.ts"
+        : replay
+          ? "fixtures/nsh-conformance/probes/replay-entry.ts"
+          : "fixtures/nsh-conformance/scene/game.ts"
+    ],
+    outfile: `${stage}/domain.js`,
+    format: "esm",
+    platform: "browser",
+    target: "es2022",
+    bundle: true,
+    tsconfig: "tsconfig.base.json",
+    alias: {
+      "survey-physics": resolve(`scripts/nsh/profiles/physics.${web ? "web" : "native"}.ts`),
+      "survey-services": desktopServices
+        ? resolve(`scripts/nsh/profiles/services.${web ? "web" : "native"}.ts`)
+        : `${stage}/no-services.ts`
+    },
+    external: ["gamekits-nsh", "survey-content", "crypto", "fs/promises", "path"],
+    loader: { ".wgsl": "text" },
+    define: { "process.env.NODE_ENV": '"production"' },
+    inject:
+      !web && (sandboxPhysics || desktopServices)
+        ? [resolve("scripts/nsh/profiles/clone-data.ts")]
+        : [],
+    plugins: [isolatedKoota()],
+    metafile: true,
+    logLevel: "silent"
+  });
+  domainMeta = domain.metafile;
+
+  alias = {
+    "survey-content": "./audio-content.ts",
+    "survey-domain": "./domain.js",
+    "survey-replay": "./domain.js",
+    "@gamekits/nsh-ui": rel("packages/nsh-ui/src/index.ts"),
+    "@gamekits/nsh-profile": rel(`scripts/nsh/profiles/${web ? "web" : "native"}.ts`)
+  };
+
+  const graph = await build({
+    entryPoints: [replay ? "fixtures/nsh-conformance/probes/Replay.tsx" : `${source}/App.tsx`],
+    bundle: true,
+    write: false,
+    metafile: true,
+    jsx: "preserve",
+    format: "esm",
+    platform: "browser",
+    external: ["nsh", "nsh/*", "gamekits-nsh", "crypto", "fs/promises", "path"],
+    loader: { ".wav": "file" },
+    outdir: stage,
+    alias: Object.fromEntries(Object.entries(alias).map(([k, v]) => [k, resolve(stage, v)]))
+  });
+  uiMeta = graph.metafile;
+
+  for (const inputPath of [
+    ...Object.keys(domainMeta.inputs ?? {}),
+    ...Object.keys(uiMeta.inputs ?? {})
+  ]) {
+    if (/(?:^|\/)(react(-dom)?|egui|wgpu-native-demo)(?:\/|$)/.test(inputPath)) {
+      throw Error(`Forbidden UI dependency: ${inputPath}`);
+    }
+  }
+
+  nativeFeatures = replay
+    ? ["physics-rapier"]
+    : ["viewport-wgpu", "physics-rapier", ...(desktopServices ? ["pcm-output", "slot-files"] : [])];
+
+  writeFileSync(
+    `${stage}/App.tsx`,
+    `import ${JSON.stringify(replay ? "./Replay.tsx" : rel(`${source}/App.tsx`))};\n`
+  );
+  if (existsSync("fixtures/nsh-conformance/scene/controls.test.tsx")) {
+    copyFileSync("fixtures/nsh-conformance/scene/controls.test.tsx", `${stage}/controls.test.tsx`);
+  }
+  if (replay) {
+    const dir = "fixtures/nsh-conformance/probes";
+    for (const f of ["Replay.tsx", "replay.test.tsx"]) copyFileSync(`${dir}/${f}`, `${stage}/${f}`);
+    copyFileSync(process.env.RAPIER_INCOMING || `${dir}/incoming.json`, `${stage}/incoming.json`);
+    testFileName = "replay.test.tsx";
+  }
+}
+
+write("graph.json", { domain: domainMeta, ui: uiMeta });
+
+const nativeConfig = web
   ? {}
   : {
       features: replay ? [] : [...new Set([...(manifest.features ?? []), "shader"])],
@@ -116,40 +309,44 @@ const native = web
         ...manifest.dependencies,
         "gamekits-nsh": {
           path: rel(plugin),
-          features: replay
-            ? ["physics-rapier"]
-            : [
-                "viewport-wgpu",
-                "physics-rapier",
-                ...(desktopServices ? ["pcm-output", "slot-files"] : [])
-              ]
+          features: nativeFeatures
         }
       }
     };
+
+const {
+  entry: _e,
+  domainEntry: _de,
+  testEntry: _te,
+  nativeFeatures: _nf,
+  ...nshManifestBase
+} = manifest;
+
+const fsCapability =
+  !web && manifest.capabilities?.fs
+    ? { fs: manifest.capabilities.fs }
+    : mode === "fixture" && desktopServices && !web
+      ? {
+          fs: {
+            read: ["${dataDir}/field-instrument"],
+            write: ["${dataDir}/field-instrument"]
+          }
+        }
+      : {};
+
 write("nsh.json", {
-  ...manifest,
+  ...nshManifestBase,
   ...(desktopServices && !web && process.env.NSH_F4_DATA_DIR
     ? { dataDir: resolve(process.env.NSH_F4_DATA_DIR) }
     : {}),
   ...(replay ? { id: "org.gamekits.rapierreplay", name: "RapierReplay" } : {}),
   nsh: "=0.9.0",
   resolve: { alias },
-  ...native,
+  ...nativeConfig,
   capabilities: {
     ...manifest.capabilities,
-    ...(desktopServices
-      ? {
-          audio: true,
-          ...(!web
-            ? {
-                fs: {
-                  read: ["${dataDir}/field-instrument"],
-                  write: ["${dataDir}/field-instrument"]
-                }
-              }
-            : {})
-        }
-      : {}),
+    ...(desktopServices || manifest.capabilities?.audio ? { audio: true } : {}),
+    ...fsCapability,
     windows: manifest.capabilities?.windows ?? true,
     ...(web
       ? {
@@ -158,7 +355,18 @@ write("nsh.json", {
               ...(manifest.capabilities?.host ?? []),
               "viewport.open",
               "viewport.frame",
-              "viewport.close"
+              "viewport.close",
+              "wgpu.open",
+              "wgpu.close",
+              "wgpu.frame",
+              "wgpu.draw2d",
+              "wgpu.poses",
+              "wgpu.lighting",
+              "wgpu.preset",
+              "wgpu.texture.load",
+              "wgpu.texture.unload",
+              "wgpu.status",
+              "wgpu.stats"
             ])
           ]
         }
@@ -166,18 +374,33 @@ write("nsh.json", {
   },
   ...(web ? { web: { ...manifest.web, host: "./web-host.js" } } : {})
 });
-writeFileSync(
-  `${stage}/App.tsx`,
-  `import ${JSON.stringify(replay ? "./Replay.tsx" : rel(`${source}/App.tsx`))};\n`
-);
-if (web) copyFileSync("scripts/nsh/profiles/web-host.js", `${stage}/web-host.js`);
-if (existsSync("fixtures/nsh-conformance/scene/controls.test.tsx"))
-  copyFileSync("fixtures/nsh-conformance/scene/controls.test.tsx", `${stage}/controls.test.tsx`);
-if (replay) {
-  const dir = "fixtures/nsh-conformance/probes";
-  for (const f of ["Replay.tsx", "replay.test.tsx"]) copyFileSync(`${dir}/${f}`, `${stage}/${f}`);
-  copyFileSync(process.env.RAPIER_INCOMING || `${dir}/incoming.json`, `${stage}/incoming.json`);
+if (web) {
+  await build({
+    entryPoints: ["scripts/nsh/profiles/web-host.js"],
+    outfile: `${stage}/web-host.js`,
+    bundle: true,
+    format: "esm",
+    platform: "browser",
+    target: "es2022",
+    logLevel: "silent"
+  });
 }
+
+write("build-manifest.json", {
+  app,
+  mode,
+  target,
+  operation,
+  nshVersion: pins.version,
+  nshRelease: pins.release,
+  baselineCommit: pins.gamekits,
+  cargoLockSha256: existsSync("scripts/nsh/locks/Cargo.lock")
+    ? sha256File("scripts/nsh/locks/Cargo.lock")
+    : null,
+  domainSha256: existsSync(`${stage}/domain.js`) ? sha256File(`${stage}/domain.js`) : null,
+  nativeFeatures: web ? [] : nativeFeatures
+});
+
 const bin = process.env.NSH_BIN || resolve(cache, "release/nsh/bin/nsh");
 const env = {
   ...process.env,
@@ -196,20 +419,24 @@ env.CARGO_PROFILE_RUNNER_CODEGEN_UNITS = "16";
 env.CARGO_PROFILE_RUNNER_OPT_LEVEL = "1";
 const rust = resolve(cache, "rustup/toolchains/1.97.0-aarch64-apple-darwin/bin");
 if (!web && existsSync(rust)) env.PATH = `${rust}:${env.PATH}`;
-if (!exec(bin, ["--version"], { encoding: "utf8" }).includes(`(${pins.release.slice(0, 7)})`))
+if (!exec(bin, ["--version"], { encoding: "utf8" }).includes(`(${pins.release.slice(0, 7)})`)) {
   throw Error("NSH SHA does not match lock");
-console.log({ stage, app, target, operation });
-if (operation !== "stage")
+}
+
+console.log({ stage, app, mode, target, operation });
+if (operation !== "stage") {
   exec(
     bin,
     operation === "package"
       ? ["package", ".", "--target", target, "--out", resolve(cache, `out/${target}`), ...flags]
-      : [
-          "test",
-          replay ? "replay.test.tsx" : "controls.test.tsx",
-          "--target",
-          target === "ios-simulator" ? "ios" : target,
-          ...flags
-        ],
+      : ["test", testFileName, "--target", target === "ios-simulator" ? "ios" : target, ...flags],
     { cwd: stage, env, stdio: "inherit" }
   );
+  if (!web && process.env.GAMEKITS_NSH_REFRESH_LOCK === "1") {
+    const generatedLock = resolve(stage, ".nsh/rust/Cargo.lock");
+    if (existsSync(generatedLock)) {
+      copyFileSync(generatedLock, "scripts/nsh/locks/Cargo.lock");
+      console.log("Refreshed scripts/nsh/locks/Cargo.lock");
+    }
+  }
+}
