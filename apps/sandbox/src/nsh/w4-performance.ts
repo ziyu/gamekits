@@ -49,7 +49,18 @@ export async function measureBlackglass(): Promise<BlackglassTiming> {
                 queryMs += performance.now() - begin;
                 queryCount += 1;
                 return sample;
-              }
+              },
+              ...(adapter.sampleRouteBatch === undefined
+                ? {}
+                : {
+                    sampleRouteBatch(route, points, profile) {
+                      const begin = performance.now();
+                      const samples = adapter.sampleRouteBatch!(route, points, profile);
+                      queryMs += performance.now() - begin;
+                      queryCount += points.length;
+                      return samples;
+                    }
+                  })
             };
           }
         }))

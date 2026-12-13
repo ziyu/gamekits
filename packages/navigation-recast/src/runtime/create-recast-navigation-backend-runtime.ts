@@ -35,8 +35,10 @@ import {
   sampleRecastRouteField,
   traceRecastRouteTreeCorridor,
   type RecastRouteField,
+  type RecastRouteFieldProjection,
   type RecastRouteFieldTraversal
 } from "../search/recast-route-field";
+import { createFieldProjector, type RecastFieldProjector } from "../search/field-projection";
 import { buildRecastNavigationTopology } from "../search/recast-topology";
 
 const CAPABILITIES = {
@@ -82,6 +84,21 @@ export function createRecastNavigationBackendRuntime(
     (options.layout?.portals ?? []).map((portal) => [portal.id, portal.cost])
   );
   const topology = buildRecastNavigationTopology(navMesh, artifact, options.layout);
+  let projector: RecastFieldProjector | undefined;
+  try {
+    projector = createFieldProjector(artifact.data, halfExtents);
+  } catch (error) {
+    query.destroy();
+    navMesh.destroy();
+    throw createNavigationError(
+      "navigation.recast_artifact_import_failed",
+      `Detour could not open ${id}`,
+      {
+        backendId: id,
+        cause: error instanceof Error ? error.message : String(error)
+      }
+    );
+  }
   const fieldTraversal: RecastRouteFieldTraversal = {
     isAreaTraversable(areaId, profile) {
       return (
@@ -144,15 +161,39 @@ export function createRecastNavigationBackendRuntime(
         return { status: "missing", revision };
       }
       touchRouteField(routeKey, field);
-      return sampleRecastRouteField(
-        field,
-        point,
-        revision,
-        topology,
-        fieldTraversal,
-        projectFieldPoint
-      );
+      const projected = projectFieldPoint(point, field.profile);
+      return sampleRecastRouteField(field, point, revision, topology, fieldTraversal, projected);
     },
+    ...(projector === undefined
+      ? {}
+      : {
+          sampleRouteBatch(routeKey, points) {
+            const field = routeFields.get(routeKey);
+            if (field === undefined) return points.map(() => ({ status: "missing", revision }));
+            touchRouteField(routeKey, field);
+            if (field.revision !== revision) {
+              return points.map(() => ({
+                status: "stale",
+                routeRevision: field.revision,
+                revision
+              }));
+            }
+            const projected = projector.project(points, projectionIncludeFlags(field.profile));
+            return points.map((point, index) => {
+              const polygonRef = projected.ref(index);
+              const projection =
+                polygonRef === 0 ? undefined : { polygonRef, point: projected.point(index) };
+              return sampleRecastRouteField(
+                field,
+                point,
+                revision,
+                topology,
+                fieldTraversal,
+                projection
+              );
+            });
+          }
+        }),
     retainRoute(routeKey) {
       retainField(routeKey);
     },
@@ -245,6 +286,7 @@ export function createRecastNavigationBackendRuntime(
       sampledProfile = undefined;
       requests.clear();
       routeFields.clear();
+      projector?.dispose();
       query.destroy();
       navMesh.destroy();
     }
@@ -264,13 +306,16 @@ export function createRecastNavigationBackendRuntime(
   function projectFieldPoint(
     point: NavigationPoint,
     profile: NavigationAgentProfileDefinition
-  ): NavigationProjection | undefined {
+  ): RecastRouteFieldProjection | undefined {
     if (sampledProfile !== profile || sampledRevision !== revision) {
       configureFilter(query.defaultFilter, profile);
       sampledProfile = profile;
       sampledRevision = revision;
     }
-    return findClosestPoint(point);
+    const result = query.findClosestPoint(toRecastPoint(point));
+    return result.success && result.polyRef !== 0
+      ? { polygonRef: result.polyRef, point: fromRecastPoint(result.point) }
+      : undefined;
   }
 
   function findClosestPoint(point: NavigationPoint): NavigationProjection | undefined {
@@ -450,14 +495,9 @@ export function createRecastNavigationBackendRuntime(
     }
     const queryCostScale =
       Number.isFinite(minimumAllowedCost) && minimumAllowedCost > 0 ? minimumAllowedCost : 1;
-    let includeFlags = 0;
     for (const areaId of artifact.areaIds) {
       const areaIndex = artifact.areaIndices[areaId];
-      const areaFlag = artifact.areaFlags[areaId];
-      const state = areaStates.get(areaId);
-      if (areaIndex === undefined || areaFlag === undefined || state === undefined) {
-        continue;
-      }
+      if (areaIndex === undefined || artifact.areaFlags[areaId] === undefined) continue;
       // Detour's A* heuristic assumes traversal multipliers are at least one. Scaling all
       // allowed costs by the same positive minimum preserves route ordering while keeping
       // discounted GameKits areas admissible for the native query.
@@ -465,17 +505,23 @@ export function createRecastNavigationBackendRuntime(
         areaIndex,
         Math.max(1, effectiveAreaCost(areaId, profile) / queryCostScale)
       );
-      if (allowedAreas.has(areaId) && !state.blocked) {
-        includeFlags |= areaFlag;
-      }
+    }
+    filter.includeFlags = projectionIncludeFlags(profile);
+    filter.excludeFlags = 0;
+  }
+
+  function projectionIncludeFlags(profile: NavigationAgentProfileDefinition): number {
+    let includeFlags = 0;
+    for (const areaId of profile.allowedAreas ?? artifact.areaIds) {
+      if (areaStates.get(areaId)?.blocked === false)
+        includeFlags |= artifact.areaFlags[areaId] ?? 0;
     }
     for (const [portalId, portalFlag] of Object.entries(artifact.portalFlags)) {
       if (portalStates.get(portalId)?.blocked === false) {
         includeFlags |= portalFlag;
       }
     }
-    filter.includeFlags = includeFlags;
-    filter.excludeFlags = 0;
+    return includeFlags;
   }
 
   function areaIdForPoly(polyRef: number): string | undefined {

@@ -27,6 +27,8 @@ export function createNavigationHandle(options: NavigationHandleOptions = {}): N
     cancel: (requestId) => requireBoundRuntime(state, "cancel").cancel(requestId),
     sampleRoute: (routeId, point) =>
       requireBoundRuntime(state, "sampleRoute").sampleRoute(routeId, point),
+    sampleRouteBatch: (routeId, points) =>
+      requireBoundRuntime(state, "sampleRouteBatch").sampleRouteBatch(routeId, points),
     releaseRoute: (routeId) => requireBoundRuntime(state, "releaseRoute").releaseRoute(routeId),
     revision: () => requireBoundRuntime(state, "revision").revision(),
     snapshot: () => requireBoundRuntime(state, "snapshot").snapshot(),

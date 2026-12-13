@@ -111,6 +111,8 @@ Backend 使用 `submitPath/pollPath/cancelPath/releasePath`。同步 Backend 可
 
 `sampleRoute(routeId, point)` 返回 route 上的投影点、next point、preferred direction、distance-to-route 和 remaining distance。Path 由 Core sampler 处理；field 由 Backend sampler 处理。调用方完成、换路或移除 agent 时显式 `releaseRoute()`。
 
+`sampleRouteBatch(routeId, points)` 按输入顺序返回同一保留路线在当前 revision 下的采样结果。Core 检查路线状态，对 field 优先调用 Backend 的可选批量接口。没有批量接口时沿用单点采样。推进同一 agent 时可将已得到的 sample 传给 progress tracker，复用本次观测。
+
 离散 portal/off-mesh connection 不能伪装成连续地面 segment。下一步需要 traversal 时，valid sample 额外返回 `{ kind: "portal", portalId, entryPoint, exitPoint }`，并让 `nextPoint` 指向 entry。Point path 在 route 的 `traversals` 中标记对应 point index；Core sampler 不把 entry→exit 的 chord 当作可投影地面。Backend 负责返回自己真实投影后的方向正确 endpoint，调用方负责抵达 entry 后执行传送、跳跃、攀爬、开门或 authority policy，再从 exit 的新观测位置继续采样。具体决策见 ADR 0041。
 
 Path sampler 在多个 segment 对当前位置等距时选择 route 顺序更靠后的 segment，保证共享 waypoint 等可消歧位置继续向 goal 前进。`direction` 是从 route projection 指向 `nextPoint` 的路线偏好，不是可以无界积分的最终位移；移动集成应把 `nextPoint` 作为局部 steering target，消除 cross-track 偏差，并将单步位移钳制到 target 距离或连续消费跨 waypoint 的剩余步长。
@@ -202,7 +204,7 @@ NavMesh source package 使用普通可序列化数据表达 triangle geometry、
 
 Recast adapter 负责显式异步初始化、single/tiled NavMesh generation、projection、polygon corridor path、共享 polygon route field、area filter/cost、off-mesh connection、tiled rebuild 和 native dispose。静态关卡优先离线/Editor 烘焙；程序化地图和测试可以 runtime generation，浏览器中的昂贵 generation 应放入 Worker。没有显式 portal cost 时，point path 可以直接使用 Detour corridor query；存在已启用且带显式 cost 的 portal 时，adapter 必须先用 GameKits cost 语义选择准确的 native polygon corridor，再把该 corridor 交给 Detour straight-path/funnel 生成几何，不能让 Detour 以 endpoint 物理距离替代 authored traversal cost。
 
-NSH 原生构建可通过 Emscripten 加载钩子使用同一 Recast WASM 编译出的 JavaScript kernel。烘焙、查询和资源生命周期仍由 Recast adapter 持有，见 [ADR 0072](../adr/0072-recast-aot-for-nsh.md)。
+NSH 原生构建可通过 Emscripten 加载钩子使用同一 Recast WASM 编译出的 JavaScript kernel，见 [ADR 0072](../adr/0072-recast-aot-for-nsh.md)。启用原生 Detour 投影后，adapter 每批传递同一 field 的点坐标与当前通行 flags，原生插件持有同源 artifact 导入的 mesh 和 query，并随 adapter 释放。烘焙、路径、路线场成本和失效仍使用共有实现，见 [ADR 0074](../adr/0074-native-nsh-detour-field-projection.md)。
 
 Navigation 的有效 area cost 语义是 `(profile override ?? layout base cost) × dynamic multiplier`，允许小于 `1` 的优惠区域。若具体寻路库的启发式要求原生 traversal multiplier 不小于 `1`，Adapter 必须在单次 query 内按所有可通行区域的最小有效 cost 做等比例归一化，保持路线排序不变；公共 result cost、cost limit、debug 和数据协议仍使用未归一化的 GameKits 有效 cost，不能泄漏第三方库的数值限制。
 

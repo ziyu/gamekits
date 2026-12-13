@@ -8,6 +8,7 @@ publish = false
 default = []
 viewport-wgpu = ["dep:nsh-gpu", "dep:viewport-wgpu", "dep:serde", "dep:serde_json"]
 physics-rapier = ["dep:gamekits-rapier"]
+navigation-detour = ["dep:cc"]
 pcm-output = ["dep:gamekits-audio"]
 slot-files = []
 
@@ -21,3 +22,6 @@ gamekits-rapier = { path = "../gamekits-rapier", optional = true }
 
 [target.'cfg(any(target_os = "macos", target_os = "linux"))'.dependencies]
 gamekits-audio = { path = "../gamekits-audio", features = ["device"], optional = true }
+
+[build-dependencies]
+cc = { version = "1", optional = true }

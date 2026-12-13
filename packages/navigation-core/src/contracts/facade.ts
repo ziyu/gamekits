@@ -21,14 +21,20 @@ export type NavigationQueries = {
 };
 
 export type NavigationRuntime = NavigationQueries & {
+  /** Samples one retained route at the current revision, in input order. */
+  sampleRouteBatch(
+    routeId: NavigationRouteId,
+    points: readonly NavigationPoint[]
+  ): NavigationRouteSample[];
   update(deltaMs: number, elapsedMs: number): void;
   updateObstacle(update: NavigationObstacleUpdate): NavigationObstacleUpdateResult;
   traces(): NavigationTraceEntry[];
   dispose(): void;
 };
 
-export type NavigationHandle = NavigationQueries & {
-  updateObstacle(update: NavigationObstacleUpdate): NavigationObstacleUpdateResult;
-  traces(): NavigationTraceEntry[];
-  isBound(): boolean;
-};
+export type NavigationHandle = NavigationQueries &
+  Pick<NavigationRuntime, "sampleRouteBatch"> & {
+    updateObstacle(update: NavigationObstacleUpdate): NavigationObstacleUpdateResult;
+    traces(): NavigationTraceEntry[];
+    isBound(): boolean;
+  };

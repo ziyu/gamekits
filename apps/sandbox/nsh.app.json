@@ -12,6 +12,7 @@
     "./src/nsh/W3ParityProbe.tsx"
   ],
   "recastAot": true,
+  "recastDetour": true,
   "nativeFeatures": ["viewport-wgpu", "physics-rapier", "pcm-output", "slot-files"],
   "capabilities": {
     "application": true,

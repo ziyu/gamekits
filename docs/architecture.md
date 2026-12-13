@@ -387,6 +387,8 @@ AI Core 负责 perception memory、Utility goal selection、Task state machine�
 
 Navigation 的游戏侧 root、Backend port 和 testing fixture 使用独立入口。Backend 使用 submit/poll/cancel/release 生命周期，使同步 Graph 与异步 Worker/Navmesh 共用同一 Handle；大群体通过共享 route field 采样方向，不为每个 agent 复制完整路径。Core 只拥有 field 协议、公共 route identity、调度、revision/stale、retain/release 委托、trace 和 Backend-neutral portal traversal sample；Graph node、Grid cell、NavMesh polygon、反向搜索、endpoint 投影和 field native state 由具体 Backend 持有。Portal sample 只报告稳定 id 与方向正确的 entry/exit，实际传送、跳跃、攀爬、Physics/authority 更新和动画属于调用方。可复用搜索算法只能进入不依赖 gameplay 的 Backend toolkit，不能要求所有 Backend 向 Core 暴露统一拓扑。具体公共协议、包内依赖、field 所有权和 portal traversal 分别见 ADR 0036、ADR 0037、ADR 0040、ADR 0041。
 
+Navigation Handle 可对同一保留路线有序批量采样。NSH Linux 可通过框架原生插件装配同源 Detour field 投影，数据所有权和生命周期仍由 Navigation Core 与 Recast adapter 按既有边界管理。见 [ADR 0074](adr/0074-native-nsh-detour-field-projection.md)。
+
 普通实时 agent 默认使用 Utility + interruptible task model，不强制 GOAP。GOAP、HTN、行为树、Yuka graph/search 或其他第三方实现只能通过 AI/Navigation adapter extension 接入，不能接管 World、Physics 或 GameRuntime lifecycle。
 
 详细设计见 `docs/modules/ai.md`、`docs/modules/navigation.md` 和 `docs/adr/0031-gameplay-foundation-packages-and-agent-ai.md`。

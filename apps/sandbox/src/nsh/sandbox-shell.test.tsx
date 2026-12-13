@@ -304,6 +304,18 @@ test("W2 fixed-step combat and animator replay", async () => {
   expect(atlasCell("cancel", "action")).toBe(12);
 }, 30000);
 
+test("Blackglass batch matches scalar sampling on the prepared artifact", async () => {
+  const app = await open("./W3ParityProbe.tsx", DESKTOP);
+  await app.press("Run Blackglass batch");
+  const finished = (text: string) => /^Blackglass batch (complete|failed)/.test(text);
+  await app.waitUntil(() => app.texts().some(finished), { timeout: 25000 });
+  const status = app.texts().find(finished);
+  expect(status).toBe("Blackglass batch complete");
+  const payload = app.texts().find((text) => text.startsWith('{"batch":'));
+  if (!payload) throw Error("Missing Blackglass batch probe data");
+  console.log("GAMEKITS_BLACKGLASS_BATCH", payload);
+}, 45000);
+
 test("W4 separates the Blackglass and AI workloads", async () => {
   const app = await open("./W3ParityProbe.tsx", DESKTOP);
   await app.press("id:w4-blackglass-timing");

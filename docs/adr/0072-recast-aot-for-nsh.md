@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Linux field projection is refined by [ADR 0074](0074-native-nsh-detour-field-projection.md).
+
 ## Context
 
 The Navigation Lab’s Blackglass Basin uses Recast/Detour for its triangle bake, projection, paths, area filters and polygon route fields. NSH native hosts execute JavaScript in QuickJS-NG without WebAssembly. NSH Web and the Vite application can run the Recast WASM release directly.

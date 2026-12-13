@@ -1447,6 +1447,7 @@ dependencies = [
 name = "gamekits-nsh"
 version = "0.1.0"
 dependencies = [
+ "cc",
  "gamekits-audio",
  "gamekits-rapier",
  "nsh-core",

@@ -1,4 +1,6 @@
 use nsh_core::prelude::*;
+#[cfg(feature = "navigation-detour")]
+mod detour_projection;
 #[cfg(feature = "viewport-wgpu")]
 use nsh_gpu::GpuRegistry;
 #[cfg(feature = "viewport-wgpu")]
@@ -82,6 +84,8 @@ fn native(registry: &mut Registry) {
     registry.module::<slots::SlotFiles>();
     #[cfg(feature = "physics-rapier")]
     registry.class::<RapierScene>();
+    #[cfg(feature = "navigation-detour")]
+    registry.class::<detour_projection::DetourProjection>();
     #[cfg(feature = "viewport-wgpu")]
     registry
         .module::<Frames>()

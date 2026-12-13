@@ -29,6 +29,7 @@ const timing = new Set([
   "averageStepMs",
   "p95StepMs",
   "peakStepMs",
+  "stressTickWallMs",
   "withinBudget",
   "coldStartMs",
   "averageSimulationMs",

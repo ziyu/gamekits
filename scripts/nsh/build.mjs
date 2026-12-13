@@ -18,6 +18,7 @@ import { stageAudio } from "./audio-content.mjs";
 import { stageAiArt } from "./ai-art.mjs";
 import { stageLinuxHost } from "./linux-host.mjs";
 import { stageRecastAot } from "./recast-aot.mjs";
+import { stageDetourSource } from "./detour-source.mjs";
 import { AUDIO_LAB_ASSET_IDS } from "../../apps/sandbox/src/scenes/audio-lab/audio-assets.ts";
 
 const require = createRequire(import.meta.url);
@@ -130,6 +131,13 @@ let testFileName = "controls.test.tsx";
 let nativeFeatures = [];
 
 const recastAot = !web && manifest.recastAot ? stageRecastAot(stage) : undefined;
+if (target === "linux" && manifest.recastDetour && !recastAot) {
+  throw Error("recastDetour requires the matching Recast AOT kernel for baking and point paths");
+}
+const detour =
+  target === "linux" && recastAot && manifest.recastDetour
+    ? stageDetourSource(cache, recastAot.metadata.wasmSha256)
+    : undefined;
 
 if (mode === "workspace") {
   const entryPath = resolve(source, manifest.entry ?? "./src/nsh/App.tsx");
@@ -179,7 +187,7 @@ if (mode === "workspace") {
       ],
       define: { "process.env.NODE_ENV": '"production"' },
       inject: !web ? [resolve("scripts/nsh/profiles/clone-data.ts")] : [],
-      plugins: [isolatedKoota()],
+      plugins: [isolatedKoota(), ...(detour ? [detour.projectionPlugin] : [])],
       metafile: true,
       logLevel: "silent"
     };
@@ -246,6 +254,7 @@ if (mode === "workspace") {
   }
 
   nativeFeatures = manifest.nativeFeatures ?? ["viewport-wgpu", "physics-rapier", "slot-files"];
+  if (detour) nativeFeatures = [...nativeFeatures, "navigation-detour"];
   if (target !== "macos" && target !== "linux") {
     nativeFeatures = nativeFeatures.filter((f) => f !== "pcm-output");
   }
@@ -370,6 +379,7 @@ const {
   probeEntries: _pes,
   nativeFeatures: _nf,
   recastAot: _ra,
+  recastDetour: _rd,
   ...nshManifestBase
 } = manifest;
 const fsCapability =
@@ -446,6 +456,7 @@ write("build-manifest.json", {
   nshRelease: pins.release,
   ...(linuxHostPatch ? { linuxHostPatch } : {}),
   ...(recastAot ? { recastAot: recastAot.metadata } : {}),
+  ...(detour ? { navigationDetour: detour.metadata } : {}),
   baselineCommit: pins.gamekits,
   cargoLockSha256: existsSync("scripts/nsh/locks/Cargo.lock")
     ? sha256File("scripts/nsh/locks/Cargo.lock")
@@ -465,6 +476,7 @@ const env = {
   CARGO_TARGET_DIR: resolve(cache, "target"),
   CARGO_HOME: resolve(cache, "cargo")
 };
+if (detour) env.GAMEKITS_DETOUR_SOURCE = detour.source;
 env.CARGO_BUILD_JOBS = process.env.CARGO_BUILD_JOBS || "3";
 env.RAYON_NUM_THREADS = process.env.RAYON_NUM_THREADS || "3";
 // The upstream runner profile strips proc-macro metadata on this Apple toolchain (E0463).

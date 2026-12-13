@@ -38,7 +38,10 @@ import {
   type CharacterControllerLabUiState
 } from "./character-controller-lab-session";
 export { replayW1NshPlatformRides } from "./w1-platform-replay.nsh";
-export { runBlackglass } from "../../../../fixtures/nsh-conformance/probes/blackglass";
+export {
+  probeBlackglassBatch,
+  runBlackglass
+} from "../../../../fixtures/nsh-conformance/probes/blackglass";
 export {
   replayAiLabOnNsh,
   replayNavigationLabOnNsh,

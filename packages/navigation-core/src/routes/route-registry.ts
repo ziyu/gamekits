@@ -1,4 +1,9 @@
-import type { NavigationBackendAdapter, NavigationBackendPathResult } from "../backend/port";
+import type {
+  NavigationBackendAdapter,
+  NavigationBackendPathResult,
+  NavigationBackendRouteSample
+} from "../backend/port";
+import { createNavigationError } from "../contracts/errors";
 import {
   cloneNavigationPoint,
   cloneNavigationProjection,
@@ -33,6 +38,11 @@ export type NavigationRouteRegistry = {
     profile: NavigationAgentProfileDefinition
   ): NavigationRoute;
   sample(routeId: string, point: NavigationPoint, revision: number): NavigationRouteSample;
+  sampleBatch(
+    routeId: string,
+    points: readonly NavigationPoint[],
+    revision: number
+  ): NavigationRouteSample[];
   release(routeId: string): boolean;
   invalidate(result: NavigationObstacleUpdateResult): { stale: number; promoted: number };
   size(): number;
@@ -96,34 +106,31 @@ export function createNavigationRouteRegistry(
       }
       return route;
     },
-    sample(routeId, point, revision) {
+    sample,
+    sampleBatch(routeId, points, revision) {
+      if (points.length === 0) return [];
       const retained = routes.get(routeId);
-      if (retained === undefined) {
-        return { status: "missing", routeId, revision };
+      if (
+        retained?.route.revision !== revision ||
+        retained.backendRouteKey === undefined ||
+        backend.sampleRouteBatch === undefined
+      ) {
+        return points.map((point) => sample(routeId, point, revision));
       }
-      if (retained.route.revision !== revision) {
-        return {
-          status: "stale",
-          routeId,
-          routeRevision: retained.route.revision,
-          revision
-        };
+      touch(routeId, retained);
+      const batch = backend.sampleRouteBatch(retained.backendRouteKey, points, retained.profile);
+      if (batch.length !== points.length) {
+        throw createNavigationError(
+          "navigation.backend_sample_count_mismatch",
+          `Backend ${backend.id} returned the wrong number of route samples`,
+          {
+            routeId,
+            expected: points.length,
+            actual: batch.length
+          }
+        );
       }
-      routes.delete(routeId);
-      routes.set(routeId, retained);
-      if (retained.route.kind === "path") {
-        return samplePathRoute(retained.route, point);
-      }
-      if (retained.backendRouteKey === undefined || backend.sampleRoute === undefined) {
-        return { status: "missing", routeId, revision };
-      }
-      const sample = backend.sampleRoute(retained.backendRouteKey, point, retained.profile);
-      if (sample.status === "valid") {
-        return { ...sample, routeId };
-      }
-      return sample.status === "stale"
-        ? { ...sample, status: "stale", routeId }
-        : { status: "missing", routeId, revision: sample.revision };
+      return batch.map((result) => attachRouteId(result, routeId));
     },
     release,
     invalidate(result) {
@@ -150,6 +157,32 @@ export function createNavigationRouteRegistry(
     }
   };
 
+  function touch(routeId: string, retained: RetainedRoute): void {
+    routes.delete(routeId);
+    routes.set(routeId, retained);
+  }
+
+  function sample(
+    routeId: string,
+    point: NavigationPoint,
+    revision: number
+  ): NavigationRouteSample {
+    const retained = routes.get(routeId);
+    if (retained === undefined) return { status: "missing", routeId, revision };
+    if (retained.route.revision !== revision) {
+      return { status: "stale", routeId, routeRevision: retained.route.revision, revision };
+    }
+    touch(routeId, retained);
+    if (retained.route.kind === "path") return samplePathRoute(retained.route, point);
+    if (retained.backendRouteKey === undefined || backend.sampleRoute === undefined) {
+      return { status: "missing", routeId, revision };
+    }
+    return attachRouteId(
+      backend.sampleRoute(retained.backendRouteKey, point, retained.profile),
+      routeId
+    );
+  }
+
   function release(routeId: string): boolean {
     const retained = routes.get(routeId);
     if (retained === undefined) {
@@ -161,6 +194,28 @@ export function createNavigationRouteRegistry(
     }
     return true;
   }
+}
+
+function attachRouteId(
+  sample: NavigationBackendRouteSample,
+  routeId: string
+): NavigationRouteSample {
+  if (sample.status === "valid") {
+    return {
+      status: "valid",
+      routeId,
+      revision: sample.revision,
+      point: sample.point,
+      nextPoint: sample.nextPoint,
+      direction: sample.direction,
+      distanceToRoute: sample.distanceToRoute,
+      remainingDistance: sample.remainingDistance,
+      ...(sample.traversal === undefined ? {} : { traversal: sample.traversal })
+    };
+  }
+  return sample.status === "stale"
+    ? { status: "stale", routeId, routeRevision: sample.routeRevision, revision: sample.revision }
+    : { status: "missing", routeId, revision: sample.revision };
 }
 
 function dependenciesIntersect(

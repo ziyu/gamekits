@@ -6,6 +6,7 @@ import {
   measureAiLab,
   measureBlackglass,
   type BlackglassTiming,
+  probeBlackglassBatch,
   replayAiLabOnNsh,
   replayNavigationLabOnNsh,
   replayProjectileLabOnNsh,
@@ -17,6 +18,7 @@ const replays = {
   Navigation: replayNavigationLabOnNsh,
   Projectile: replayProjectileLabOnNsh,
   Blackglass: runBlackglass,
+  "Blackglass batch": probeBlackglassBatch,
   "AI timing": measureAiLab
 };
 
@@ -35,12 +37,16 @@ function Probe() {
       if (id === "Blackglass timing") {
         const { snapshot, debugView, ...times } = await measureBlackglass();
         drawTimes.length = 0;
+        const frameWallMs: number[] = [];
         for (let i = 0; i < 8; i += 1) {
+          const began = performance.now();
           rendering.set({ snapshot, debugView, ...times });
           await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+          frameWallMs.push(performance.now() - began);
         }
-        console.log("GAMEKITS_W4_BLACKGLASS_TIMING", JSON.stringify({ ...times, drawTimes }));
-        payload.set(JSON.stringify({ ...times, drawTimes }));
+        const timing = JSON.stringify({ ...times, drawTimes, frameWallMs });
+        console.log("GAMEKITS_W4_BLACKGLASS_TIMING", timing);
+        payload.set(timing);
       } else {
         const value = JSON.stringify(await replays[id]());
         payload.set(value);
