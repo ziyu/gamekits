@@ -304,3 +304,38 @@ pub fn unit_cube_geometry() -> (Vec<Vertex>, Vec<u32>) {
     }
     (vertices, indices)
 }
+
+/// Two hemispheres with separate equators. The vertex shader can separate the
+/// equators to make the cylindrical section of a capsule.
+pub(crate) fn unit_rounded_geometry() -> (Vec<Vertex>, Vec<u32>) {
+    const RINGS: u32 = 14;
+    const SEGMENTS: u32 = 24;
+    let stride = SEGMENTS + 1;
+    let mut vertices = Vec::with_capacity((RINGS * stride) as usize);
+    let mut indices = Vec::with_capacity(((RINGS - 1) * SEGMENTS * 6) as usize);
+    for ring in 0..RINGS {
+        let latitude_step = if ring < 7 {
+            ring as f32 - 6.0
+        } else {
+            ring as f32 - 7.0
+        };
+        let (y, radius) = (latitude_step * std::f32::consts::FRAC_PI_2 / 6.0).sin_cos();
+        for segment in 0..=SEGMENTS {
+            let u = segment as f32 / SEGMENTS as f32;
+            let (z, x) = (u * std::f32::consts::TAU).sin_cos();
+            vertices.push(Vertex {
+                position: [0.5 * radius * x, 0.5 * y, 0.5 * radius * z],
+                normal: [radius * x, y, radius * z],
+                uv: [u, if ring < 7 { 0.0 } else { 1.0 }],
+                joints: [0; 4],
+                weights: [1.0, 0.0, 0.0, 0.0],
+            });
+            if ring + 1 < RINGS && segment < SEGMENTS {
+                let a = ring * stride + segment;
+                let b = a + stride;
+                indices.extend_from_slice(&[a, b, a + 1, a + 1, b, b + 1]);
+            }
+        }
+    }
+    (vertices, indices)
+}

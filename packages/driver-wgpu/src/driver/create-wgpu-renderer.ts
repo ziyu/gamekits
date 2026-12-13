@@ -13,6 +13,7 @@ import {
   WGPU_BUILTIN_MESH_ID,
   WGPU_CAMERA_STRIDE,
   WGPU_INSTANCE_STRIDE,
+  WGPU_ROUNDED_MESH_ID,
   type WgpuColorRgba,
   type WgpuMeshKind,
   type WgpuNativeHostBridge,
@@ -29,6 +30,8 @@ const SUPPORTED_OBJECT_TYPES = [
   "cube",
   "pillar",
   "plane",
+  "sphere",
+  "capsule",
   "container",
   "group",
   "debug.square"
@@ -144,10 +147,8 @@ export function createWgpuRenderer(options: WgpuRendererOptions): WgpuRendererAd
         meshKind: props.meshId === WGPU_BUILTIN_MESH_ID ? resolveMeshKind(type, props) : "mesh"
       };
     }
-    return {
-      meshId: WGPU_BUILTIN_MESH_ID,
-      meshKind: resolveMeshKind(type, props)
-    };
+    const meshKind = resolveMeshKind(type, props);
+    return { meshId: builtinMeshId(meshKind), meshKind };
   };
 
   const nativeApi: WgpuRendererNative = {
@@ -174,7 +175,7 @@ export function createWgpuRenderer(options: WgpuRendererOptions): WgpuRendererAd
         nextMeshId = options.meshRegistry.requireMeshId(target.assetId);
         nextMeshKind ??= "mesh";
       } else if (nextMeshId === undefined) {
-        nextMeshId = WGPU_BUILTIN_MESH_ID;
+        nextMeshId = builtinMeshId(nextMeshKind);
       }
       store.moveMesh(objectId, nextMeshId, nextMeshKind, nextAssetId);
       requestSubmit();
@@ -211,7 +212,12 @@ export function createWgpuRenderer(options: WgpuRendererOptions): WgpuRendererAd
               meshId: options.meshRegistry.requireMeshId(state.assetId),
               meshKind: state.meshKind ?? "mesh"
             }
-          : state;
+          : state.meshId === undefined &&
+              state.meshKind !== undefined &&
+              (builtinMeshId(state.meshKind) === WGPU_ROUNDED_MESH_ID ||
+                store.require(objectId).meshId === WGPU_ROUNDED_MESH_ID)
+            ? { ...state, meshId: builtinMeshId(state.meshKind) }
+            : state;
       store.applyState(objectId, resolvedState);
       requestSubmit();
     },
@@ -449,13 +455,23 @@ function applyWgpuCommand(
 
 function resolveMeshKind(type: string, props: Record<string, unknown>): WgpuMeshKind {
   const propMesh = props.mesh;
-  if (propMesh === "cube" || propMesh === "pillar" || propMesh === "plane" || propMesh === "mesh") {
+  if (
+    propMesh === "cube" ||
+    propMesh === "pillar" ||
+    propMesh === "plane" ||
+    propMesh === "mesh" ||
+    propMesh === "sphere" ||
+    propMesh === "capsule"
+  ) {
     return propMesh;
   }
-  if (type === "pillar") return "pillar";
-  if (type === "plane") return "plane";
+  if (type === "pillar" || type === "plane" || type === "sphere" || type === "capsule") return type;
   if (type === "model") return "mesh";
   return "cube";
+}
+
+function builtinMeshId(kind: WgpuMeshKind | undefined): number {
+  return kind === "sphere" || kind === "capsule" ? WGPU_ROUNDED_MESH_ID : WGPU_BUILTIN_MESH_ID;
 }
 
 function parseHexColor(raw: string, alphaOverride: number | undefined): WgpuColorRgba | undefined {

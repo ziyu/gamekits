@@ -1,4 +1,5 @@
 import { createAppHost, type AppHost } from "@gamekits/app-host";
+import { createAssetManager, type AssetManager } from "@gamekits/asset";
 import { worldToScreen, type CameraController, type CameraState2D } from "@gamekits/camera-core";
 import type { DataRegistry } from "@gamekits/data";
 import type { DevToolsRuntime } from "@gamekits/devtools";
@@ -26,6 +27,7 @@ import type { UiRuntime } from "@gamekits/ui-core";
 import { createKootaWorld } from "@gamekits/world-koota";
 import { createNshInputSource, type NshInputSource } from "@gamekits/nsh-ui/input";
 import { createNshSaveStore, type NshSaveProfileStore } from "@gamekits/nsh-profile/save";
+import { prepareWgpuImageAsset } from "@gamekits/nsh-profile/wgpu";
 import { createSandboxCameraController } from "../camera";
 import {
   createSandboxDataRegistry,
@@ -37,6 +39,8 @@ import {
   type SandboxSnapshot,
   type SandboxTimelineEntry
 } from "../game";
+import { CAMP_PREVIEW, sampleCampPreview } from "../game/camp-preview";
+import { SANDBOX_ASSET_GROUP } from "../game/content/constants";
 import { createSandboxTcaDefinitions } from "../game/modules/sandbox-tca-definitions";
 import { resolveSandboxSceneClickTarget } from "../scene-hit-test";
 
@@ -148,7 +152,14 @@ export type TinyCampSession = {
 
 const FIXED_TICK_MS = 1000 / 60;
 const CAMERA_PAN_STEP = 14;
-const PREVIEW_LOGICAL = { width: 260, height: 160 } as const;
+const PREVIEW_LOGICAL = CAMP_PREVIEW.viewport;
+const PREVIEW_UNIT = 20;
+const previewTint = Number.parseInt(CAMP_PREVIEW.cube.color.slice(1), 16);
+const PREVIEW_CUBE_RGB = [
+  (previewTint >>> 16) / 255,
+  ((previewTint >>> 8) & 255) / 255,
+  (previewTint & 255) / 255
+] as const;
 
 export function createTinyCampSession(options: {
   viewportApi: NshWgpuViewportApi & { liveCount(): number };
@@ -178,6 +189,9 @@ export function createTinyCampSession(options: {
   let saveProfile: NshSaveProfileStore | undefined;
   let saveManager: SaveManager | undefined;
   let mainDriver: WgpuGameDriver | undefined;
+  let assets: AssetManager | undefined;
+  const loadedTextures = new Set<string>();
+  let assetCounts = { assetsLoaded: 0, assetsFailed: 0 };
   let previewDriver: WgpuGameDriver | undefined;
   let mainSlotId = 0;
   let previewSlotId = 0;
@@ -238,7 +252,7 @@ export function createTinyCampSession(options: {
     world: createKootaWorld(),
     eventBus,
     dataRegistry,
-    assetSummary: () => ({ assetsLoaded: 2, assetsFailed: 0 }),
+    assetSummary: () => assetCounts,
     modules: [gasModule, tcaModule],
     tcaTraceStore,
     gasTraceStore,
@@ -422,6 +436,7 @@ export function createTinyCampSession(options: {
       },
       {
         backgroundColor: [0.047, 0.072, 0.094, 1.0],
+        isTextureLoaded: (id) => loadedTextures.has(id),
         beforeCommands: buildCampBackdropCommands(),
         afterCommands: buildSelectionReticleCommands(snap)
       }
@@ -432,27 +447,19 @@ export function createTinyCampSession(options: {
   const submitPreviewFrame = (deltaMs: number) => {
     if (!previewDriver || !previewCubeId || !previewSignalId) return;
     previewElapsed += deltaMs;
-    const phase = previewElapsed / 1000;
+    const frame = sampleCampPreview(previewElapsed);
     const native = previewDriver.adapters().renderer.native();
     native.applyObjectState(previewCubeId, {
-      rotation: {
-        x: 0.55 + Math.sin(phase * 0.7) * 0.18,
-        y: phase * 0.85,
-        z: 0.12 + Math.cos(phase * 0.5) * 0.08
-      },
-      color: [0.549, 0.839, 0.639, 0.86 + Math.sin(phase * 1.6) * 0.1]
+      rotation: frame.cubeRotation,
+      color: [...PREVIEW_CUBE_RGB, frame.cubeOpacity]
     });
     native.applyObjectState(previewSignalId, {
       position: {
-        x: 2.3,
-        y: 0.9 + Math.sin(phase * 1.8) * 0.25,
-        z: 0.4
+        x: frame.signalPosition.x / PREVIEW_UNIT,
+        y: frame.signalPosition.y / PREVIEW_UNIT,
+        z: frame.signalPosition.z / PREVIEW_UNIT
       },
-      rotation: {
-        x: phase,
-        y: phase * 0.6,
-        z: phase * 1.2
-      }
+      rotation: frame.signalRotation
     });
     previewDriver.adapters().camera3D.applyCameraState({
       mode: "free",
@@ -584,6 +591,36 @@ export function createTinyCampSession(options: {
             const bridge = createNshWgpuHostBridge(options.viewportApi, mainSlotId);
             mainDriver = createWgpuDriver({ id: "wgpu.tiny-camp", bridge });
             await mainDriver.boot({ width: mainWidth, height: mainHeight });
+            const loader = mainDriver.adapters().assetLoader;
+            assets = createAssetManager({
+              adapter: {
+                id: loader.id,
+                supports(asset) {
+                  return (
+                    loader.supports(asset) ||
+                    (asset.type === "image" &&
+                      asset.source.type === "url" &&
+                      asset.source.url.startsWith("data:image/svg+xml,"))
+                  );
+                },
+                async load(asset, loadOptions) {
+                  await loader.load(await prepareWgpuImageAsset(asset), loadOptions);
+                },
+                unload: (asset) => loader.unload?.(asset)
+              },
+              onDiagnostic(event) {
+                sandbox?.runtime.eventBus.emit(event.type, event.payload, event.source);
+              }
+            });
+            assets.registerFromDataRegistry(dataRegistry);
+            const states = await assets.loadGroup(SANDBOX_ASSET_GROUP);
+            for (const asset of states) {
+              if (asset.status === "loaded") loadedTextures.add(asset.id);
+            }
+            assetCounts = {
+              assetsLoaded: loadedTextures.size,
+              assetsFailed: states.filter((asset) => asset.status === "failed").length
+            };
             inputSource.start();
             options.onChange();
           },
@@ -624,6 +661,8 @@ export function createTinyCampSession(options: {
             inputSource.destroy();
             sandbox?.runtime.dispose();
             sceneRenderer.destroy();
+            await assets?.dispose();
+            loadedTextures.clear();
             mainDriver?.dispose();
             mainDriver = undefined;
             await saveProfile?.close();
@@ -665,34 +704,50 @@ export function createTinyCampSession(options: {
               fog: [0.067, 0.082, 0.075, 1.0],
               fogRange: [24, 60, 0, 0]
             });
+            const { floor, cube, signal } = CAMP_PREVIEW;
+            const cubeSize = cube.size / PREVIEW_UNIT;
+            const signalSize = (signal.size * signal.scale) / PREVIEW_UNIT;
             previewFloorId = renderer.createObject({
               id: "sandbox.preview.floor",
               type: "plane",
               transform: {
-                position: { x: 0, y: -1.35, z: -0.4 },
-                scale: { x: 7.2, y: 0.16, z: 4.4 }
+                position: {
+                  x: floor.position.x / PREVIEW_UNIT,
+                  y: floor.position.y / PREVIEW_UNIT,
+                  z: floor.position.z / PREVIEW_UNIT
+                },
+                rotation: { x: floor.tilt + Math.PI / 2 },
+                scale: {
+                  x: (floor.size * floor.scale.x) / PREVIEW_UNIT,
+                  y: 0.16,
+                  z: (floor.size * floor.scale.y) / PREVIEW_UNIT
+                }
               },
-              props: { color: "#23342f" }
+              props: { color: floor.color, opacity: floor.opacity }
             });
             previewCubeId = renderer.createObject({
               id: "sandbox.preview.cube",
               type: "cube",
               transform: {
-                position: { x: 0, y: 0.1, z: 0 },
-                rotation: { x: 0.55, y: 0.65, z: 0.12 },
-                scale: { x: 1.7, y: 1.7, z: 1.7 }
+                position: cube.position,
+                rotation: cube.rotation,
+                scale: { x: cubeSize, y: cubeSize, z: cubeSize }
               },
-              props: { color: "#8cd6a3", emissive: 0.18 }
+              props: { color: cube.color, emissive: 0.18, opacity: cube.opacity }
             });
             previewSignalId = renderer.createObject({
               id: "sandbox.preview.signal",
               type: "cube",
               transform: {
-                position: { x: 2.3, y: 0.9, z: 0.4 },
-                rotation: { x: 0.2, y: 0.3, z: 0 },
-                scale: { x: 0.65, y: 0.65, z: 0.65 }
+                position: {
+                  x: signal.position.x / PREVIEW_UNIT,
+                  y: signal.position.y / PREVIEW_UNIT,
+                  z: signal.position.z / PREVIEW_UNIT
+                },
+                rotation: signal.rotation,
+                scale: { x: signalSize, y: signalSize, z: signalSize }
               },
-              props: { color: "#d9b35f", emissive: 0.28 }
+              props: { color: signal.color, emissive: 0.28 }
             });
             previewActive = true;
             submitPreviewFrame(0);

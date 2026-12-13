@@ -1,4 +1,5 @@
 import { createAppHost, type AppHost } from "@gamekits/app-host";
+import { worldToScreen3D, type CameraState3D } from "@gamekits/camera-core";
 import type { DevToolsRuntime } from "@gamekits/devtools";
 import {
   createNshWgpuHostBridge,
@@ -13,6 +14,7 @@ import type { UiRuntime } from "@gamekits/ui-core";
 import { createNshInputSource, type NshInputSource } from "@gamekits/nsh-ui/input";
 import { loadPhysics, type SurveyPhysics } from "@gamekits/nsh-profile/physics";
 import {
+  characterControllerLabCourseOcclusionDistance,
   createCharacterControllerLabCameraController,
   type CharacterControllerLabCameraInput,
   type CharacterControllerLabCameraPose,
@@ -23,6 +25,12 @@ import type {
   CharacterControllerLabStationId
 } from "../scenes/character-controller-lab/course";
 import { characterControllerLabIntent } from "../scenes/character-controller-lab/motor";
+import {
+  CHARACTER_LAB_HEAD_RADIUS,
+  CHARACTER_LAB_LABEL_SIZE,
+  CHARACTER_LAB_TORSO,
+  characterLabLabelHeight
+} from "../scenes/character-controller-lab/presentation";
 import {
   createCharacterControllerLab,
   type CharacterControllerLabController,
@@ -93,6 +101,15 @@ export type CharacterControllerLabUiState = {
   activeStation: CharacterControllerLabStationId;
   inputScope: string;
   gpuFormat: string;
+  labels: readonly {
+    id: string;
+    text: string;
+    color: string;
+    left: number;
+    top: number;
+    width: number;
+    size: number;
+  }[];
   stateSignature: string;
   diagnosticsJson: string;
   traceLines: Array<{
@@ -282,6 +299,7 @@ export function createCharacterControllerLabSession(options: {
   let slotId = 0;
   let viewWidth: number = LOGICAL_SIZE.width;
   let viewHeight: number = LOGICAL_SIZE.height;
+  let renderCamera: CameraState3D | undefined;
   let booted = false;
   let disposed = false;
   let loading = true;
@@ -358,14 +376,28 @@ export function createCharacterControllerLabSession(options: {
     const renderer = driver.adapters().renderer;
     avatarPartIds.torso = renderer.createObject({
       id: "cc.runner.torso",
-      type: "pillar",
-      transform: { position: { x: 0, y: 0.84, z: 0 }, scale: { x: 0.68, y: 1.22, z: 0.68 } },
+      type: "capsule",
+      transform: {
+        position: { x: 0, y: 0.84, z: 0 },
+        scale: {
+          x: 2 * CHARACTER_LAB_TORSO.radius,
+          y: 2 * CHARACTER_LAB_TORSO.radius + CHARACTER_LAB_TORSO.cylinderHeight,
+          z: 2 * CHARACTER_LAB_TORSO.radius
+        }
+      },
       props: { color: "#f3c95b", emissive: 0.16 }
     });
     avatarPartIds.head = renderer.createObject({
       id: "cc.runner.head",
-      type: "pillar",
-      transform: { position: { x: 0, y: 1.54, z: 0 }, scale: { x: 0.56, y: 0.56, z: 0.56 } },
+      type: "sphere",
+      transform: {
+        position: { x: 0, y: 1.54, z: 0 },
+        scale: {
+          x: 2 * CHARACTER_LAB_HEAD_RADIUS,
+          y: 2 * CHARACTER_LAB_HEAD_RADIUS,
+          z: 2 * CHARACTER_LAB_HEAD_RADIUS
+        }
+      },
       props: { color: "#f3c95b", emissive: 0.16 }
     });
     avatarPartIds.visor = renderer.createObject({
@@ -422,7 +454,7 @@ export function createCharacterControllerLabSession(options: {
             : { x: shape.width, y: shape.height, z: shape.depth ?? 1 };
         const createdId = renderer.createObject({
           id: `cc.course.${obj.id}`,
-          type: isSphere ? "pillar" : "cube",
+          type: isSphere ? "sphere" : "cube",
           transform: {
             position: { x: obj.position.x, y: obj.position.y, z: obj.position.z ?? 0 },
             rotation: toWgpuEuler(obj.rotation),
@@ -518,7 +550,7 @@ export function createCharacterControllerLabSession(options: {
     }
 
     const pose = cameraController.update(snap.body.position, deltaMs, toObstacles(snap));
-    driver.adapters().camera3D.applyCameraState({
+    renderCamera = {
       mode: "free",
       position: { x: pose.eye[0], y: pose.eye[1], z: pose.eye[2] },
       target: { x: pose.target[0], y: pose.target[1], z: pose.target[2] },
@@ -526,7 +558,8 @@ export function createCharacterControllerLabSession(options: {
       projection: { kind: "perspective", fovDegrees: 46, near: 0.1, far: 180 },
       zoom: 1,
       viewport: { width: viewWidth, height: viewHeight }
-    });
+    };
+    driver.adapters().camera3D.applyCameraState(renderCamera);
     native.flush();
   };
 
@@ -855,6 +888,57 @@ export function createCharacterControllerLabSession(options: {
     };
   };
 
+  const readLabels = (
+    snap: CharacterControllerLabSnapshot
+  ): CharacterControllerLabUiState["labels"] => {
+    const camera = renderCamera;
+    if (!camera) return [];
+    const obstacles = toObstacles(snap);
+    const labels = [];
+    for (const object of snap.course) {
+      if (
+        !object.showLabel ||
+        Math.hypot(
+          object.position.x - snap.body.position.x,
+          (object.position.z ?? 0) - (snap.body.position.z ?? 0)
+        ) <= 7.2
+      )
+        continue;
+      const anchor = {
+        x: object.position.x,
+        y: object.position.y + characterLabLabelHeight(object.role),
+        z: object.position.z ?? 0
+      };
+      const projected = worldToScreen3D(camera, anchor);
+      if (!projected?.visible) continue;
+      const dx = anchor.x - camera.position.x;
+      const dy = anchor.y - camera.position.y;
+      const dz = anchor.z - camera.position.z;
+      const distance = Math.hypot(dx, dy, dz);
+      const sight = { x: dx / distance, y: dy / distance, z: dz / distance };
+      if (
+        characterControllerLabCourseOcclusionDistance(camera.position, sight, distance, obstacles) <
+        distance
+      )
+        continue;
+      const pixels =
+        camera.viewport.height / (2 * projected.depth * Math.tan((46 * Math.PI) / 360));
+      const width = Math.round(pixels * CHARACTER_LAB_LABEL_SIZE.width);
+      const height = Math.round(pixels * CHARACTER_LAB_LABEL_SIZE.height);
+      if (height < 10) continue;
+      labels.push({
+        id: object.id,
+        text: object.label.toUpperCase(),
+        color: ROLE_COLORS[object.role],
+        left: Math.round(projected.x - width / 2),
+        top: Math.round(projected.y - height / 2),
+        width,
+        size: Math.max(7, Math.round(height * 0.48))
+      });
+    }
+    return labels;
+  };
+
   const state = (): CharacterControllerLabUiState => {
     const p = inspect();
     const snap = snapshot;
@@ -888,6 +972,7 @@ export function createCharacterControllerLabSession(options: {
       activeStation,
       inputScope,
       gpuFormat,
+      labels: snap ? readLabels(snap) : [],
       stateSignature: p.stateSignature,
       diagnosticsJson: JSON.stringify(diagPayload, null, 2),
       traceLines: (snap?.trace ?? [])

@@ -7,14 +7,15 @@ use crate::animation::{
     AnimationPoseCommand, MAX_JOINTS_PER_SKIN, MAX_SKIN_POSES, MeshSkinAsset, evaluate_skin_pose,
 };
 use crate::protocol::{
-    BUILTIN_MESH_ID, CAMERA_STRIDE, CameraUniform, INSTANCE_BYTE_SIZE, InstanceRaw,
-    LoadedMeshData, LoadedTextureData, MaterialUniform, MeshBatch, RenderFrameStats,
-    SceneLighting, Vertex, camera_uniform_from_floats, unit_cube_geometry,
+    BUILTIN_MESH_ID, CAMERA_STRIDE, CameraUniform, INSTANCE_BYTE_SIZE, InstanceRaw, LoadedMeshData,
+    LoadedTextureData, MaterialUniform, MeshBatch, RenderFrameStats, SceneLighting, Vertex,
+    camera_uniform_from_floats, unit_cube_geometry, unit_rounded_geometry,
 };
 use crate::render2d::{DrawList2D, Renderer2D};
 
 const DEPTH_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
 const INITIAL_GPU_INSTANCE_CAPACITY: usize = 1024;
+const ROUNDED_MESH_ID: u32 = u32::MAX;
 
 struct GpuMesh {
     vertex_buffer: wgpu::Buffer,
@@ -315,7 +316,7 @@ impl ViewportRenderer {
         match cmd {
             ResourceCommand::UploadMesh(mesh) => self.upload_mesh(device, queue, mesh),
             ResourceCommand::UnloadMesh(mesh_id) => {
-                if mesh_id != BUILTIN_MESH_ID {
+                if mesh_id != BUILTIN_MESH_ID && mesh_id != ROUNDED_MESH_ID {
                     self.meshes.remove(&mesh_id);
                     self.mesh_skins.remove(&mesh_id);
                 }
@@ -435,6 +436,29 @@ impl ViewportRenderer {
             self.width = width;
             self.height = height;
             self.depth_view = create_depth_view(device, width, height);
+        }
+
+        if !self.meshes.contains_key(&ROUNDED_MESH_ID)
+            && frame
+                .mesh_batches
+                .iter()
+                .any(|batch| batch.mesh_id == ROUNDED_MESH_ID)
+        {
+            let (vertices, indices) = unit_rounded_geometry();
+            self.upload_mesh(
+                device,
+                queue,
+                LoadedMeshData {
+                    mesh_id: ROUNDED_MESH_ID,
+                    asset_id: "builtin.rounded".to_string(),
+                    vertices,
+                    indices,
+                    material: MaterialUniform::builtin_default(),
+                    base_color_rgba: None,
+                    skin: None,
+                    animations: Vec::new(),
+                },
+            );
         }
 
         let clear = frame
@@ -632,7 +656,9 @@ impl ViewportRenderer {
             draw_calls_2d,
             triangles_3d,
             triangles_2d,
-            loaded_meshes: self.meshes.len().saturating_sub(1),
+            loaded_meshes: self.meshes.len()
+                - 1
+                - usize::from(self.meshes.contains_key(&ROUNDED_MESH_ID)),
             loaded_textures: self.renderer_2d.texture_count(),
             frame_count: self.frame_count,
         }

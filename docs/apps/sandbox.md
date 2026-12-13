@@ -28,7 +28,7 @@ Sandbox 外壳只负责场景发现、选择、懒加载、启动状态和错误
 ## 场景：Character Controller Lab
 
 Character Controller Lab 是 `@gamekits/character-controller` 的可玩集成测试场，不承担通用 Physics 查询、掉落物或多人预测演示。
-它使用 Sandbox 的独立惰性场景入口，通过 Three Driver 创建视觉 runtime，并以真实 Rapier3D PhysicsScene 驱动一个动态 capsule。
+场景以真实 Rapier3D PhysicsScene 驱动一个动态 capsule。Three 与 NSH + wgpu 入口共享课程、角色尺寸和标牌定义，由各自渲染器物化。
 角色每个 fixed tick 都走公共 `compileCharacterMotorDefinition → observeCharacterEnvironment → stepCharacterMotor → PhysicsScene`
 路径；场景不能直接设置 native Rapier velocity，也不能复制 coyote、jump buffer、dive、stagger 或 recovery 状态机。
 
@@ -52,6 +52,9 @@ dispose 后只允许保留无 trace/contact 的终态快照。
 综合场地元素、公共 query、高刷新率 presentation 到 fixed tick 的离散输入保留、jump/dive sequence 去重、stagger/recovery、
 external impulse 与 dispose 清理。Physics 3D Lab 仍保留通用
 Physics facade 和 controller course fixture；两者互为补充，不能通过共享 app-local timer 或 native controller 形成第二套实现。
+
+横移与升降平台的固定步进重放从 Motion Yard 地面出发。每个轨迹检查登台、连续支撑、相对漂移、平台速度、主动离台和回到园区地面。
+平台位移和支撑计数都从公共 Physics 与 motor snapshot 读取。
 
 ## 场景：Projectile Combat Field
 

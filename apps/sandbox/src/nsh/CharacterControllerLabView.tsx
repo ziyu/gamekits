@@ -155,6 +155,35 @@ export function CharacterControllerLabView(props: {
             label="Character Controller Lab 3D game viewport"
             captureKeys={["w", "a", "s", "d", "up", "down", "left", "right", "space"]}
           />
+          <Each of={ui().labels} key={(label) => label.id}>
+            {(label) => (
+              <View
+                testID={`cc-label-${label().id}`}
+                style={{
+                  position: "absolute",
+                  pointerEvents: "none",
+                  left: label().left,
+                  top: label().top,
+                  width: label().width,
+                  paddingVertical: 2,
+                  borderWidth: 1,
+                  borderColor: label().color,
+                  backgroundColor: "rgba(9, 15, 12, 0.88)"
+                }}
+              >
+                <Text
+                  style={{
+                    textAlign: "center",
+                    color: "#f4f0e2",
+                    fontSize: label().size,
+                    fontWeight: "700"
+                  }}
+                >
+                  {label().text}
+                </Text>
+              </View>
+            )}
+          </Each>
 
           {/* Loading banner */}
           <If when={ui().loading}>

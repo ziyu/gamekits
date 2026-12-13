@@ -130,9 +130,15 @@ fn vs_main(v: VertexInput, inst: InstanceInput) -> VertexOutput {
         local_pos.z = local_pos.z * 0.78;
     }
 
-    let scale = max(abs(inst.scale_emissive.xyz), vec3<f32>(0.0001));
+    var scale = max(abs(inst.scale_emissive.xyz), vec3<f32>(0.0001));
+    var cap_offset = 0.0;
+    if (mesh_kind == 5.0) {
+        let diameter = min(scale.y, min(scale.x, scale.z));
+        cap_offset = (scale.y - diameter) * (v.uv.y - 0.5);
+        scale.y = diameter;
+    }
     let rot_mat = euler_xyz_matrix(inst.rot_vis.xyz);
-    let world_pos = rot_mat * (local_pos * scale) + inst.pos_kind.xyz;
+    let world_pos = rot_mat * (local_pos * scale + vec3<f32>(0.0, cap_offset, 0.0)) + inst.pos_kind.xyz;
     let world_normal = normalize(rot_mat * (local_normal / scale));
 
     out.clip_position = camera.view_proj * vec4<f32>(world_pos, 1.0);

@@ -3,6 +3,12 @@ import type { PhysicsRotation } from "@gamekits/physics-core";
 import * as THREE from "three";
 import type { CharacterControllerLabThirdPersonCamera } from "./camera";
 import type { CharacterControllerLabCourseObjectRole } from "./course";
+import {
+  CHARACTER_LAB_HEAD_RADIUS,
+  CHARACTER_LAB_LABEL_SIZE,
+  CHARACTER_LAB_TORSO,
+  characterLabLabelHeight
+} from "./presentation";
 import type { CharacterControllerLabSnapshot } from "./runtime";
 
 const UNIT = 42;
@@ -56,7 +62,7 @@ export function createCharacterControllerLabVisual(
           const label = ensureLabel(root, labelSprites, object.id, object.label, object.role);
           label.position.set(
             object.position.x * UNIT,
-            object.position.y * UNIT + labelOffset(object.role),
+            (object.position.y + characterLabLabelHeight(object.role)) * UNIT,
             (object.position.z ?? 0) * UNIT
           );
           label.visible =
@@ -124,12 +130,21 @@ function createAvatar(): THREE.Group {
     roughness: 0.42
   });
   const torso = mesh(
-    new THREE.CapsuleGeometry(0.34 * UNIT, 0.62 * UNIT, 6, 14),
+    new THREE.CapsuleGeometry(
+      CHARACTER_LAB_TORSO.radius * UNIT,
+      CHARACTER_LAB_TORSO.cylinderHeight * UNIT,
+      6,
+      14
+    ),
     bodyMaterial,
     "runner.torso"
   );
   torso.position.y = 0.02 * UNIT;
-  const head = mesh(new THREE.SphereGeometry(0.29 * UNIT, 18, 12), bodyMaterial, "runner.head");
+  const head = mesh(
+    new THREE.SphereGeometry(CHARACTER_LAB_HEAD_RADIUS * UNIT, 18, 12),
+    bodyMaterial,
+    "runner.head"
+  );
   head.position.y = 0.7 * UNIT;
   const visor = mesh(
     new THREE.BoxGeometry(0.31 * UNIT, 0.12 * UNIT, 0.08 * UNIT),
@@ -264,7 +279,11 @@ function ensureLabel(
   const sprite = new THREE.Sprite(
     new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: true })
   );
-  sprite.scale.set(3.7 * UNIT, 0.64 * UNIT, 1);
+  sprite.scale.set(
+    CHARACTER_LAB_LABEL_SIZE.width * UNIT,
+    CHARACTER_LAB_LABEL_SIZE.height * UNIT,
+    1
+  );
   sprite.renderOrder = 12;
   root.add(sprite);
   labels.set(id, sprite);
@@ -416,12 +435,6 @@ function modeEmissive(mode: CharacterControllerLabSnapshot["motor"]["mode"]): nu
   if (mode === "diving") return 0x512000;
   if (mode === "recovering") return 0x21184f;
   return 0x382700;
-}
-
-function labelOffset(role: CharacterControllerLabCourseObjectRole): number {
-  if (role === "ceiling") return 1.35 * UNIT;
-  if (role === "platform" || role === "bumper" || role === "hazard") return 1.9 * UNIT;
-  return 1.45 * UNIT;
 }
 
 function mesh<TGeometry extends THREE.BufferGeometry, TMaterial extends THREE.Material>(

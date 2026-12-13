@@ -56,6 +56,7 @@ test("W1 Tiny Camp gameplay, inspector tabs, timeline filter, Chinese input moda
   await app.waitFor("Module Flow");
   await app.press("id:tc-inspector-tabs-content");
   await app.waitFor("Recent Data Documents");
+  await app.waitFor("2/0");
   await app.press("id:tc-inspector-tabs-rules");
   await app.waitFor("Recent TCA Traces");
   await app.press("id:tc-inspector-tabs-host");
@@ -125,14 +126,32 @@ test("W1 DevTools 7-panel overlay works over migrated scenes", async () => {
 
 test("W1 deterministic same-input fixed-tick parity probe (Tiny Camp + Character Controller Lab)", async () => {
   const app = await open("./W1ParityProbe.tsx", { width: 640, height: 480 });
-  await app.waitFor("complete", { timeout: 45000 });
+  await app.waitUntil(() => app.texts().includes("complete") || app.texts().includes("error"), {
+    timeout: 45000
+  });
   const json = app.texts().find((t) => t.startsWith('{"w1Parity":'));
   if (!json) throw new Error("Missing W1ParityProbe JSON payload");
+  if (app.texts().includes("error")) throw new Error(json);
   const parsed = JSON.parse(json) as {
     w1Parity: number;
     slots: { afterLeakCycles: number; duringTinyCamp: number; duringCC: number };
     lifecycle: { activeSessions: number; bootCount: number; disposeCount: number };
     tinyCamp: { coldStartReload: { matchesSavedTick: boolean } };
+    platformRides: Array<{
+      id: string;
+      boardTick: number;
+      landTick: number;
+      supportedTicks: number;
+      maxRelativeDrift: number;
+      samples: Array<{
+        tick: number;
+        grounded: boolean;
+        ground: string | null;
+        velocity: number;
+        inherited: number;
+        jumpSequence: number;
+      }>;
+    }>;
     characterLab: { reset: { courseCount: number }; staggered: { mode: string } };
   };
   for (let i = 0; i < json.length; i += 1400) {
@@ -147,4 +166,24 @@ test("W1 deterministic same-input fixed-tick parity probe (Tiny Camp + Character
   expect(parsed.tinyCamp.coldStartReload.matchesSavedTick).toBe(true);
   expect(parsed.characterLab.reset.courseCount).toBe(27);
   expect(parsed.characterLab.staggered.mode).toBe("staggered");
+  expect(parsed.platformRides.map(({ id, supportedTicks }) => [id, supportedTicks])).toEqual([
+    ["moving-platform", 78],
+    ["elevator-platform", 78]
+  ]);
+  for (const ride of parsed.platformRides) {
+    expect(ride.boardTick).toBeGreaterThan(0);
+    expect(ride.landTick).toBeGreaterThan(ride.boardTick);
+    expect(ride.maxRelativeDrift).toBeLessThan(0.18);
+    const jumps = ride.samples.filter(({ tick, jumpSequence }) => tick === jumpSequence);
+    expect(jumps.length).toBe(2);
+    const departure = jumps[1]!;
+    const lastSupported = ride.samples.find(({ tick }) => tick === departure.tick - 1)!;
+    expect(departure.grounded).toBe(false);
+    expect(departure.ground).toBe(null);
+    expect(lastSupported.inherited).toBeGreaterThan(0.2);
+    expect(Math.abs(lastSupported.velocity - lastSupported.inherited)).toBeLessThan(0.22);
+    const landing = ride.samples.find(({ tick }) => tick === ride.landTick)!;
+    expect(landing.ground).toBe("character-controller-lab.course.proving-ground");
+    expect(landing.inherited).toBe(0);
+  }
 }, 90000);

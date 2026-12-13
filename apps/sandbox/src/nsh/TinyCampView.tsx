@@ -686,6 +686,7 @@ export function TinyCampView(props: {
                     <TextField
                       testID="tc-chinese-note-input"
                       label="营地中文备注 (Chinese Input)"
+                      uiRuntime={props.uiRuntime}
                       value={campNote}
                       onChange={(v: string) => campNote.set(v)}
                       placeholder="输入中文营地备注..."

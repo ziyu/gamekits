@@ -94,9 +94,15 @@ fn vs_main(v: VertexInput, inst: InstanceInput) -> VertexOutput {
         local_pos.x = local_pos.x * 0.78;
         local_pos.z = local_pos.z * 0.78;
     }
-    let scale = max(abs(inst.scale_emissive.xyz), vec3<f32>(0.0001));
+    var scale = max(abs(inst.scale_emissive.xyz), vec3<f32>(0.0001));
+    var cap_offset = 0.0;
+    if (mesh_kind == 5.0) {
+        let diameter = min(scale.y, min(scale.x, scale.z));
+        cap_offset = (scale.y - diameter) * (v.uv.y - 0.5);
+        scale.y = diameter;
+    }
     let rot_mat = euler_xyz_matrix(inst.rot_vis.xyz);
-    let world_pos = rot_mat * (local_pos * scale) + inst.pos_kind.xyz;
+    let world_pos = rot_mat * (local_pos * scale + vec3<f32>(0.0, cap_offset, 0.0)) + inst.pos_kind.xyz;
     let world_normal = normalize(rot_mat * (local_normal / scale));
     out.clip_position = camera.view_proj * vec4<f32>(world_pos, 1.0);
     out.world_pos = world_pos;
@@ -396,6 +402,37 @@ function makeUnitCube() {
     idx[ic++] = base + 3;
   }
   return { vertices: new Uint8Array(buf), indices: idx };
+}
+
+const ROUNDED_MESH_ID = 0xffffffff;
+
+function makeUnitRounded() {
+  const rings = 14;
+  const segments = 24;
+  const stride = segments + 1;
+  const vertices = new Float32Array(rings * stride * 16);
+  const indices = new Uint32Array((rings - 1) * segments * 6);
+  let index = 0;
+  for (let ring = 0; ring < rings; ring += 1) {
+    const latitude = ((ring < 7 ? ring - 6 : ring - 7) * Math.PI) / 12;
+    const y = Math.sin(latitude);
+    const radius = Math.cos(latitude);
+    for (let segment = 0; segment <= segments; segment += 1) {
+      const u = segment / segments;
+      const x = radius * Math.cos(u * 2 * Math.PI);
+      const z = radius * Math.sin(u * 2 * Math.PI);
+      const vertex = ring * stride + segment;
+      const offset = vertex * 16;
+      vertices.set([0.5 * x, 0.5 * y, 0.5 * z, x, y, z, u, ring < 7 ? 0 : 1], offset);
+      vertices[offset + 12] = 1;
+      if (ring + 1 < rings && segment < segments) {
+        const next = vertex + stride;
+        indices.set([vertex, next, vertex + 1, vertex + 1, next, next + 1], index);
+        index += 6;
+      }
+    }
+  }
+  return { vertices, indices };
 }
 
 function mulMat4(a, b) {
@@ -963,9 +1000,9 @@ export function registerWebWgpuViewport(player) {
     let pipeline2d = null;
     let camBuf = null;
     let camBg = null;
-    let cubeVb = null,
-      cubeIb = null,
-      cubeMatBg = null;
+    let cubeMesh = null;
+    let roundedMesh = null;
+    let cubeMatBg = null;
     let instBuf = null,
       instCap = 256;
     let depthTex = null,
@@ -981,6 +1018,19 @@ export function registerWebWgpuViewport(player) {
       ib2d = null,
       ib2dCap = 8192;
     const textures2d = new Map();
+    const uploadMesh = ({ vertices, indices }) => {
+      const vertex = device.createBuffer({
+        size: vertices.byteLength,
+        usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST
+      });
+      const index = device.createBuffer({
+        size: indices.byteLength,
+        usage: GPUBufferUsage.INDEX | GPUBufferUsage.COPY_DST
+      });
+      device.queue.writeBuffer(vertex, 0, vertices);
+      device.queue.writeBuffer(index, 0, indices);
+      return { vertex, index, count: indices.length };
+    };
 
     const makeTex2d = (w, h, rgba) => {
       const tex = device.createTexture({
@@ -1162,17 +1212,7 @@ export function registerWebWgpuViewport(player) {
         primitive: { topology: "triangle-list", cullMode: "back", frontFace: "ccw" },
         depthStencil: { format: "depth32float", depthWriteEnabled: true, depthCompare: "less" }
       });
-      const cube = makeUnitCube();
-      cubeVb = device.createBuffer({
-        size: cube.vertices.byteLength,
-        usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST
-      });
-      device.queue.writeBuffer(cubeVb, 0, cube.vertices);
-      cubeIb = device.createBuffer({
-        size: cube.indices.byteLength,
-        usage: GPUBufferUsage.INDEX | GPUBufferUsage.COPY_DST
-      });
-      device.queue.writeBuffer(cubeIb, 0, cube.indices);
+      cubeMesh = uploadMesh(makeUnitCube());
       instBuf = device.createBuffer({
         size: instCap * 64,
         usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST
@@ -1326,13 +1366,28 @@ export function registerWebWgpuViewport(player) {
         pass.setPipeline(pipeline3d);
         pass.setBindGroup(0, camBg);
         pass.setBindGroup(1, cubeMatBg);
-        pass.setVertexBuffer(0, cubeVb);
+        const draw = (mesh, start, count) => {
+          if (count <= 0) return;
+          pass.setVertexBuffer(0, mesh.vertex);
+          pass.setIndexBuffer(mesh.index, "uint32");
+          pass.drawIndexed(mesh.count, count, 0, 0, start);
+          dc3 += 1;
+          tri3 += (mesh.count / 3) * count;
+        };
         pass.setVertexBuffer(1, instBuf);
-        pass.setIndexBuffer(cubeIb, "uint32");
-        pass.drawIndexed(36, s.instanceCount, 0, 0, 0);
+        const batchCount = Math.min(s.batchCount, Math.floor(s.batches.length / 3));
+        if (batchCount === 0) draw(cubeMesh, 0, s.instanceCount);
+        for (let batch = 0; batch < batchCount; batch += 1) {
+          const offset = batch * 3;
+          const start = s.batches[offset + 1];
+          const count = Math.min(s.batches[offset + 2], s.instanceCount - start);
+          const mesh =
+            s.batches[offset] === ROUNDED_MESH_ID
+              ? (roundedMesh ??= uploadMesh(makeUnitRounded()))
+              : cubeMesh;
+          draw(mesh, start, count);
+        }
         pass.end();
-        dc3 = 1;
-        tri3 = 12 * s.instanceCount;
         didClear = true;
       }
 

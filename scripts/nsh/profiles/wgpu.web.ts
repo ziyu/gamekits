@@ -1,4 +1,5 @@
 import { host, nativeComponent } from "nsh";
+import type { AssetDefinition } from "@gamekits/asset";
 import type { NshWgpuViewportApi, WgpuFrameStats, WgpuRendererStatus } from "@gamekits/driver-wgpu";
 
 export const WgpuSurface = nativeComponent<{ slot: number }>("gamekits.wgpu", { props: ["slot"] });
@@ -17,6 +18,33 @@ function bytesToBase64(bytes: Uint8Array): string {
     binary += String.fromCharCode(...slice);
   }
   return btoa(binary);
+}
+
+export async function prepareWgpuImageAsset(asset: AssetDefinition): Promise<AssetDefinition> {
+  if (
+    asset.type !== "image" ||
+    asset.source.type !== "url" ||
+    !asset.source.url.startsWith("data:image/svg+xml,")
+  )
+    return asset;
+  const result = (await host.call("wgpu.texture.decode", { url: asset.source.url })) as {
+    rgba: string;
+    width: number;
+    height: number;
+  };
+  return {
+    ...asset,
+    source: {
+      type: "memory",
+      data: Uint8Array.from(atob(result.rgba), (byte) => byte.charCodeAt(0))
+    },
+    metadata: {
+      ...asset.metadata,
+      mimeType: "image/rgba",
+      width: result.width,
+      height: result.height
+    }
+  };
 }
 
 let hostListenerInstalled = false;

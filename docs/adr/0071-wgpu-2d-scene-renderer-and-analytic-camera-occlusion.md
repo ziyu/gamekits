@@ -30,4 +30,5 @@
 
 - Tiny Camp 与 Character Controller Lab 在 Web（WebGPU + Rapier WASM + IndexedDB）与 macOS 原生（wgpu/Metal + Rust Rapier + 原子文件槽位）共用完全同一份 TSX、玩法运行时、内容与存档贡献者。
 - 固定 tick 同输入回归在 Web 与 macOS 之间达到数值最大绝对误差 `0.000`（328 项数值 + 67 项精确离散值零偏差）。
-- 已知视觉/几何差异明确记录于 W1 验收报告（例如 Character Controller Lab 的原生 wgpu 球体/胶囊当前以 `pillar`/`cube` 内建图元近似呈现、暂未渲染 3D 浮动标牌贴图），后续在共享渲染管线补齐球体/胶囊图元与 3D 广告牌文本即可全局受益，无需改动场景玩法层。
+- wgpu 的 Web 与原生渲染器共用球体和胶囊的 mesh batch 语义。两者用同一双半球拓扑，胶囊按实例尺寸分开两个赤道。课程球体直接消费碰撞形状的半径，角色尺寸和标牌定义与 Three 入口共用。NSH 标牌由 TSX 投影视口坐标，使用课程几何判断锚点遮挡。
+- Tiny Camp 前置资源组从 DataRegistry 注册到 AssetManager。各 profile 从原 SVG 生成各自纹理输入格式，渲染器根据真实加载状态生成 sprite draw command。两种预览入口用同一份场景尺寸、颜色和时间采样。

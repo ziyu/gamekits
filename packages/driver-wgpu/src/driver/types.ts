@@ -7,7 +7,7 @@ import type { RenderObjectId, RendererAdapter, RendererBootContext } from "@game
 /**
  * Packed per-instance Float32Array layout (16 floats = 64 bytes, 16-byte GPU aligned):
  *  [0..2]  position (x, y, z)
- *  [3]     meshKind (0 = cube, 1 = pillar, 2 = plane, 3 = custom glTF mesh)
+ *  [3]     meshKind (0 = cube, 1 = pillar, 2 = plane, 3 = glTF, 4 = sphere, 5 = capsule)
  *  [4..6]  rotation Euler XYZ (radians)
  *  [7]     visible (1.0 = visible, 0.0 = hidden)
  *  [8..10] scale (x, y, z)
@@ -33,21 +33,24 @@ export const WGPU_CAMERA_STRIDE = 16;
 
 /**
  * Packed per-mesh batch Uint32Array layout (3 u32s per draw batch):
- *  [0] meshId (0 = builtin cube/pillar/plane geometry, >= 1 = registered glTF/GLB mesh)
+ *  [0] meshId (0 = cube-based primitive, 0xffffffff = rounded primitive, others = glTF)
  *  [1] firstInstance (start index in packed instance buffer)
  *  [2] instanceCount (contiguous count for instanced draw)
  */
 export const WGPU_BATCH_STRIDE = 3;
 
 export const WGPU_BUILTIN_MESH_ID = 0;
+export const WGPU_ROUNDED_MESH_ID = 0xffffffff;
 
-export type WgpuMeshKind = "cube" | "pillar" | "plane" | "mesh";
+export type WgpuMeshKind = "cube" | "pillar" | "plane" | "mesh" | "sphere" | "capsule";
 
 export const WGPU_MESH_KIND_ID: Record<WgpuMeshKind, number> = {
   cube: 0,
   pillar: 1,
   plane: 2,
-  mesh: 3
+  mesh: 3,
+  sphere: 4,
+  capsule: 5
 };
 
 export type WgpuColorRgba = readonly [number, number, number, number];

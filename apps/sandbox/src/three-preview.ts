@@ -1,5 +1,6 @@
 import type { DriverRegistry } from "@gamekits/driver-core";
 import type { ThreeGameDriver } from "@gamekits/driver-three";
+import { CAMP_PREVIEW, sampleCampPreview } from "./game/camp-preview";
 
 const THREE_PREVIEW_DRIVER_ID = "sandbox.three";
 
@@ -20,46 +21,50 @@ export function createSandboxThreePreview(drivers: DriverRegistry): SandboxThree
         id: "floor",
         type: "debug.square",
         transform: {
-          position: { x: 0, y: -26, z: -18 },
-          rotation: { x: -1.1 },
-          scale: { x: 3.2, y: 1.7, z: 1 }
+          position: CAMP_PREVIEW.floor.position,
+          rotation: { x: CAMP_PREVIEW.floor.tilt },
+          scale: CAMP_PREVIEW.floor.scale
         },
         props: {
-          width: 42,
-          height: 42,
-          color: "#23342f",
-          opacity: 0.9
+          width: CAMP_PREVIEW.floor.size,
+          height: CAMP_PREVIEW.floor.size,
+          color: CAMP_PREVIEW.floor.color,
+          opacity: CAMP_PREVIEW.floor.opacity
         }
       },
       {
         id: "cube",
         type: "debug.cube",
         transform: {
-          position: { x: 0, y: 0, z: 0 },
-          rotation: { x: 0.55, y: 0.65, z: 0.12 },
+          position: CAMP_PREVIEW.cube.position,
+          rotation: CAMP_PREVIEW.cube.rotation,
           scale: { x: 1, y: 1, z: 1 }
         },
         props: {
-          width: 34,
-          height: 34,
-          depth: 34,
-          color: "#8cd6a3",
-          opacity: 0.96
+          width: CAMP_PREVIEW.cube.size,
+          height: CAMP_PREVIEW.cube.size,
+          depth: CAMP_PREVIEW.cube.size,
+          color: CAMP_PREVIEW.cube.color,
+          opacity: CAMP_PREVIEW.cube.opacity
         }
       },
       {
         id: "signal",
         type: "debug.cube",
         transform: {
-          position: { x: 46, y: 18, z: 8 },
-          rotation: { x: 0.2, y: 0.3 },
-          scale: { x: 0.38, y: 0.38, z: 0.38 }
+          position: CAMP_PREVIEW.signal.position,
+          rotation: CAMP_PREVIEW.signal.rotation,
+          scale: {
+            x: CAMP_PREVIEW.signal.scale,
+            y: CAMP_PREVIEW.signal.scale,
+            z: CAMP_PREVIEW.signal.scale
+          }
         },
         props: {
-          width: 28,
-          height: 28,
-          depth: 28,
-          color: "#d9b35f"
+          width: CAMP_PREVIEW.signal.size,
+          height: CAMP_PREVIEW.signal.size,
+          depth: CAMP_PREVIEW.signal.size,
+          color: CAMP_PREVIEW.signal.color
         }
       },
       {
@@ -83,7 +88,7 @@ export function createSandboxThreePreview(drivers: DriverRegistry): SandboxThree
     y: 0,
     zoom: 1,
     rotation: 0,
-    viewport: { width: 260, height: 160 },
+    viewport: CAMP_PREVIEW.viewport,
     minZoom: 0.5,
     maxZoom: 2
   });
@@ -91,32 +96,13 @@ export function createSandboxThreePreview(drivers: DriverRegistry): SandboxThree
   return {
     update(deltaMs) {
       elapsed += deltaMs;
-      const phase = elapsed / 1000;
+      const frame = sampleCampPreview(elapsed);
       native.applyNodeState(objectId, "cube", {
-        transform: {
-          rotation: {
-            x: 0.55 + Math.sin(phase * 0.7) * 0.18,
-            y: phase * 0.85,
-            z: 0.12 + Math.cos(phase * 0.5) * 0.08
-          }
-        },
-        props: {
-          opacity: 0.86 + Math.sin(phase * 1.6) * 0.1
-        }
+        transform: { rotation: frame.cubeRotation },
+        props: { opacity: frame.cubeOpacity }
       });
       native.applyNodeState(objectId, "signal", {
-        transform: {
-          position: {
-            x: 46,
-            y: 18 + Math.sin(phase * 1.8) * 5,
-            z: 8
-          },
-          rotation: {
-            x: phase,
-            y: phase * 0.6,
-            z: phase * 1.2
-          }
-        }
+        transform: { position: frame.signalPosition, rotation: frame.signalRotation }
       });
     },
     destroy() {

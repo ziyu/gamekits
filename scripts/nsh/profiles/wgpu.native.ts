@@ -1,11 +1,28 @@
-import { gpuView } from "nsh";
+import { gpuView, platform } from "nsh";
 import { ViewportHost } from "gamekits-nsh";
+import type { AssetDefinition } from "@gamekits/asset";
 import type { NshWgpuViewportApi, WgpuRendererStatus } from "@gamekits/driver-wgpu";
 
 export const WgpuSurface = gpuView<{ slot: number }>("gamekits.wgpu", { props: ["slot"] });
+const backendName =
+  platform.os === "macos" || platform.os === "ios" ? "wgpu-metal" : `wgpu-${platform.os}`;
+
+export async function prepareWgpuImageAsset(asset: AssetDefinition): Promise<AssetDefinition> {
+  const prefix = "data:image/svg+xml,";
+  if (asset.type !== "image" || asset.source.type !== "url" || !asset.source.url.startsWith(prefix))
+    return asset;
+  return {
+    ...asset,
+    source: {
+      type: "memory",
+      data: new TextEncoder().encode(decodeURIComponent(asset.source.url.slice(prefix.length)))
+    },
+    metadata: { ...asset.metadata, mimeType: "image/svg+xml" }
+  };
+}
 
 export const ViewportApi: NshWgpuViewportApi & { liveCount(): number } = {
-  backendName: "wgpu-metal",
+  backendName,
   jsEngine: "quickjs-ng",
   open: () => ViewportHost.open(),
   close: (slot) => ViewportHost.close(slot),
@@ -28,6 +45,6 @@ export function subscribeViewportStatus(
   _slot: number,
   listener: (status: WgpuRendererStatus) => void
 ): () => void {
-  listener({ state: "ready", backend: "wgpu-metal" });
+  listener({ state: "ready", backend: backendName });
   return () => {};
 }
