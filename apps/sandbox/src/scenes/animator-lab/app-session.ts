@@ -1,8 +1,9 @@
 import { createConfiguredAppHost } from "@gamekits/app-host";
 import type { DevToolsRuntime } from "@gamekits/devtools";
+import { createPhaserDriver } from "@gamekits/driver-phaser";
 import type { UiRuntime } from "@gamekits/ui-core";
-import { animatorLabAppDefinition } from "./app-definition";
-import { createAnimatorLabWebProfile, type AnimatorLabAppContext } from "./app-profile";
+import { ANIMATOR_LAB_RENDER_SIZE, animatorLabAppDefinition } from "./app-definition";
+import { createAnimatorLabProfile, type AnimatorLabAppContext } from "./app-profile";
 import type { AnimatorLabController } from "./runtime";
 
 export type AnimatorLabAppSession = {
@@ -17,12 +18,21 @@ export async function createAnimatorLabAppSession(options: {
   uiRuntime: UiRuntime;
 }): Promise<AnimatorLabAppSession> {
   const context: AnimatorLabAppContext = {
-    stageRoot: options.stageRoot,
     uiRuntime: options.uiRuntime
   };
+  const driver = createPhaserDriver({
+    id: "sandbox.animator-lab.phaser",
+    backgroundColor: "#071115",
+    render: { pixelRatio: 1, antialias: false, roundPixels: true }
+  });
   const { host } = createConfiguredAppHost({
     app: animatorLabAppDefinition,
-    profile: createAnimatorLabWebProfile(options),
+    profile: createAnimatorLabProfile({
+      uiRuntime: options.uiRuntime,
+      driver,
+      boot: () => ({ container: options.stageRoot, ...ANIMATOR_LAB_RENDER_SIZE, debug: true }),
+      playback: driver.adapters().animation
+    }),
     context
   });
 

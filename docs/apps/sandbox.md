@@ -466,9 +466,11 @@ Sandbox 必须有一套长期维护的长链路集成测试，用来证明 Tiny 
 
 Combat 的公共职责、协议与 adapter 边界以 [`../modules/combat.md`](../modules/combat.md) 为准。训练场只拥有场景布局、测试对象、按钮文案和视觉表现等应用内容；任何可被其他游戏复用的交付、关系判定、物理查询、projectile 生命周期或 trace 能力都必须留在对应 core/package。
 
+NSH Web 与 Native 运行同一控制台、训练场 Canvas2D 绘制和 Combat Range App Host 配置，Rapier profile 分别提供 WASM 与 Rust 求解器。
+
 ## 场景：Audio Lab
 
-`Audio Lab` 是 Game Audio 的独立听觉验证场景。它通过独立 App Host 组合 Phaser Driver、AssetManager 和 GameAudio，直接使用 `audio.music`、`audio.sfx`、`audio.dialogue`、`audio.mix` 与 `audio.spatial` 公共领域 API，不允许直接调用 Phaser Sound 或创建平行的 Web Audio 播放器。
+`Audio Lab` 是 Game Audio 的独立听觉验证场景。独立 App Host 组合 AssetManager 和 GameAudio。旧 Web 通过 Phaser Driver 接入，NSH 使用 Web Audio 或共享原生 PCM backend。两套页面都通过 `audio.music`、`audio.sfx`、`audio.dialogue`、`audio.mix` 与 `audio.spatial` 操作同一套场景控制器。
 
 场景必须让测试者能实际听见并观察以下差异：
 
@@ -479,7 +481,7 @@ Combat 的公共职责、协议与 adapter 边界以 [`../modules/combat.md`](..
 - Spatial：保留恒定增益左右声像与正前方距离衰减两个独立校准，再提供可拖动 Listener/Emitter 的二维组合场；二维场必须同时显示坐标、欧氏距离、方位角、pan、线性 gain 和 dB，明确标出 min/max distance，并使用独立连续测试音验证稳定 identity、持续 loop handle 和实时 transform 更新。
 - Lifecycle：浏览器用户手势 unlock、App Host tick、output suspend/resume、逻辑 playback instance、native playback count、事件与 diagnostics。
 
-测试台使用场景本地、确定性生成的短 WAV fixture，经 AssetManager 和 Phaser asset loader 进入同一个 Driver runtime。fixture 只用于离线验证资源加载、分类控制器和 Backend 执行链，不进入通用 package，也不替代真实游戏的音频内容生产。页面必须明确标注合成的 radio line，避免把测试音误认为正式对白资产。
+测试台使用场景本地、确定性生成的 14 项短 WAV，通过 AssetManager 交给各 profile 的 backend。NSH 构建从原生成器打包 PCM，加载时校验字节长度和 SHA-256。合成 radio line 在页面中明确标注。
 
 Audio Lab 的 UI 是低频测试控制台：每个按钮必须对应一个明确的公共 API 行为；当前 Music/Dialogue 状态、SFX 统计、Bus effective volume、Spatial pan/距离/衰减读数、逻辑/原生实例数和最近 lifecycle/diagnostic 必须同时可见。完整原始对象仍不得泄漏到 UI。
 
@@ -487,7 +489,7 @@ Audio 的公共职责、领域 API 与 Backend 边界以 [`../modules/audio.md`]
 
 ## 场景：Animator Lab
 
-`Animator Lab` 是 Animator Core 与真实 Renderer Driver 的独立表现验证场景。它通过独立 App Host 组合 DataRegistry、Asset、Phaser Driver、Renderer、标准 Animator GameModule 和 DevTools；测试者只通过 Animator Handle 修改语义参数、提交 one-shot 或同步 Gameplay Phase，不能直接调用 Phaser Animation 或在 UI 中维护平行动画状态机。
+`Animator Lab` 是 Animator Core 与真实 Renderer Driver 的独立表现验证场景。独立 App Host 组合 DataRegistry、Asset、Renderer、标准 Animator GameModule 和 DevTools。旧 Web 选择 Phaser，NSH 选择 WGPU 的 2D renderer。测试者只通过 Animator Handle 修改语义参数、提交 one-shot 或同步 Gameplay Phase。
 
 场景使用一个含 `body` 与 `action` 两个 RenderNode 的复合 RenderObject，让不同 Animator layer 绑定到不同节点，并覆盖以下可观察行为：
 
@@ -498,7 +500,7 @@ Audio 的公共职责、领域 API 与 Backend 边界以 [`../modules/audio.md`]
 - Gameplay Phase：按指定进度恢复 authority phase，验证 phase mapping、normalized time、seek frame、取消以及 graph 重新接管。
 - Reset/lifecycle：generation reset 清理 phase、one-shot queue、marker 视图与参数；场景退出时依次解绑 controller、销毁 RenderObject 并释放 Host/Driver runtime。
 
-场景本地使用确定性生成的 spritesheet fixture，经 `asset.definition` 和 Phaser asset loader 进入 Driver 持有的同一个 runtime。fixture、Signal Runner 造型、自动检查序列和控制面板都属于 Sandbox 内容，不进入 Animator 或 Renderer 公共包。主面板只展示完成验证所需的当前 layer、clip、marker 和有界 trace 摘要；完整 Driver、Asset、Renderer、GameRuntime 与 Animator 状态仍由标准 DevTools 数据源提供。
+场景本地确定性生成的 13 格图集经 `asset.definition` 加载到当前 Driver。Signal Runner 图集、自动检查序列和控制面板归 Sandbox。主面板显示当前 layer、clip、marker 和有界 trace 摘要，标准 DevTools 数据源提供完整状态。
 
 Animator 的公共职责、层/one-shot/phase 协议与 Driver 边界以 [`../modules/animator.md`](../modules/animator.md) 为准。Animator Lab 的 headless 测试必须覆盖同一份 DataPack 的 graph、排队/打断、marker、phase seek 和 generation reset；浏览器 smoke test 另外证明真实 Phaser adapter 能把公共 playback frame 应用到两个 RenderNode。
 

@@ -28,9 +28,16 @@ F0–F4 验证证明了同源 NSH TSX 在 Web 与 Apple 原生上可组合视口
    - `scripts/nsh/build.mjs` 支持工作区 App 清单 `nsh.app.json`（如 `apps/sandbox/nsh.app.json`），构建时强制拦截 `react`/`react-dom`/`egui`/`@gamekits/react-ui`/`driver-phaser`/`driver-three` 进入 NSH 依赖图。
    - 新增 `scripts/nsh/baseline-sandbox.mjs` 从固定基线提交 `451c53657cbd2ecb9cef4d27c4a4179fee2e153a` 独立构建并托管迁移前 Web Sandbox，不并行维护两套业务代码。
 
+## 共用 2D 表现与 PCM 输出
+
+- 使用立即模式 Canvas2D 的场景可以将绘制函数直接交给 NSH `Canvas` 使用。Web 与 Native 通过 NSH 执行同一组图元、渐变、文字和 cue 绘制；`Canvas` 表现与游戏模块、物理 adapter 和输入焦点独立。
+- WGPU 2D 的规则图集根据 `AssetDefinition.frame`、纹理实际尺寸及动画帧序列生成带半 texel 内缩的 UV。Renderer Adapter 从 `AnimationPlaybackFrame` 的目标路径、clip、seek、speed 和 weight 投影到独立 RenderNode。播放时钟推进 backend 帧，Animator Core 持有状态、marker 和 authority。合成按 node depth 使用 sprite 的透明度，后端需显式拒绝不支持的层模式。
+- NSH 音频由可选 App Host Audio Service 消费共享 backend 协议。Web profile 通过原有 Web Audio Backend 使用浏览器输出，Linux 与 macOS 通过共享 Rust 插件连接 Kira 与 CPAL。AssetManager 拥有 PCM 请求和释放，系统无可用设备时 `unlock` 上报错误。
+
 ## Web 无 WebGPU 情形的待定取舍
 
 W0 当前行为：显式探测 WebGPU 能力并向 `GameViewport` 上报 `unavailable` 诊断横幅，不静默失败、不宣称降级等价。后续可选方案（待主人拍板）：
+
 - **方案 A（推荐）**：Web 端要求支持 WebGPU 的现代浏览器（Chrome/Edge/Safari 26+/Firefox Nightly），不支持时展示明确提示，不维护双渲染后端。
 - **方案 B**：为 2D DrawList 在 `web-wgpu-renderer.js` 增加 Canvas2D 渲染分支（覆盖 7 个 2D 场景），3D 场景仍要求 WebGPU 或提示。
 - **方案 C**：在无 WebGPU 浏览器按 profile 回退至 WebGL2（需要额外维护一套 WebGL2 3D/2D 渲染后端，成本最高）。

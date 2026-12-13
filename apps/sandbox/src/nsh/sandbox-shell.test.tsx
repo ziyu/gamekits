@@ -13,9 +13,9 @@ test("W1 switches across real Tiny Camp, Character Controller Lab, and W0 shell 
   console.log("GAMEKITS_W1_PERF tiny-camp", tcPerf);
   await app.screenshot("sandbox-w1-tiny-camp-2d.png");
   await app.press("id:scene-btn-combat");
-  await app.waitFor("Combat Range");
+  await app.waitFor("Combat Proving Ground");
   await app.waitFor("boot 2 · dispose 1 · live 1");
-  await app.waitUntil(() => app.texts().some((t) => t.includes("slots 1")));
+  await app.waitUntil(() => app.texts().some((t) => t.includes("slots 0")));
 
   await app.press("id:scene-btn-character-controller-lab");
   await app.waitFor("Character Controller Lab");
@@ -187,3 +187,118 @@ test("W1 deterministic same-input fixed-tick parity probe (Tiny Camp + Character
     expect(landing.inherited).toBe(0);
   }
 }, 90000);
+
+test("W2 Combat Range routes all six deliveries through the real scene", async () => {
+  const app = await open("./App.tsx", DESKTOP);
+  await app.waitFor("boot 1 · dispose 0 · live 1");
+  await app.press("id:scene-btn-combat");
+  await app.waitFor("Range live");
+  for (const [id, feedback] of [
+    ["melee", "Melee Sweep connected"],
+    ["hitscan", "Pulse Shot connected"],
+    ["area", "Shock Ring locked 3 hostile targets"],
+    ["cover", "Cover held"],
+    ["heal", "Field Repair connected"],
+    ["projectile", "Arc bolt launched"]
+  ] as const) {
+    await app.press("id:combat-reset");
+    await app.press(`id:combat-${id}`);
+    await app.waitUntil(() => app.texts().some((text) => text.includes(feedback)));
+    console.log("GAMEKITS_W2_COMBAT", id, JSON.stringify(app.texts().slice(-65)));
+    if (id === "area") await app.screenshot("sandbox-w2-combat-area.png");
+  }
+  await app.waitFor("close target took a confirmed payload");
+  await app.press("id:combat-reset");
+  await app.waitUntil(() => app.texts().some((text) => text.startsWith("Range re-armed")));
+  await app.press("id:scene-btn-tiny-camp");
+  await app.waitFor("boot 3 · dispose 2 · live 1");
+}, 90000);
+
+test("W2 Animator uses original graph, both layers, markers, phase and reset", async () => {
+  const app = await open("./App.tsx", DESKTOP);
+  await app.waitFor("boot 1 · dispose 0 · live 1");
+  await app.press("id:scene-btn-animator-lab");
+  await app.waitUntil(() => app.texts().some((text) => text.startsWith("Channel live")));
+  await app.press("id:animator-run");
+  await app.waitUntil(() => app.texts().some((text) => text.startsWith("RUN · state")));
+  await app.press("id:animator-sprint");
+  await app.waitUntil(() => app.texts().some((text) => text.startsWith("SPRINT · state")));
+  await app.press("id:animator-idle");
+  await app.press("id:animator-burst");
+  await app.waitUntil(() => app.texts().some((text) => text.includes(" · pulse · ")));
+  await app.press("id:animator-hit");
+  await app.waitUntil(() => app.texts().some((text) => text.includes(" · impact · ")));
+  await app.press("id:animator-phase-inc");
+  await app.waitUntil(() =>
+    app.texts().some((text) => text.startsWith("CALIBRATE · gameplay-phase"))
+  );
+  await app.screenshot("sandbox-w2-animator-phase.png");
+  console.log("GAMEKITS_W2_ANIMATOR", JSON.stringify(app.texts().slice(-65)));
+  await app.press("id:animator-cancel");
+  await app.waitUntil(() => app.texts().some((text) => text.startsWith("CLEAR · state")));
+  await app.press("id:animator-auto");
+  await app.waitUntil(() => app.texts().some((text) => text.startsWith("Auto sequence:")));
+  await app.press("id:animator-auto-pause");
+  await app.press("id:animator-reset");
+  await app.waitUntil(() =>
+    app.texts().some((text) => text.startsWith("Controller reset to generation"))
+  );
+  await app.press("id:scene-btn-combat");
+  await app.waitFor("Range live");
+  await app.press("id:scene-btn-animator-lab");
+  await app.waitUntil(() => app.texts().some((text) => text.startsWith("Channel live")));
+  await app.waitFor("boot 4 · dispose 3 · live 1");
+}, 90000);
+
+test("W2 Audio loads every PCM asset and preserves mix and spatial controls", async () => {
+  const app = await open("./App.tsx", DESKTOP);
+  await app.waitFor("boot 1 · dispose 0 · live 1");
+  await app.press("id:scene-btn-audio-lab");
+  await app.waitFor("14/14 assets", { timeout: 15000 });
+  await app.waitFor("Host started");
+  await app.press("id:audio-mix-sfx");
+  await app.waitFor("SFX focus mix selected.");
+  await app.press("id:audio-field-right");
+  await app.waitUntil(() => app.texts().some((text) => text.includes("pan +0.50")));
+  await app.press("id:audio-field-left");
+  await app.waitUntil(() => app.texts().some((text) => text.includes("pan -0.50")));
+  await app.press("id:audio-distance-12");
+  await app.waitUntil(() => app.texts().some((text) => text.includes("12.0 m → 0.0% linear gain")));
+  console.log("GAMEKITS_W2_AUDIO", JSON.stringify(app.texts().slice(-120)));
+  await app.screenshot("sandbox-w2-audio.png");
+  await app.press("id:scene-btn-combat");
+  await app.waitFor("Range live");
+  await app.press("id:scene-btn-audio-lab");
+  await app.waitFor("14/14 assets");
+  await app.waitFor("boot 4 · dispose 3 · live 1");
+}, 90000);
+
+test("W2 fixed-step combat and animator replay", async () => {
+  const app = await open("./W2ParityProbe.tsx", { width: 640, height: 480 });
+  await app.waitUntil(() => app.texts().includes("complete") || app.texts().includes("error"), {
+    timeout: 15000
+  });
+  const json = app.texts().find((text) => text.startsWith('{"w2Parity":'));
+  if (!json || app.texts().includes("error")) throw new Error(json ?? "Missing W2 parity payload");
+  for (let offset = 0; offset < json.length; offset += 1400) {
+    console.log("GAMEKITS_W2_PARITY", offset, json.slice(offset, offset + 1400));
+  }
+  const output = JSON.parse(json) as {
+    w2Parity: number;
+    liveSlots: number;
+    deliveries: Array<{ action: string; projectileTicks: number }>;
+    animation: Array<{ label: string; frames: Record<string, number[]> }>;
+  };
+  expect(output.w2Parity).toBe(1);
+  expect(output.liveSlots).toBe(0);
+  expect(output.deliveries.find(({ action }) => action === "projectile")?.projectileTicks).toBe(12);
+  const atlasCell = (label: string, node: string) => {
+    const uv = output.animation.find((sample) => sample.label === label)?.frames[node];
+    if (!uv) throw new Error(`Missing ${node} atlas frame for ${label}`);
+    return Math.round((uv[0]! * 832 - 0.5) / 64);
+  };
+  expect(atlasCell("idle-start", "body")).toBe(0);
+  expect(atlasCell("idle-cycle", "body")).toBe(1);
+  expect(atlasCell("seek", "action")).toBe(10);
+  expect(atlasCell("cancel", "action")).toBe(12);
+}, 30000);

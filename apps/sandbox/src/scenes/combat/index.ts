@@ -1,8 +1,9 @@
 import { createConfiguredAppHost } from "@gamekits/app-host";
 import { initRapier2dPhysicsBackend } from "@gamekits/physics-rapier2d";
+import { createWebPlatform } from "@gamekits/platform-web";
 import { createUiRuntime } from "@gamekits/ui-core";
 import { combatRangeAppDefinition } from "./app-definition";
-import { createCombatRangeWebProfile, type CombatRangeAppContext } from "./app-profile";
+import { createCombatRangeProfile, type CombatRangeAppContext } from "./app-profile";
 import {
   bindCombatRangeUi,
   mountCombatRangeDevTools,
@@ -25,7 +26,11 @@ export async function mount(root: HTMLElement): Promise<void> {
   const context: CombatRangeAppContext = { uiRuntime };
   const { host } = createConfiguredAppHost({
     app: combatRangeAppDefinition,
-    profile: createCombatRangeWebProfile({ backend, uiRuntime }),
+    profile: createCombatRangeProfile({
+      backend,
+      platform: createWebPlatform({ appName: "GameKits Combat Range" }),
+      uiRuntime
+    }),
     context
   });
 

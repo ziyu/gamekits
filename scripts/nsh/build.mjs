@@ -8,6 +8,7 @@ import { isolatedKoota } from "./isolated-koota.mjs";
 import { writeTypeConfig } from "./type-config.mjs";
 import { stageAudio } from "./audio-content.mjs";
 import { stageLinuxHost } from "./linux-host.mjs";
+import { AUDIO_LAB_ASSET_IDS } from "../../apps/sandbox/src/scenes/audio-lab/audio-assets.ts";
 
 const require = createRequire(import.meta.url);
 const { build } = createRequire(require.resolve("vite/package.json"))("esbuild");
@@ -118,7 +119,8 @@ if (mode === "workspace") {
   const entryPath = resolve(source, manifest.entry ?? "./src/nsh/App.tsx");
   const domainEntryPath = manifest.domainEntry ? resolve(source, manifest.domainEntry) : undefined;
   const testEntryPath = manifest.testEntry ? resolve(source, manifest.testEntry) : undefined;
-  const probeEntryPath = manifest.probeEntry ? resolve(source, manifest.probeEntry) : undefined;
+  const audioContent = app === "sandbox" ? "./audio-content.ts" : undefined;
+  if (audioContent) stageAudio(stage, Object.keys(AUDIO_LAB_ASSET_IDS));
   if (testEntryPath) testFileName = basename(testEntryPath);
   if (domainEntryPath) {
     const domain = await build({
@@ -143,7 +145,15 @@ if (mode === "workspace") {
           `scripts/nsh/profiles/save.${web ? "web" : "native"}.ts`
         )
       },
-      external: ["nsh", "nsh/*", "gamekits-nsh", "crypto", "fs/promises", "path"],
+      external: [
+        "nsh",
+        "nsh/*",
+        "gamekits-nsh",
+        "crypto",
+        "fs/promises",
+        "path",
+        "sandbox-audio-content"
+      ],
       define: { "process.env.NODE_ENV": '"production"' },
       inject: !web ? [resolve("scripts/nsh/profiles/clone-data.ts")] : [],
       plugins: [isolatedKoota()],
@@ -155,6 +165,7 @@ if (mode === "workspace") {
 
   alias = {
     ...(domainEntryPath ? { [`${app}-domain`]: "./domain.js" } : {}),
+    ...(audioContent ? { "sandbox-audio-content": audioContent } : {}),
     "@gamekits/nsh-ui": rel("packages/nsh-ui/src/index.ts"),
     "@gamekits/nsh-ui/input": rel("packages/nsh-ui/src/input/nsh-input-source.ts"),
     "@gamekits/devtools-ui/nsh": rel("packages/devtools-ui/src/nsh/index.ts"),
@@ -210,16 +221,14 @@ if (mode === "workspace") {
   }
 
   nativeFeatures = manifest.nativeFeatures ?? ["viewport-wgpu", "physics-rapier", "slot-files"];
-  if (target !== "macos") {
+  if (target !== "macos" && target !== "linux") {
     nativeFeatures = nativeFeatures.filter((f) => f !== "pcm-output");
   }
 
   writeFileSync(`${stage}/App.tsx`, `import ${JSON.stringify(rel(entryPath))};\n`);
-  if (probeEntryPath && existsSync(probeEntryPath)) {
-    writeFileSync(
-      `${stage}/${basename(probeEntryPath)}`,
-      `import ${JSON.stringify(rel(probeEntryPath))};\n`
-    );
+  for (const entry of manifest.probeEntries ?? [manifest.probeEntry].filter(Boolean)) {
+    const path = resolve(source, entry);
+    writeFileSync(`${stage}/${basename(path)}`, `import ${JSON.stringify(rel(path))};\n`);
   }
   if (testEntryPath && existsSync(testEntryPath)) {
     copyFileSync(testEntryPath, `${stage}/${testFileName}`);
@@ -333,6 +342,7 @@ const {
   domainEntry: _de,
   testEntry: _te,
   probeEntry: _pe,
+  probeEntries: _pes,
   nativeFeatures: _nf,
   ...nshManifestBase
 } = manifest;

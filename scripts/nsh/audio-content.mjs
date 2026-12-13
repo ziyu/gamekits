@@ -6,11 +6,14 @@ import {
   createAudioLabWaveBytes
 } from "../../apps/sandbox/src/scenes/audio-lab/audio-assets.ts";
 // Offline authoring only. Both runtime backends consume these exact packaged samples.
-export function stageAudio(stage) {
+export function stageAudio(
+  stage,
+  keys = ["quietRuins", "shotA", "shotB", "beacon", "scoutLine", "operatorLine"]
+) {
   const rows = [],
     imports = [];
   mkdirSync(join(stage, "audio"), { recursive: true });
-  for (const key of ["quietRuins", "shotA", "shotB", "beacon", "scoutLine", "operatorLine"]) {
+  for (const key of keys) {
     const id = ids[key],
       bytes = createAudioLabWaveBytes(id),
       file = `audio/${key}.wav`,

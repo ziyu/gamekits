@@ -9,7 +9,11 @@ const backendName =
 
 export async function prepareWgpuImageAsset(asset: AssetDefinition): Promise<AssetDefinition> {
   const prefix = "data:image/svg+xml,";
-  if (asset.type !== "image" || asset.source.type !== "url" || !asset.source.url.startsWith(prefix))
+  if (
+    (asset.type !== "image" && asset.type !== "spritesheet") ||
+    asset.source.type !== "url" ||
+    !asset.source.url.startsWith(prefix)
+  )
     return asset;
   return {
     ...asset,

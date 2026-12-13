@@ -6,4 +6,5 @@ export * from "./input-source";
 export * from "./instance-buffer";
 export * from "./nsh-bridge";
 export * from "./scene-2d";
+export * from "./spritesheet";
 export * from "./types";

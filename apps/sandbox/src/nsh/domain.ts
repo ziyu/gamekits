@@ -15,7 +15,7 @@ import {
 import { createEventBus } from "@gamekits/event-bus";
 import { createGame } from "@gamekits/game-runtime";
 import { createInputRouter, type NormalizedInputEvent } from "@gamekits/input-core";
-import { createNshPlatform } from "@gamekits/platform-nsh";
+import { createNshPlatform, type NshPlatformRuntime } from "@gamekits/platform-nsh";
 import { createUiRuntime, type UiRuntime } from "@gamekits/ui-core";
 import { createKootaWorld } from "@gamekits/world-koota";
 import { createNshInputSource, type NshInputSource } from "@gamekits/nsh-ui/input";
@@ -42,6 +42,35 @@ import {
   type CharacterControllerLabUiState
 } from "./character-controller-lab-session";
 export { replayW1NshPlatformRides } from "./w1-platform-replay.nsh";
+export {
+  ACTIONS,
+  ACTOR_ROWS,
+  describeResult as describeCombatRangeResult
+} from "../scenes/combat/presentation";
+export { drawRange as drawCombatRange } from "../scenes/combat/drawing";
+export { openCombatLab } from "./lab-session";
+export { openAnimatorLab } from "./animator-lab-session";
+export { openAudioLab } from "./audio-lab-session";
+export { AUDIO_LAB_MUSIC_PROGRAMS } from "../scenes/audio-lab/audio-catalog";
+export {
+  createAudioLabUiStore,
+  diagnosticDetail,
+  shortTrackName,
+  speakerName,
+  subtitleFor
+} from "../scenes/audio-lab/console-state";
+export {
+  AUDIO_LAB_DISTANCE_CALIBRATION_POINTS,
+  AUDIO_LAB_DISTANCE_OWNER_ID,
+  AUDIO_LAB_DISTANCE_SPATIAL,
+  AUDIO_LAB_FIELD_EXTENT_METERS,
+  AUDIO_LAB_FIELD_OWNER_ID,
+  AUDIO_LAB_PAN_OWNER_ID,
+  audioGainToDecibels,
+  audioLabDistanceGain,
+  audioLabSpatialMetrics,
+  clampAudioLabSpatialPoint
+} from "../scenes/audio-lab/spatial-calibration";
 
 export {
   CHARACTER_CONTROLLER_LAB_STATIONS,
@@ -109,6 +138,8 @@ export type SandboxShellController = {
   createSceneSession(sceneId: SandboxNshSceneId): SandboxSceneSessionHandle;
   activeTinyCamp(): TinyCampSession | undefined;
   activeCharacterLab(): CharacterControllerLabSession | undefined;
+  readonly platform: NshPlatformRuntime;
+  labLifecycle(sceneId: SandboxNshSceneId, event: "boot" | "start" | "stop" | "dispose"): void;
   setRenderMode(mode: "2d" | "3d"): void;
   setPaused(paused: boolean): void;
   setSimSpeed(speed: number): void;
@@ -439,6 +470,18 @@ export function createSandboxShellController(options: {
   return {
     uiRuntime,
     devtools,
+    platform,
+    labLifecycle(sceneId, event) {
+      if (event === "boot") {
+        activeSceneId = sceneId;
+        renderMode = "2d";
+        currentTinyCamp = undefined;
+        currentCharacterLab = undefined;
+        lastPickPoint = undefined;
+      }
+      recordLifecycleEvent(event, `${sceneId}:${event}`);
+      options.onChange();
+    },
     activeTinyCamp() {
       return currentTinyCamp;
     },

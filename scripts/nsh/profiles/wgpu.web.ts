@@ -22,7 +22,7 @@ function bytesToBase64(bytes: Uint8Array): string {
 
 export async function prepareWgpuImageAsset(asset: AssetDefinition): Promise<AssetDefinition> {
   if (
-    asset.type !== "image" ||
+    (asset.type !== "image" && asset.type !== "spritesheet") ||
     asset.source.type !== "url" ||
     !asset.source.url.startsWith("data:image/svg+xml,")
   )

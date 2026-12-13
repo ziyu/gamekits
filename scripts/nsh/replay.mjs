@@ -1,4 +1,4 @@
-// Run on an Apple Silicon build host. Only portable application state crosses target boundaries.
+// Only portable application state crosses target boundaries.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync, readFileSync } from "node:fs";
@@ -6,7 +6,7 @@ import { resolve } from "node:path";
 import { compareSandbox } from "./compare-sandbox.mjs";
 const dir = resolve(process.env.RAPIER_EVIDENCE || ".nsh-cache/f3-rapier");
 mkdirSync(dir, { recursive: true });
-const [action = "run", extra] = process.argv.slice(2);
+const [action = "run", extra, nativeTarget = "macos"] = process.argv.slice(2);
 function execute(target, label, incoming, operation = "replay") {
   const args = ["scripts/nsh/build.mjs", "survey", target, operation, "-v"];
   if (target === "web")
@@ -132,18 +132,18 @@ if (action === "sandbox") {
       } else assert.deepEqual(actual, expected, `Web baseline: ${section}`);
     }
     const summary = {
-      ...compareSandbox(current, load("sandbox-macos")),
+      ...compareSandbox(current, load(`sandbox-${nativeTarget}`)),
       frozenWebSections: Object.keys(baseline.results).length
     };
     writeFileSync(`${dir}/sandbox-comparison.json`, JSON.stringify(summary, null, 2) + "\n");
     console.log(summary);
     if (!summary.passed) process.exitCode = 1;
-  } else if (extra === "web" || extra === "macos") {
+  } else if (["web", "macos", "linux"].includes(extra)) {
     const r = execute(extra, `sandbox-${extra}`, undefined, "sandbox-physics");
     console.log(
       Object.fromEntries(Object.entries(r.results).map(([k, v]) => [k, v.error ?? "executed"]))
     );
-  } else throw Error("sandbox web|macos|compare");
+  } else throw Error("sandbox web|macos|linux|compare [native-target]");
 } else if (action === "target") {
   const [target, label, incoming] = process.argv.slice(3);
   execute(target, label, incoming);

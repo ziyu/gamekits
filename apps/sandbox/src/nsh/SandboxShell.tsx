@@ -23,12 +23,16 @@ import { subscribeViewportStatus, ViewportApi, WgpuSurface } from "@gamekits/nsh
 import {
   createSandboxShellController,
   DEFAULT_SANDBOX_NSH_SCENE_ID,
+  openCombatLab,
+  requireSandboxNshScene,
   SANDBOX_NSH_SCENES,
-  type SandboxNshSceneId,
-  type SandboxSceneSessionHandle
+  type SandboxNshSceneId
 } from "sandbox-domain";
 import { TinyCampView } from "./TinyCampView";
 import { CharacterControllerLabView } from "./CharacterControllerLabView";
+import { AnimatorLabView } from "./AnimatorLabView";
+import { AudioLabView } from "./AudioLabView";
+import { CombatRangeView } from "./CombatRangeView";
 type InspectorTab = "lifecycle" | "controls" | "events";
 
 export function SandboxShell(): JSX.Element {
@@ -50,9 +54,7 @@ export function SandboxShell(): JSX.Element {
   const chineseNote = signal("");
   const savedNote = signal("");
 
-  const activeSession = computed<SandboxSceneSessionHandle>(() =>
-    controller.createSceneSession(activeSceneId())
-  );
+  const activeScene = computed(() => requireSandboxNshScene(activeSceneId()));
 
   const counters = computed(() => {
     revision();
@@ -197,7 +199,6 @@ export function SandboxShell(): JSX.Element {
           </View>
         </View>
 
-        {/* Main Workspace: W1 migrated scenes (Tiny Camp, Character Controller Lab) or W0 shell */}
         <View
           style={{
             flex: 1,
@@ -209,9 +210,40 @@ export function SandboxShell(): JSX.Element {
             overflow: "hidden"
           }}
         >
-          <Each of={[activeSession()]} key={(s) => s.sessionKey}>
-            {(sessionAccessor) => {
-              const session = sessionAccessor();
+          <Each of={[activeSceneId()]} key={(id) => id}>
+            {(sceneAccessor) => {
+              const id = sceneAccessor();
+              if (id === "combat") {
+                return (
+                  <CombatRangeView
+                    open={() =>
+                      openCombatLab({
+                        platform: controller.platform,
+                        uiRuntime: controller.uiRuntime
+                      })
+                    }
+                    uiRuntime={controller.uiRuntime}
+                    onLifecycle={(event) => controller.labLifecycle(id, event)}
+                  />
+                );
+              }
+              if (id === "animator-lab") {
+                return (
+                  <AnimatorLabView
+                    uiRuntime={controller.uiRuntime}
+                    onLifecycle={(event) => controller.labLifecycle(id, event)}
+                  />
+                );
+              }
+              if (id === "audio-lab") {
+                return (
+                  <AudioLabView
+                    uiRuntime={controller.uiRuntime}
+                    onLifecycle={(event) => controller.labLifecycle(id, event)}
+                  />
+                );
+              }
+              const session = controller.createSceneSession(id);
               if (session.kind === "tiny-camp" && session.tinyCamp) {
                 return (
                   <TinyCampView
@@ -290,10 +322,10 @@ export function SandboxShell(): JSX.Element {
                             fontWeight: "700"
                           }}
                         >
-                          {activeSession().scene.title}
+                          {activeScene().title}
                         </Text>
                         <Text style={{ color: theme.colors.textMuted, fontSize: 11 }}>
-                          {activeSession().scene.description}
+                          {activeScene().description}
                         </Text>
                       </View>
                       <View
@@ -519,7 +551,7 @@ export function SandboxShell(): JSX.Element {
                               defaultOpen
                             >
                               <Stack direction="row" wrap gap={6}>
-                                {activeSession().scene.capabilities.map((cap) => (
+                                {activeScene().capabilities.map((cap) => (
                                   <Badge label={cap} tone="neutral" />
                                 ))}
                               </Stack>
@@ -552,19 +584,20 @@ export function SandboxShell(): JSX.Element {
             }}
           </Each>
         </View>
-        {/* Same-Source NSH DevTools Skeleton (anchored to root window, never clipped by workspace) */}
-        <DevToolsOverlayNsh runtime={controller.devtools} uiRuntime={controller.uiRuntime} />
+        <If when={activeSceneId() !== "combat" && activeSceneId() !== "animator-lab"}>
+          <DevToolsOverlayNsh runtime={controller.devtools} uiRuntime={controller.uiRuntime} />
+        </If>
 
         <Modal
           testID="briefing-modal"
           open={briefingOpen}
-          title={`${activeSession().scene.title} · Briefing`}
+          title={`${activeScene().title} · Briefing`}
           uiRuntime={controller.uiRuntime}
           onClose={() => briefingOpen.set(false)}
         >
           <Stack gap={8}>
             <Text style={{ color: theme.colors.textSecondary, fontSize: 13 }}>
-              {activeSession().scene.description}
+              {activeScene().description}
             </Text>
             <Text
               testID="briefing-note-echo"
@@ -573,7 +606,7 @@ export function SandboxShell(): JSX.Element {
               {`备注: ${savedNote() || chineseNote() || "尚无备注"}`}
             </Text>
             <Stack direction="row" wrap gap={6}>
-              {activeSession().scene.capabilities.map((cap) => (
+              {activeScene().capabilities.map((cap) => (
                 <Badge label={cap} tone="accent" />
               ))}
             </Stack>

@@ -31,6 +31,7 @@ export type Wgpu2DSceneNodeRecord = {
   height: number;
   tint: number;
   textureId: string | undefined;
+  spriteFrame?: { uv: readonly [number, number, number, number]; weight: number };
   props: RenderObjectProps;
   children: Wgpu2DSceneNodeRecord[];
 };
@@ -356,10 +357,16 @@ export function createWgpu2DSceneRenderer(id = "renderer.wgpu.2d"): Wgpu2DSceneR
         const wSy = pSy * node.scaleY;
         const wDepth = pDepth + node.depth;
 
-        if (node.type === "sprite" || node.type === "debug.square" || node.type === "rect") {
+        if (
+          node.type === "sprite" ||
+          node.type === "animated-sprite" ||
+          node.type === "debug.square" ||
+          node.type === "rect"
+        ) {
+          if (node.type === "animated-sprite" && !node.spriteFrame) return;
           const w = Math.max(1, node.width * Math.abs(wSx));
           const h = Math.max(1, node.height * Math.abs(wSy));
-          const color = tintToRgba(node.tint, wAlpha);
+          const color = tintToRgba(node.tint, wAlpha * (node.spriteFrame?.weight ?? 1));
           const texId = node.textureId;
           if (texId && options?.isTextureLoaded?.(texId)) {
             items.push({
@@ -368,6 +375,7 @@ export function createWgpu2DSceneRenderer(id = "renderer.wgpu.2d"): Wgpu2DSceneR
               command: {
                 op: "sprite",
                 assetId: texId,
+                ...(node.spriteFrame ? { uv: node.spriteFrame.uv } : {}),
                 x: wx - w / 2,
                 y: wy - h / 2,
                 w,
@@ -376,6 +384,8 @@ export function createWgpu2DSceneRenderer(id = "renderer.wgpu.2d"): Wgpu2DSceneR
                 ...(Math.abs(wRot) > 0.0005 ? { rotation: wRot } : {})
               }
             });
+          } else if (node.type === "animated-sprite") {
+            return;
           } else if (texId && texId.includes("ring")) {
             const radius = Math.max(2, Math.min(w, h) * 0.375);
             items.push({
