@@ -5,6 +5,7 @@
   "version": "0.9.0",
   "archives": {
     "nsh-macos-arm64": "eed54ce5bdcafee33fcc99d63203b5bfcae478cb805c72df35c8b65aa27a9913",
+    "nsh-linux-x86_64": "d6fd87bed647299bafbe81da9b1f5d65a035e4c8af420a237c285cbd632cd200",
     "nsh-web": "25b0b940799c221c70b54a1e4716808fce2d1c844f84216d46f3bdda8ecfb32f",
     "nsh-ios-macos-arm64": "91e29df43267e6591e83bdc1ec3935282c0fdfc194b40e271b7faa54c205929f"
   }

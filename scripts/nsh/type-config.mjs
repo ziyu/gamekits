@@ -7,9 +7,11 @@ export function writeTypeConfig(cache) {
   const webTypes = existsSync(resolve(cache, "apps/web/sandbox/.nsh/types/nsh/index.d.ts"))
     ? ".nsh-cache/apps/web/sandbox/.nsh/types"
     : ".nsh-cache/apps/web/survey/.nsh/types";
-  const nativeTypes = existsSync(resolve(cache, "apps/macos/sandbox/.nsh/types/gamekits-nsh.d.ts"))
-    ? ".nsh-cache/apps/macos/sandbox/.nsh/types"
-    : ".nsh-cache/apps/macos/survey/.nsh/types";
+  const nativeTarget = process.platform === "linux" ? "linux" : "macos";
+  const nativeRoot = `apps/${nativeTarget}`;
+  const nativeTypes = existsSync(resolve(cache, nativeRoot, "sandbox/.nsh/types/gamekits-nsh.d.ts"))
+    ? `.nsh-cache/${nativeRoot}/sandbox/.nsh/types`
+    : `.nsh-cache/${nativeRoot}/survey/.nsh/types`;
   Object.assign(paths, {
     nsh: [`${webTypes}/nsh/index.d.ts`],
     "nsh/*": [`${webTypes}/nsh/*.d.ts`],

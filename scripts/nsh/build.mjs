@@ -13,11 +13,11 @@ const { build } = createRequire(require.resolve("vite/package.json"))("esbuild")
 
 const [appArg = "survey", target = "web", operation = "package", ...flags] = process.argv.slice(2);
 if (
-  !["web", "ios", "ios-simulator", "macos"].includes(target) ||
+  !["web", "ios", "ios-simulator", "macos", "linux"].includes(target) ||
   !["package", "test", "stage", "replay", "sandbox-physics"].includes(operation)
 ) {
   throw Error(
-    "usage: node scripts/nsh/build.mjs <sandbox|survey|relay|app-dir> web|macos|ios-simulator|ios [package|test|stage|replay|sandbox-physics] [NSH flags]"
+    "usage: node scripts/nsh/build.mjs <sandbox|survey|relay|app-dir> web|macos|linux|ios-simulator|ios [package|test|stage|replay|sandbox-physics] [NSH flags]"
   );
 }
 
@@ -102,7 +102,7 @@ const write = (path, data) =>
 const sha256File = (file) => createHash("sha256").update(readFileSync(file)).digest("hex");
 
 const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
-const desktopServices = !replay && (web || target === "macos");
+const desktopServices = !replay && (web || target === "macos" || target === "linux");
 
 let alias = {};
 let domainMeta = {};
@@ -373,6 +373,7 @@ write("nsh.json", {
               "wgpu.poses",
               "wgpu.lighting",
               "wgpu.preset",
+              "wgpu.texture.decode",
               "wgpu.texture.load",
               "wgpu.texture.unload",
               "wgpu.status",

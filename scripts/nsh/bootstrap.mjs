@@ -2,11 +2,17 @@ import { execFileSync as exec } from "node:child_process";
 import { mkdirSync, existsSync, readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import pins from "./pins.json" with { type: "json" };
-if (process.platform !== "darwin" || process.arch !== "arm64")
-  throw new Error("Bootstrap currently pins the Apple Silicon workstation SDK");
+const platform = `${process.platform}-${process.arch}`;
+const archivesByPlatform = {
+  "darwin-arm64": ["nsh-macos-arm64", "nsh-web", "nsh-ios-macos-arm64"],
+  "linux-x64": ["nsh-linux-x86_64", "nsh-web"]
+};
+const archives = archivesByPlatform[platform];
+if (!archives) throw new Error(`No pinned NSH SDK archives for ${platform}`);
 const cache = ".nsh-cache";
 mkdirSync(`${cache}/release`, { recursive: true });
-for (const [name, sha] of Object.entries(pins.archives)) {
+for (const name of archives) {
+  const sha = pins.archives[name];
   const file = `${cache}/${name}.tar.gz`;
   if (!existsSync(file))
     exec(
