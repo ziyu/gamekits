@@ -9,6 +9,7 @@
   "probeEntry": "./src/nsh/W1ParityProbe.tsx",
   "nativeFeatures": ["viewport-wgpu", "physics-rapier", "pcm-output", "slot-files"],
   "capabilities": {
+    "application": true,
     "windows": true,
     "audio": true,
     "fs": {

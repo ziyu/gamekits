@@ -7,6 +7,7 @@ import pins from "./pins.json" with { type: "json" };
 import { isolatedKoota } from "./isolated-koota.mjs";
 import { writeTypeConfig } from "./type-config.mjs";
 import { stageAudio } from "./audio-content.mjs";
+import { stageLinuxHost } from "./linux-host.mjs";
 
 const require = createRequire(import.meta.url);
 const { build } = createRequire(require.resolve("vite/package.json"))("esbuild");
@@ -68,6 +69,7 @@ const plugin = resolve("native/gamekits-nsh");
 const web = target === "web";
 
 mkdirSync(stage, { recursive: true });
+const linuxHostPatch = target === "linux" ? stageLinuxHost(cache, stage) : undefined;
 
 // Cargo locks compilation, not the later nsh test processes that reopen the host binary.
 // A physics-only host and the viewport host have the same filename in the shared target dir.
@@ -406,6 +408,7 @@ write("build-manifest.json", {
   operation,
   nshVersion: pins.version,
   nshRelease: pins.release,
+  ...(linuxHostPatch ? { linuxHostPatch } : {}),
   baselineCommit: pins.gamekits,
   cargoLockSha256: existsSync("scripts/nsh/locks/Cargo.lock")
     ? sha256File("scripts/nsh/locks/Cargo.lock")
