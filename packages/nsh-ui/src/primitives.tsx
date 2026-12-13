@@ -55,32 +55,31 @@ export function Button(props: ButtonProps): JSX.Element {
     typeof props.active === "function" ? props.active() : Boolean(props.active);
   const isDisabled = () =>
     typeof props.disabled === "function" ? props.disabled() : Boolean(props.disabled);
-  const variant = props.variant ?? "secondary";
+  const variant = () => props.variant ?? "secondary";
   const padV = props.size === "sm" ? 5 : 8;
   const padH = props.size === "sm" ? 9 : 12;
   const fontSize = props.size === "sm" ? theme.fontSize.xs : theme.fontSize.sm;
 
   const baseBg = () => {
     if (isActive()) return theme.colors.accent;
-    if (variant === "primary") return theme.colors.accent;
-    if (variant === "danger") return theme.colors.dangerBg;
-    if (variant === "ghost") return "transparent";
+    if (variant() === "primary") return theme.colors.accent;
+    if (variant() === "danger") return theme.colors.dangerBg;
+    if (variant() === "ghost") return "transparent";
     return theme.colors.bgSurfaceRaised;
   };
 
   const borderColor = () => {
     if (isActive()) return theme.colors.borderFocus;
-    if (variant === "danger") return theme.colors.danger;
-    if (variant === "ghost") return "transparent";
+    if (variant() === "danger") return theme.colors.danger;
+    if (variant() === "ghost") return "transparent";
     return theme.colors.borderSubtle;
   };
 
   const textColor = () => {
-    if (isActive() || variant === "primary") return theme.colors.accentText;
-    if (variant === "danger") return "#ffd8dc";
+    if (isActive() || variant() === "primary") return theme.colors.accentText;
+    if (variant() === "danger") return "#ffd8dc";
     return theme.colors.textPrimary;
   };
-
   return (
     <View
       {...(props.testID ? { testID: props.testID } : {})}
@@ -825,7 +824,16 @@ export function DockPanel(props: {
           ) : null}
         </View>
       </View>
-      <View style={{ flex: 1, minHeight: 0, padding: 10, gap: 8, overflow: "hidden" }}>
+      <View
+        style={{
+          flex: 1,
+          minHeight: 0,
+          padding: 10,
+          paddingBottom: 42,
+          gap: 8,
+          overflow: "hidden"
+        }}
+      >
         {props.children}
       </View>
     </View>

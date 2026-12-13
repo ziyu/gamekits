@@ -6,6 +6,7 @@
   "entry": "./src/nsh/App.tsx",
   "domainEntry": "./src/nsh/domain.ts",
   "testEntry": "./src/nsh/sandbox-shell.test.tsx",
+  "probeEntry": "./src/nsh/W1ParityProbe.tsx",
   "nativeFeatures": ["viewport-wgpu", "physics-rapier", "pcm-output", "slot-files"],
   "capabilities": {
     "windows": true,

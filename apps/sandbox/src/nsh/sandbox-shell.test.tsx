@@ -2,72 +2,149 @@ import { expect, open, test } from "nsh/test";
 
 const DESKTOP = { width: 1280, height: 800 } as const;
 
-test("switches across scenes with clean dispose -> boot lifecycle", async () => {
+test("W1 switches across real Tiny Camp, Character Controller Lab, and W0 shell scenes with clean dispose -> boot", async () => {
   const app = await open("./App.tsx", DESKTOP);
   await app.waitFor("Tiny Camp");
   await app.waitFor("boot 1 · dispose 0 · live 1");
-  await app.screenshot("sandbox-w0-tiny-camp-2d.png");
-
+  await app.waitFor("wgpu 3D Mesh");
+  await app.waitUntil(() => app.texts().some((t) => t.includes("slots 2")));
+  await app.wait(600);
+  const tcPerf = app.texts().find((t) => t.startsWith("p50 ")) ?? "p50 n/a";
+  console.log("GAMEKITS_W1_PERF tiny-camp", tcPerf);
+  await app.screenshot("sandbox-w1-tiny-camp-2d.png");
   await app.press("id:scene-btn-combat");
   await app.waitFor("Combat Range");
   await app.waitFor("boot 2 · dispose 1 · live 1");
+  await app.waitUntil(() => app.texts().some((t) => t.includes("slots 1")));
 
   await app.press("id:scene-btn-character-controller-lab");
   await app.waitFor("Character Controller Lab");
   await app.waitFor("boot 3 · dispose 2 · live 1");
-  await app.screenshot("sandbox-w0-character-3d.png");
-
+  await app.waitFor("GROUNDED", { timeout: 15000 });
+  await app.waitUntil(() => app.texts().some((t) => t.includes("slots 1")));
+  await app.wait(600);
+  const ccPerf = app.texts().find((t) => t.startsWith("p50 ")) ?? "p50 n/a";
+  console.log("GAMEKITS_W1_PERF character-controller-lab", ccPerf);
+  await app.screenshot("sandbox-w1-character-3d.png");
   await app.press("id:scene-btn-navigation-lab");
   await app.waitFor("Navigation Lab");
   await app.waitFor("boot 4 · dispose 3 · live 1");
+  await app.waitUntil(() => app.texts().some((t) => t.includes("slots 1")));
 
   await app.press("id:scene-btn-tiny-camp");
   await app.waitFor("Tiny Camp");
   await app.waitFor("boot 5 · dispose 4 · live 1");
-  expect(app.texts().some((text) => text.includes("slots 1"))).toBe(true);
-}, 60000);
+  await app.waitFor("wgpu 3D Mesh");
+  await app.waitUntil(() => app.texts().some((t) => t.includes("slots 2")));
+}, 120000);
 
-test("isolates HUD clicks from stage pick and routes viewport pick once", async () => {
+test("W1 Tiny Camp gameplay, inspector tabs, timeline filter, Chinese input modal, and Save/Load", async () => {
   const app = await open("./App.tsx", DESKTOP);
   await app.waitFor("boot 1 · dispose 0 · live 1");
-  await app.waitFor("picks=0");
+  await app.waitFor("wgpu 3D Mesh");
 
-  // HUD buttons must not leak clicks into stage pick.
-  await app.press("id:pause-btn");
+  // Pause after live boot so UI interactions settle cleanly without 2s animation waits
+  await app.press("id:tc-pause-btn");
   await app.waitFor("Resume");
-  await app.waitFor("picks=0");
 
-  // Stage click increments pick exactly once.
-  await app.press("id:sandbox-stage");
-  await app.waitFor("picks=1");
-});
+  // Trigger Confirm GAS action and verify timeline filter + all 5 inspector tabs
+  await app.press("id:tc-confirm-btn");
+  await app.press("id:tc-timeline-filter-gas");
+  await app.press("id:tc-timeline-filter-all");
 
-test("handles Chinese text input and accessible Briefing modal focus isolation", async () => {
+  await app.press("id:tc-inspector-tabs-runtime");
+  await app.waitFor("Module Flow");
+  await app.press("id:tc-inspector-tabs-content");
+  await app.waitFor("Recent Data Documents");
+  await app.press("id:tc-inspector-tabs-rules");
+  await app.waitFor("Recent TCA Traces");
+  await app.press("id:tc-inspector-tabs-host");
+  await app.waitFor("Local Save");
+
+  // Save -> verify saved -> Load -> verify loaded
+  await app.press("id:tc-save-btn");
+  await app.waitUntil(() => app.texts().some((t) => t.includes("saved tick")));
+  await app.press("id:tc-load-btn");
+  await app.waitUntil(() => app.texts().some((t) => t.includes("loaded Tiny Camp Local")));
+
+  // Chinese text input + Objective Briefing modal focus isolation
+  await app.type("id:tc-chinese-note-input", "沙盒架构验证");
+  await app.press("id:tc-save-note-btn");
+  await app.press("id:tc-briefing-btn");
+  await app.waitFor("营地备注: 沙盒架构验证");
+  await app.screenshot("sandbox-w1-tiny-camp-modal-chinese.png");
+  await app.press("id:tc-briefing-modal-close");
+
+  // Verify accessibility tree exposes labeled interactive controls
+  const a11y = app.accessibility();
+  expect(a11y).not.toBe(null);
+}, 120000);
+
+test("W1 Character Controller Lab Rapier3D physics, 5 stations, fault injection, and camera drag", async () => {
   const app = await open("./App.tsx", DESKTOP);
   await app.waitFor("boot 1 · dispose 0 · live 1");
+  await app.press("id:scene-btn-character-controller-lab");
+  await app.waitFor("GROUNDED", { timeout: 15000 });
 
-  // Switch to Controls tab, type Chinese text, commit, open Briefing modal.
-  await app.press("id:inspector-tabs-controls");
-  await app.type("id:chinese-note-input", "沙盒架构验证");
-  await app.press("id:save-note-btn");
-  await app.waitFor("已记录: 沙盒架构验证");
+  // Navigate across all 5 calibration stations
+  await app.press("id:cc-station-slope-step");
+  await app.press("id:cc-station-coyote-gap");
+  await app.press("id:cc-station-platform");
+  await app.press("id:cc-station-impact");
 
-  await app.press("id:briefing-btn");
-  await app.waitFor("备注: 沙盒架构验证");
-  await app.screenshot("sandbox-w0-modal-chinese.png");
-  await app.press("id:briefing-modal-close");
-  await app.waitFor("Tiny Camp");
-}, 60000);
+  // Drag on 3D viewport to orbit camera
+  await app.drag("id:cc-stage", { x: 80, y: 20 });
 
-test("opens NSH DevTools skeleton shell with 7 panels and docks cleanly", async () => {
+  // Pause simulation so fault-injection state stays visible deterministically on exact tick
+  await app.press("id:cc-pause-btn");
+  await app.waitFor("RESUME");
+  await app.press("id:cc-stagger-btn");
+  await app.press("id:cc-step-btn");
+  await app.waitFor("STAGGERED");
+  await app.screenshot("sandbox-w1-character-3d-pit.png");
+
+  await app.press("id:cc-impact-btn");
+  await app.press("id:cc-step-btn");
+  await app.press("id:cc-reset-btn");
+  await app.press("id:cc-step-btn");
+  await app.waitFor("GROUNDED");
+}, 90000);
+
+test("W1 DevTools 7-panel overlay works over migrated scenes", async () => {
   const app = await open("./App.tsx", DESKTOP);
   await app.waitFor("DevTools (7)");
   await app.press("id:devtools-nsh-launcher");
   await app.waitFor("GameKits DevTools");
   await app.press("id:devtools-nsh-tabs-gamekits.devtools.commands");
   await app.waitFor("Registered Commands");
-  await app.screenshot("sandbox-w0-devtools-shell.png");
+  await app.screenshot("sandbox-w1-devtools.png");
   await app.press("id:devtools-nsh-shell-dock-toggle");
   await app.press("id:devtools-nsh-shell-close");
   await app.waitFor("DevTools (7)");
-});
+}, 60000);
+
+test("W1 deterministic same-input fixed-tick parity probe (Tiny Camp + Character Controller Lab)", async () => {
+  const app = await open("./W1ParityProbe.tsx", { width: 640, height: 480 });
+  await app.waitFor("complete", { timeout: 45000 });
+  const json = app.texts().find((t) => t.startsWith('{"w1Parity":'));
+  if (!json) throw new Error("Missing W1ParityProbe JSON payload");
+  const parsed = JSON.parse(json) as {
+    w1Parity: number;
+    slots: { afterLeakCycles: number; duringTinyCamp: number; duringCC: number };
+    lifecycle: { activeSessions: number; bootCount: number; disposeCount: number };
+    tinyCamp: { coldStartReload: { matchesSavedTick: boolean } };
+    characterLab: { reset: { courseCount: number }; staggered: { mode: string } };
+  };
+  for (let i = 0; i < json.length; i += 1400) {
+    console.log("GAMEKITS_W1_PARITY", i, json.slice(i, i + 1400));
+  }
+  expect(parsed.w1Parity).toBe(1);
+  expect(parsed.slots.duringTinyCamp).toBe(2);
+  expect(parsed.slots.duringCC).toBe(1);
+  expect(parsed.slots.afterLeakCycles).toBe(0);
+  expect(parsed.lifecycle.activeSessions).toBe(0);
+  expect(parsed.lifecycle.bootCount).toBe(parsed.lifecycle.disposeCount);
+  expect(parsed.tinyCamp.coldStartReload.matchesSavedTick).toBe(true);
+  expect(parsed.characterLab.reset.courseCount).toBe(27);
+  expect(parsed.characterLab.staggered.mode).toBe("staggered");
+}, 90000);

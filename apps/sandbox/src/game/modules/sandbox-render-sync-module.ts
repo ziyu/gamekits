@@ -1,14 +1,12 @@
 import { defineGameModule } from "@gamekits/core";
 import type { GameInstallContext } from "@gamekits/game-runtime";
-import type {
-  RenderNodePath,
-  RenderObjectDefinition,
-  RendererAdapter
-} from "@gamekits/renderer-core";
 import {
-  applyPhaserRenderTargetState,
-  type PhaserRenderTargetState
-} from "@gamekits/renderer-phaser";
+  RENDER_TARGET_STATE_COMMAND,
+  type RenderNodePath,
+  type RenderObjectDefinition,
+  type RendererAdapter,
+  type RenderTargetState
+} from "@gamekits/renderer-core";
 import type { EntityId, GameWorld } from "@gamekits/world";
 import {
   LinkState,
@@ -189,7 +187,7 @@ function applyNodeAnimations(
 function createNodeState(
   animation: SandboxRenderNodeAnimation,
   seconds: number
-): PhaserRenderTargetState {
+): RenderTargetState {
   const phase = animation.phase ?? 0;
   const wave = Math.sin(seconds * animation.speed + phase);
 
@@ -206,7 +204,7 @@ function createNodeState(
 
   if (animation.kind === "pulse") {
     const scale = 1 + wave * animation.scale;
-    const state: PhaserRenderTargetState = {
+    const state: RenderTargetState = {
       transform: {
         scale: { x: scale, y: scale }
       }
@@ -261,8 +259,8 @@ function createObjectDefinition(input: {
 function createObjectState(
   transform: SandboxRenderTransformState,
   link: ReturnType<typeof LinkState.create> | undefined
-): PhaserRenderTargetState {
-  const state: PhaserRenderTargetState = {
+): RenderTargetState {
+  const state: RenderTargetState = {
     transform: {
       position: { x: transform.x, y: transform.y },
       ...(transform.rotation === undefined ? {} : { rotation: { z: transform.rotation } })
@@ -307,10 +305,9 @@ function applySceneNodeState(
   world: GameWorld,
   entity: EntityId
 ): void {
-  if (!renderer.getNodeHandle) {
+  if (!renderer.command && !renderer.getNodeHandle) {
     return;
   }
-
   const storage = world.get(entity, ResourceStorage);
   const building = world.get(entity, BuildingState);
   const work = world.get(entity, WorkAssignment);
@@ -435,21 +432,123 @@ function linkTint(status: ReturnType<typeof LinkState.create>["status"]): number
   return 0x64c2d0;
 }
 
+function applyTargetState(
+  renderer: RendererAdapter,
+  renderObjectId: string,
+  nodePath: RenderNodePath | undefined,
+  state: RenderTargetState
+): void {
+  if (renderer.command) {
+    renderer.command(renderObjectId, {
+      type: RENDER_TARGET_STATE_COMMAND,
+      ...(nodePath === undefined ? {} : { target: nodePath }),
+      args: state
+    });
+    return;
+  }
+  const native = renderer.native?.() as
+    | {
+        applyObjectState?: (id: string, next: RenderTargetState) => void;
+        applyNodeState?: (id: string, path: RenderNodePath, next: RenderTargetState) => void;
+      }
+    | undefined;
+  if (nodePath === undefined) {
+    if (native?.applyObjectState) {
+      native.applyObjectState(renderObjectId, state);
+      return;
+    }
+    const handle = renderer.getObjectHandle?.(renderObjectId);
+    if (handle) {
+      applyFallbackHandleState(handle.native, state);
+    }
+    return;
+  }
+  if (native?.applyNodeState) {
+    native.applyNodeState(renderObjectId, nodePath, state);
+    return;
+  }
+  const handle = renderer.getNodeHandle?.(renderObjectId, nodePath);
+  if (handle) {
+    applyFallbackHandleState(handle.native, state);
+  }
+}
+
+function applyFallbackHandleState(raw: unknown, state: RenderTargetState): void {
+  if (!raw || typeof raw !== "object") return;
+  const target = raw as Record<string, unknown> & {
+    setPosition?: (x: number, y: number) => void;
+    setRotation?: (r: number) => void;
+    setScale?: (x: number, y?: number) => void;
+    setAlpha?: (a: number) => void;
+    setVisible?: (v: boolean) => void;
+    setDisplaySize?: (w: number, h: number) => void;
+    setTint?: (t: number) => void;
+  };
+  const pos = state.transform?.position;
+  if (pos && (pos.x !== undefined || pos.y !== undefined)) {
+    const x = pos.x ?? (typeof target.x === "number" ? target.x : 0);
+    const y = pos.y ?? (typeof target.y === "number" ? target.y : 0);
+    if (target.setPosition) target.setPosition(x, y);
+    else {
+      target.x = x;
+      target.y = y;
+    }
+  }
+  const rot = state.transform?.rotation?.z;
+  if (rot !== undefined) {
+    if (target.setRotation) target.setRotation(rot);
+    else target.rotation = rot;
+  }
+  const sc = state.transform?.scale;
+  if (sc && (sc.x !== undefined || sc.y !== undefined)) {
+    const sx = sc.x ?? (typeof target.scaleX === "number" ? target.scaleX : 1);
+    const sy = sc.y ?? (typeof target.scaleY === "number" ? target.scaleY : sx);
+    if (target.setScale) target.setScale(sx, sy);
+    else {
+      target.scaleX = sx;
+      target.scaleY = sy;
+    }
+  }
+  if (state.alpha !== undefined) {
+    if (target.setAlpha) target.setAlpha(state.alpha);
+    else target.alpha = state.alpha;
+  }
+  if (state.visible !== undefined) {
+    if (target.setVisible) target.setVisible(state.visible);
+    else target.visible = state.visible;
+  }
+  if (state.props) {
+    const width = readNumberProp(state.props, "width");
+    if (width !== undefined) {
+      const height =
+        readNumberProp(state.props, "height") ??
+        (typeof target.displayHeight === "number"
+          ? target.displayHeight
+          : typeof target.height === "number"
+            ? target.height
+            : width);
+      if (target.setDisplaySize) target.setDisplaySize(width, height);
+      else target.width = width;
+    }
+    const tint = readNumberProp(state.props, "tint");
+    if (tint !== undefined) {
+      if (target.setTint) target.setTint(tint);
+      else target.tint = tint;
+    }
+  }
+}
+
 function updateObjectIfChanged(
   renderer: RendererAdapter,
   cache: RenderSyncCache,
   renderObjectId: string,
-  state: PhaserRenderTargetState
+  state: RenderTargetState
 ): void {
   const signature = createObjectStateSignature(state);
   if (sameObjectSignature(cache.objectStates.get(renderObjectId), signature)) {
     return;
   }
-  const handle = renderer.getObjectHandle?.(renderObjectId);
-  if (!handle) {
-    return;
-  }
-  applyPhaserRenderTargetState(handle.native, state);
+  applyTargetState(renderer, renderObjectId, undefined, state);
   cache.objectStates.set(renderObjectId, signature);
 }
 
@@ -458,9 +557,9 @@ function updateNodeIfChanged(
   cache: RenderSyncCache,
   renderObjectId: string,
   nodePath: RenderNodePath,
-  state: PhaserRenderTargetState
+  state: RenderTargetState
 ): void {
-  if (!renderer.getNodeHandle) {
+  if (!renderer.command && !renderer.getNodeHandle) {
     return;
   }
 
@@ -470,7 +569,7 @@ function updateNodeIfChanged(
   if (sameNodeSignature(nodeStates.get(cacheKey), signature)) {
     return;
   }
-  applyPhaserRenderTargetState(renderer.getNodeHandle(renderObjectId, nodePath).native, state);
+  applyTargetState(renderer, renderObjectId, nodePath, state);
   nodeStates.set(cacheKey, signature);
 }
 
@@ -491,7 +590,7 @@ function getNodeStateCache(
   return nodeStates;
 }
 
-function createObjectStateSignature(state: PhaserRenderTargetState): RenderObjectStateSignature {
+function createObjectStateSignature(state: RenderTargetState): RenderObjectStateSignature {
   return {
     x: state.transform?.position?.x,
     y: state.transform?.position?.y,
@@ -503,7 +602,7 @@ function createObjectStateSignature(state: PhaserRenderTargetState): RenderObjec
   };
 }
 
-function createNodeStateSignature(state: PhaserRenderTargetState): RenderNodeStateSignature {
+function createNodeStateSignature(state: RenderTargetState): RenderNodeStateSignature {
   return {
     x: state.transform?.position?.x,
     y: state.transform?.position?.y,

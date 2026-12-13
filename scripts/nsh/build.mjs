@@ -114,8 +114,8 @@ if (mode === "workspace") {
   const entryPath = resolve(source, manifest.entry ?? "./src/nsh/App.tsx");
   const domainEntryPath = manifest.domainEntry ? resolve(source, manifest.domainEntry) : undefined;
   const testEntryPath = manifest.testEntry ? resolve(source, manifest.testEntry) : undefined;
+  const probeEntryPath = manifest.probeEntry ? resolve(source, manifest.probeEntry) : undefined;
   if (testEntryPath) testFileName = basename(testEntryPath);
-
   if (domainEntryPath) {
     const domain = await build({
       entryPoints: [domainEntryPath],
@@ -134,6 +134,9 @@ if (mode === "workspace") {
         ),
         "@gamekits/nsh-profile/services": resolve(
           `scripts/nsh/profiles/services.${web ? "web" : "native"}.ts`
+        ),
+        "@gamekits/nsh-profile/save": resolve(
+          `scripts/nsh/profiles/save.${web ? "web" : "native"}.ts`
         )
       },
       external: ["nsh", "nsh/*", "gamekits-nsh", "crypto", "fs/promises", "path"],
@@ -158,6 +161,7 @@ if (mode === "workspace") {
     "@gamekits/nsh-profile/services": rel(
       `scripts/nsh/profiles/services.${web ? "web" : "native"}.ts`
     ),
+    "@gamekits/nsh-profile/save": rel(`scripts/nsh/profiles/save.${web ? "web" : "native"}.ts`),
     "@gamekits/platform-nsh": rel("packages/platform-nsh/src/index.ts"),
     "@gamekits/platform-core": rel("packages/platform-core/src/index.ts"),
     "@gamekits/driver-wgpu": rel("packages/driver-wgpu/src/index.ts"),
@@ -207,6 +211,12 @@ if (mode === "workspace") {
   }
 
   writeFileSync(`${stage}/App.tsx`, `import ${JSON.stringify(rel(entryPath))};\n`);
+  if (probeEntryPath && existsSync(probeEntryPath)) {
+    writeFileSync(
+      `${stage}/${basename(probeEntryPath)}`,
+      `import ${JSON.stringify(rel(probeEntryPath))};\n`
+    );
+  }
   if (testEntryPath && existsSync(testEntryPath)) {
     copyFileSync(testEntryPath, `${stage}/${testFileName}`);
   }
@@ -318,10 +328,10 @@ const {
   entry: _e,
   domainEntry: _de,
   testEntry: _te,
+  probeEntry: _pe,
   nativeFeatures: _nf,
   ...nshManifestBase
 } = manifest;
-
 const fsCapability =
   !web && manifest.capabilities?.fs
     ? { fs: manifest.capabilities.fs }

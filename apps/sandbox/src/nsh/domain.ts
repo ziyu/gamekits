@@ -26,15 +26,38 @@ import {
   type SandboxNshSceneId,
   type SandboxSceneShellMeta
 } from "./scene-catalog";
+import {
+  createTinyCampSession,
+  type TinyCampInspectorTab,
+  type TinyCampParityState,
+  type TinyCampSession,
+  type TinyCampTimelineFilter,
+  type TinyCampUiState
+} from "./tiny-camp-session";
+import {
+  CHARACTER_CONTROLLER_LAB_STATIONS,
+  createCharacterControllerLabSession,
+  type CharacterControllerLabParityState,
+  type CharacterControllerLabSession,
+  type CharacterControllerLabUiState
+} from "./character-controller-lab-session";
 
 export {
+  CHARACTER_CONTROLLER_LAB_STATIONS,
   DEFAULT_SANDBOX_NSH_SCENE_ID,
   requireSandboxNshScene,
   SANDBOX_NSH_SCENES,
+  type CharacterControllerLabParityState,
+  type CharacterControllerLabSession,
+  type CharacterControllerLabUiState,
   type SandboxNshSceneId,
-  type SandboxSceneShellMeta
+  type SandboxSceneShellMeta,
+  type TinyCampInspectorTab,
+  type TinyCampParityState,
+  type TinyCampSession,
+  type TinyCampTimelineFilter,
+  type TinyCampUiState
 };
-
 export type ShellLifecycleCounters = {
   bootCount: number;
   startCount: number;
@@ -60,12 +83,16 @@ export type ShellLifecycleCounters = {
 };
 
 export type SandboxSceneSessionHandle = {
+  readonly kind: "tiny-camp" | "character-controller-lab" | "shell";
+  readonly sessionKey: string;
   readonly scene: SandboxSceneShellMeta;
   readonly host: AppHost;
   readonly uiRuntime: UiRuntime;
   readonly devtools: DevToolsRuntime;
   readonly inputSink: NshInputSource["sink"];
   readonly logicalSize: { width: number; height: number };
+  readonly tinyCamp?: TinyCampSession;
+  readonly characterLab?: CharacterControllerLabSession;
   open(): number;
   present(slot: number): void;
   close(slot: number): void;
@@ -75,11 +102,12 @@ export type SandboxSceneSessionHandle = {
   resize(width: number, height: number): void;
   subscribeStatus(slot: number, listener: (status: WgpuRendererStatus) => void): () => void;
 };
-
 export type SandboxShellController = {
   readonly uiRuntime: UiRuntime;
   readonly devtools: DevToolsRuntime;
   createSceneSession(sceneId: SandboxNshSceneId): SandboxSceneSessionHandle;
+  activeTinyCamp(): TinyCampSession | undefined;
+  activeCharacterLab(): CharacterControllerLabSession | undefined;
   setRenderMode(mode: "2d" | "3d"): void;
   setPaused(paused: boolean): void;
   setSimSpeed(speed: number): void;
@@ -87,7 +115,6 @@ export type SandboxShellController = {
   resetActiveScene(): void;
   counters(): ShellLifecycleCounters;
 };
-
 const STANDARD_DEVTOOLS_PANELS: ReadonlyArray<{
   id: string;
   label: string;
@@ -152,9 +179,37 @@ export function createSandboxShellController(options: {
   let cameraPitch = 0.42;
   let cameraDist = 18;
   let activeSceneId: SandboxNshSceneId = DEFAULT_SANDBOX_NSH_SCENE_ID;
+  let currentTinyCamp: TinyCampSession | undefined;
+  let currentCharacterLab: CharacterControllerLabSession | undefined;
   const frameSamples: number[] = [];
   const lifecycleLog: string[] = [];
   const recentEvents: string[] = [];
+
+  const recordLifecycleEvent = (kind: "boot" | "start" | "stop" | "dispose", detail: string) => {
+    if (kind === "boot") {
+      bootCount += 1;
+      activeSessions += 1;
+    } else if (kind === "start") {
+      startCount += 1;
+    } else if (kind === "stop") {
+      stopCount += 1;
+    } else if (kind === "dispose") {
+      disposeCount += 1;
+      activeSessions = Math.max(0, activeSessions - 1);
+    }
+    pushLog(detail);
+    pushEvent(`${kind}: ${detail}`);
+  };
+
+  const recordFrameSample = (deltaMs: number) => {
+    tickCount += 1;
+    frameSamples.push(deltaMs);
+    if (frameSamples.length > 180) frameSamples.shift();
+  };
+
+  const recordFormatChange = (format: string) => {
+    gpuFormat = format;
+  };
 
   const pushLog = (entry: string) => {
     lifecycleLog.push(entry);
@@ -383,6 +438,12 @@ export function createSandboxShellController(options: {
   return {
     uiRuntime,
     devtools,
+    activeTinyCamp() {
+      return currentTinyCamp;
+    },
+    activeCharacterLab() {
+      return currentCharacterLab;
+    },
     createSceneSession(sceneId) {
       const scene = requireSandboxNshScene(sceneId);
       activeSceneId = scene.id;
@@ -390,7 +451,80 @@ export function createSandboxShellController(options: {
       lastPickPoint = undefined;
       generation += 1;
       const sessionGeneration = generation;
+      const sessionKey = `${scene.id}-${sessionGeneration}`;
 
+      if (scene.id === "tiny-camp") {
+        currentCharacterLab = undefined;
+        const tc = createTinyCampSession({
+          viewportApi: options.viewportApi,
+          subscribeStatus: options.subscribeStatus,
+          uiRuntime,
+          devtools,
+          generation: sessionGeneration,
+          onChange: options.onChange,
+          onLifecycleEvent: recordLifecycleEvent,
+          onFrameSample: recordFrameSample,
+          onFormatChange: recordFormatChange
+        });
+        currentTinyCamp = tc;
+        return {
+          kind: "tiny-camp",
+          sessionKey,
+          scene,
+          host: tc.host,
+          uiRuntime,
+          devtools,
+          inputSink: tc.mainViewport.inputSink,
+          logicalSize: tc.mainViewport.logicalSize,
+          tinyCamp: tc,
+          open: () => tc.mainViewport.open(),
+          present: (slot) => tc.mainViewport.present(slot),
+          close: (slot) => tc.mainViewport.close(slot),
+          focus: (scope) => tc.mainViewport.focus(scope),
+          key: (k, down) => tc.mainViewport.key(k, down),
+          pick: (x, y) => tc.mainViewport.pick(x, y),
+          resize: (w, h) => tc.mainViewport.resize(w, h),
+          subscribeStatus: tc.mainViewport.subscribeStatus
+        };
+      }
+
+      if (scene.id === "character-controller-lab") {
+        currentTinyCamp = undefined;
+        const cc = createCharacterControllerLabSession({
+          viewportApi: options.viewportApi,
+          subscribeStatus: options.subscribeStatus,
+          uiRuntime,
+          devtools,
+          generation: sessionGeneration,
+          onChange: options.onChange,
+          onLifecycleEvent: recordLifecycleEvent,
+          onFrameSample: recordFrameSample,
+          onFormatChange: recordFormatChange
+        });
+        currentCharacterLab = cc;
+        return {
+          kind: "character-controller-lab",
+          sessionKey,
+          scene,
+          host: cc.host,
+          uiRuntime,
+          devtools,
+          inputSink: cc.viewport.inputSink,
+          logicalSize: cc.viewport.logicalSize,
+          characterLab: cc,
+          open: () => cc.viewport.open(),
+          present: (slot) => cc.viewport.present(slot),
+          close: (slot) => cc.viewport.close(slot),
+          focus: (scope) => cc.viewport.focus(scope),
+          key: (k, down) => cc.viewport.key(k, down),
+          pick: (x, y) => cc.viewport.pick(x, y),
+          resize: (w, h) => cc.viewport.resize(w, h),
+          subscribeStatus: cc.viewport.subscribeStatus
+        };
+      }
+
+      currentTinyCamp = undefined;
+      currentCharacterLab = undefined;
       let slotId = 0;
       let driver: WgpuGameDriver | undefined;
       let groundObj: string | undefined;
@@ -635,6 +769,8 @@ export function createSandboxShellController(options: {
       });
 
       return {
+        kind: "shell",
+        sessionKey,
         scene,
         host,
         uiRuntime,

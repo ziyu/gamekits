@@ -1,10 +1,14 @@
 import { GameError } from "@gamekits/core";
-import type { RenderCommand } from "@gamekits/renderer-core";
+import { RENDER_TARGET_STATE_COMMAND, type RenderCommand } from "@gamekits/renderer-core";
 import { resolveNodePath, type PhaserRenderRecord } from "./object-registry";
+import { applyPhaserRenderTargetState, type PhaserRenderTargetState } from "./target-state";
 
 export function applyRenderCommand(record: PhaserRenderRecord, command: RenderCommand): void {
   const target = resolveCommandTarget(record, command);
   switch (command.type) {
+    case RENDER_TARGET_STATE_COMMAND:
+      applyPhaserRenderTargetState(target, (command.args ?? {}) as PhaserRenderTargetState);
+      return;
     case "animation.play": {
       const animationId = requireStringArg(record, command, "animationId");
       const ignoreIfPlaying = command.args?.ignoreIfPlaying === true;

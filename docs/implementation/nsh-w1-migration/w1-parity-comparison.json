@@ -1,0 +1,1244 @@
+{
+  "passed": true,
+  "toleranceNumeric": 0.003,
+  "webBackend": {
+    "backend": "webgpu",
+    "jsEngine": "browser-js"
+  },
+  "macosBackend": {
+    "backend": "wgpu-metal",
+    "jsEngine": "quickjs-ng"
+  },
+  "numericComparisons": 328,
+  "exactComparisons": 67,
+  "maxAbsDiff": 0,
+  "mismatchCount": 0,
+  "mismatches": [],
+  "platformSpecific": [
+    {
+      "path": "backend",
+      "web": "webgpu",
+      "macos": "wgpu-metal"
+    },
+    {
+      "path": "jsEngine",
+      "web": "browser-js",
+      "macos": "quickjs-ng"
+    },
+    {
+      "path": "tinyCamp.saveLoad.saveStoreKind",
+      "web": "indexeddb",
+      "macos": "file"
+    },
+    {
+      "path": "characterLab.reset.physicsImpl",
+      "web": "WebAssembly",
+      "macos": "Rust"
+    },
+    {
+      "path": "characterLab.freeRun.physicsImpl",
+      "web": "WebAssembly",
+      "macos": "Rust"
+    },
+    {
+      "path": "characterLab.jumpStart.physicsImpl",
+      "web": "WebAssembly",
+      "macos": "Rust"
+    },
+    {
+      "path": "characterLab.dive.physicsImpl",
+      "web": "WebAssembly",
+      "macos": "Rust"
+    },
+    {
+      "path": "characterLab.afterLand.physicsImpl",
+      "web": "WebAssembly",
+      "macos": "Rust"
+    },
+    {
+      "path": "characterLab.slopeClimb.physicsImpl",
+      "web": "WebAssembly",
+      "macos": "Rust"
+    },
+    {
+      "path": "characterLab.coyoteGap.physicsImpl",
+      "web": "WebAssembly",
+      "macos": "Rust"
+    },
+    {
+      "path": "characterLab.platformStation.physicsImpl",
+      "web": "WebAssembly",
+      "macos": "Rust"
+    },
+    {
+      "path": "characterLab.staggered.physicsImpl",
+      "web": "WebAssembly",
+      "macos": "Rust"
+    },
+    {
+      "path": "characterLab.afterImpulse.physicsImpl",
+      "web": "WebAssembly",
+      "macos": "Rust"
+    }
+  ],
+  "web": {
+    "w1Parity": 1,
+    "backend": "webgpu",
+    "jsEngine": "browser-js",
+    "slots": {
+      "duringTinyCamp": 2,
+      "afterTinyCampDispose": 0,
+      "duringCC": 1,
+      "afterCCDispose": 0,
+      "afterLeakCycles": 0
+    },
+    "lifecycle": {
+      "bootCount": 13,
+      "disposeCount": 13,
+      "activeSessions": 0
+    },
+    "tinyCamp": {
+      "initial": {
+        "tick": 1,
+        "entities": 19,
+        "actors": 8,
+        "nodes": 213,
+        "preview": true,
+        "workerBodyTints": [
+          8376683,
+          8376683,
+          8376683,
+          8376683,
+          8376683
+        ]
+      },
+      "afterSelect": {
+        "tick": 21,
+        "selection": "entity-8",
+        "camera": "free"
+      },
+      "afterFollow": {
+        "tick": 31,
+        "camera": "follow",
+        "cameraX": 273.31,
+        "cameraY": 262.45
+      },
+      "afterConfirm": {
+        "tick": 41,
+        "camera": "free",
+        "tcaTraceCount": 16,
+        "gasTraceCount": 8,
+        "objectiveProgress": 15
+      },
+      "tabAndFilter": {
+        "tab": "rules",
+        "filter": "gas",
+        "filteredTimelineCount": 8
+      },
+      "saveLoad": {
+        "savedTickBefore": 41,
+        "saveStatus": "saved tick 41",
+        "saveStoreKind": "indexeddb",
+        "tickAfterAdvance": 56,
+        "tickAfterLoad": 41,
+        "loadStatus": "loaded Tiny Camp Local · tick 41",
+        "selectionAfterLoad": null,
+        "slotsCount": 1
+      },
+      "coldStartReload": {
+        "tickAfterColdLoad": 41,
+        "loadStatus": "loaded Tiny Camp Local · tick 41",
+        "matchesSavedTick": true
+      }
+    },
+    "characterLab": {
+      "reset": {
+        "tick": 4,
+        "mode": "grounded",
+        "grounded": true,
+        "groundBodyId": "character-controller-lab.course.proving-ground",
+        "position": {
+          "x": 0,
+          "y": 0.833,
+          "z": 0
+        },
+        "velocity": {
+          "x": 0,
+          "y": -0.159,
+          "z": 0
+        },
+        "speedMs": 0,
+        "facingYaw": 0,
+        "queryCount": 1,
+        "slopeDeg": 0.001,
+        "timers": {
+          "coyoteMs": 120,
+          "jumpBufferMs": 0,
+          "diveMs": 0,
+          "recoveryMs": 0,
+          "staggerMs": 0
+        },
+        "contacts": 0,
+        "courseCount": 27,
+        "stateSignature": "[\"grounded\",true,[0.000014,1,0.000014],\"character-controller-lab.course.proving-ground\",\"character-controller-lab.course.proving-ground.collider\",[0,0,0],0,120,0,0,0,0,0,0,0,-1,-1,4]",
+        "camera": {
+          "yaw": 0.72,
+          "pitch": 0.38,
+          "distance": 8.4,
+          "renderedDistance": 8.4,
+          "occluded": false,
+          "eye": [
+            5.144,
+            4.773,
+            5.865
+          ],
+          "target": [
+            0,
+            1.658,
+            0
+          ]
+        },
+        "physicsImpl": "WebAssembly",
+        "traceCount": 0
+      },
+      "freeRun": {
+        "tick": 34,
+        "mode": "grounded",
+        "grounded": true,
+        "groundBodyId": "character-controller-lab.course.proving-ground",
+        "position": {
+          "x": 0.138,
+          "y": 0.82,
+          "z": -2.109
+        },
+        "velocity": {
+          "x": 0.325,
+          "y": 0,
+          "z": -4.969
+        },
+        "speedMs": 4.98,
+        "facingYaw": 3.076,
+        "queryCount": 2,
+        "slopeDeg": 0,
+        "timers": {
+          "coyoteMs": 120,
+          "jumpBufferMs": 0,
+          "diveMs": 0,
+          "recoveryMs": 0,
+          "staggerMs": 0
+        },
+        "contacts": 0,
+        "courseCount": 27,
+        "stateSignature": "[\"grounded\",true,[0,1,0],\"character-controller-lab.course.proving-ground\",\"character-controller-lab.course.proving-ground.collider\",[0,0,0],3.076194,120,0,0,0,0,0,0,0,-1,-1,34]",
+        "camera": {
+          "yaw": 0.72,
+          "pitch": 0.38,
+          "distance": 8.4,
+          "renderedDistance": 8.4,
+          "occluded": false,
+          "eye": [
+            5.255,
+            4.756,
+            4.17
+          ],
+          "target": [
+            0.111,
+            1.64,
+            -1.694
+          ]
+        },
+        "physicsImpl": "WebAssembly",
+        "traceCount": 0
+      },
+      "jumpStart": {
+        "tick": 42,
+        "mode": "airborne",
+        "grounded": false,
+        "groundBodyId": null,
+        "position": {
+          "x": 0.077,
+          "y": 1.613,
+          "z": -2.665
+        },
+        "velocity": {
+          "x": -1.031,
+          "y": 5.139,
+          "z": -3.466
+        },
+        "speedMs": 3.616,
+        "facingYaw": -2.422,
+        "queryCount": 3,
+        "slopeDeg": null,
+        "timers": {
+          "coyoteMs": 0,
+          "jumpBufferMs": 0,
+          "diveMs": 0,
+          "recoveryMs": 0,
+          "staggerMs": 0
+        },
+        "contacts": 0,
+        "courseCount": 27,
+        "stateSignature": "[\"airborne\",false,[0.000008,1,0.000001],null,null,[0,0,0],-2.421593,0,0,33.333333,0,0,0,0,116.666667,35,-1,42]",
+        "camera": {
+          "yaw": 0.72,
+          "pitch": 0.38,
+          "distance": 8.4,
+          "renderedDistance": 8.4,
+          "occluded": false,
+          "eye": [
+            5.254,
+            5.183,
+            3.547
+          ],
+          "target": [
+            0.11,
+            2.067,
+            -2.318
+          ]
+        },
+        "physicsImpl": "WebAssembly",
+        "traceCount": 4
+      },
+      "dive": {
+        "tick": 54,
+        "mode": "diving",
+        "grounded": false,
+        "groundBodyId": null,
+        "position": {
+          "x": -1.336,
+          "y": 2.633,
+          "z": -4.613
+        },
+        "velocity": {
+          "x": -5.363,
+          "y": 3.403,
+          "z": -7.373
+        },
+        "speedMs": 9.117,
+        "facingYaw": -2.422,
+        "queryCount": 2,
+        "slopeDeg": null,
+        "timers": {
+          "coyoteMs": 0,
+          "jumpBufferMs": 0,
+          "diveMs": 117,
+          "recoveryMs": 0,
+          "staggerMs": 0
+        },
+        "contacts": 0,
+        "courseCount": 27,
+        "stateSignature": "[\"diving\",false,[0.000008,1,0.000001],null,null,[0,0,0],-2.421593,0,0,0,116.666667,536.666667,0,0,316.666667,35,43,54]",
+        "camera": {
+          "yaw": 0.72,
+          "pitch": 0.38,
+          "distance": 8.4,
+          "renderedDistance": 8.4,
+          "occluded": false,
+          "eye": [
+            4.284,
+            6.2,
+            1.94
+          ],
+          "target": [
+            -0.86,
+            3.084,
+            -3.925
+          ]
+        },
+        "physicsImpl": "WebAssembly",
+        "traceCount": 5
+      },
+      "afterLand": {
+        "tick": 94,
+        "mode": "airborne",
+        "grounded": false,
+        "groundBodyId": null,
+        "position": {
+          "x": -3.259,
+          "y": 2.465,
+          "z": -7.257
+        },
+        "velocity": {
+          "x": -1.084,
+          "y": -2.82,
+          "z": -1.49
+        },
+        "speedMs": 1.843,
+        "facingYaw": -2.422,
+        "queryCount": 1,
+        "slopeDeg": null,
+        "timers": {
+          "coyoteMs": 0,
+          "jumpBufferMs": 0,
+          "diveMs": 0,
+          "recoveryMs": 0,
+          "staggerMs": 0
+        },
+        "contacts": 0,
+        "courseCount": 27,
+        "stateSignature": "[\"airborne\",false,[0.000008,1,0.000001],null,null,[0,0,0],-2.421593,0,0,0,0,0,0,0,983.333333,35,43,94]",
+        "camera": {
+          "yaw": 0.72,
+          "pitch": 0.38,
+          "distance": 8.4,
+          "renderedDistance": 8.4,
+          "occluded": false,
+          "eye": [
+            2.005,
+            6.59,
+            -1.227
+          ],
+          "target": [
+            -3.139,
+            3.474,
+            -7.091
+          ]
+        },
+        "physicsImpl": "WebAssembly",
+        "traceCount": 7
+      },
+      "slopeClimb": {
+        "tick": 139,
+        "mode": "grounded",
+        "grounded": true,
+        "groundBodyId": "character-controller-lab.course.walkable-slope",
+        "position": {
+          "x": -10.398,
+          "y": 1.625,
+          "z": -0.759
+        },
+        "velocity": {
+          "x": -3.366,
+          "y": 1.229,
+          "z": 3.41
+        },
+        "speedMs": 4.791,
+        "facingYaw": -0.851,
+        "queryCount": 2,
+        "slopeDeg": 20.054,
+        "timers": {
+          "coyoteMs": 120,
+          "jumpBufferMs": 0,
+          "diveMs": 0,
+          "recoveryMs": 0,
+          "staggerMs": 0
+        },
+        "contacts": 0,
+        "courseCount": 27,
+        "stateSignature": "[\"grounded\",true,[0.342898,0.939373,0],\"character-controller-lab.course.walkable-slope\",\"character-controller-lab.course.walkable-slope.collider\",[0,0,0],-0.850796,120,0,0,0,0,0,0,0,-1,-1,139]",
+        "camera": {
+          "yaw": 0.72,
+          "pitch": 0.38,
+          "distance": 8.4,
+          "renderedDistance": 8.4,
+          "occluded": false,
+          "eye": [
+            -4.969,
+            5.456,
+            4.818
+          ],
+          "target": [
+            -10.113,
+            2.34,
+            -1.047
+          ]
+        },
+        "physicsImpl": "WebAssembly",
+        "traceCount": 4
+      },
+      "coyoteGap": {
+        "tick": 149,
+        "mode": "grounded",
+        "grounded": true,
+        "groundBodyId": "character-controller-lab.course.coyote-launch",
+        "position": {
+          "x": 3.7,
+          "y": 3.223,
+          "z": -10.2
+        },
+        "velocity": {
+          "x": 0,
+          "y": -0.159,
+          "z": 0
+        },
+        "speedMs": 0,
+        "facingYaw": 0,
+        "queryCount": 1,
+        "slopeDeg": 0,
+        "timers": {
+          "coyoteMs": 120,
+          "jumpBufferMs": 0,
+          "diveMs": 0,
+          "recoveryMs": 0,
+          "staggerMs": 0
+        },
+        "contacts": 0,
+        "courseCount": 27,
+        "stateSignature": "[\"grounded\",true,[-0.000001,1,0],\"character-controller-lab.course.coyote-launch\",\"character-controller-lab.course.coyote-launch.collider\",[0,0,0],0,120,0,0,0,0,0,0,0,-1,-1,149]",
+        "camera": {
+          "yaw": 0.72,
+          "pitch": 0.38,
+          "distance": 8.4,
+          "renderedDistance": 8.4,
+          "occluded": false,
+          "eye": [
+            8.844,
+            7.166,
+            -4.335
+          ],
+          "target": [
+            3.7,
+            4.05,
+            -10.2
+          ]
+        },
+        "physicsImpl": "WebAssembly",
+        "traceCount": 0
+      },
+      "platformStation": {
+        "tick": 169,
+        "mode": "grounded",
+        "grounded": true,
+        "groundBodyId": "character-controller-lab.course.proving-ground",
+        "position": {
+          "x": 7.4,
+          "y": 0.82,
+          "z": 1.2
+        },
+        "velocity": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "speedMs": 0,
+        "facingYaw": 0,
+        "queryCount": 1,
+        "slopeDeg": 0,
+        "timers": {
+          "coyoteMs": 120,
+          "jumpBufferMs": 0,
+          "diveMs": 0,
+          "recoveryMs": 0,
+          "staggerMs": 0
+        },
+        "contacts": 0,
+        "courseCount": 27,
+        "stateSignature": "[\"grounded\",true,[-0.000002,1,0],\"character-controller-lab.course.proving-ground\",\"character-controller-lab.course.proving-ground.collider\",[0,0,0],0,120,0,0,0,0,0,0,0,-1,-1,169]",
+        "camera": {
+          "yaw": 0.72,
+          "pitch": 0.38,
+          "distance": 8.4,
+          "renderedDistance": 8.4,
+          "occluded": false,
+          "eye": [
+            12.544,
+            4.757,
+            7.065
+          ],
+          "target": [
+            7.4,
+            1.642,
+            1.2
+          ]
+        },
+        "physicsImpl": "WebAssembly",
+        "traceCount": 0
+      },
+      "staggered": {
+        "tick": 174,
+        "mode": "staggered",
+        "grounded": true,
+        "groundBodyId": "character-controller-lab.course.proving-ground",
+        "position": {
+          "x": -4.6,
+          "y": 0.831,
+          "z": 11.8
+        },
+        "velocity": {
+          "x": 0,
+          "y": -0.159,
+          "z": 0
+        },
+        "speedMs": 0,
+        "facingYaw": 0,
+        "queryCount": 1,
+        "slopeDeg": 0.001,
+        "timers": {
+          "coyoteMs": 120,
+          "jumpBufferMs": 0,
+          "diveMs": 0,
+          "recoveryMs": 0,
+          "staggerMs": 553
+        },
+        "contacts": 0,
+        "courseCount": 27,
+        "stateSignature": "[\"staggered\",true,[-0.000015,1,0.000008],\"character-controller-lab.course.proving-ground\",\"character-controller-lab.course.proving-ground.collider\",[0,0,0],0,120,0,0,0,0,0,553.333333,0,-1,-1,174]",
+        "camera": {
+          "yaw": 0.72,
+          "pitch": 0.38,
+          "distance": 8.4,
+          "renderedDistance": 8.4,
+          "occluded": false,
+          "eye": [
+            0.544,
+            4.772,
+            17.665
+          ],
+          "target": [
+            -4.6,
+            1.657,
+            11.8
+          ]
+        },
+        "physicsImpl": "WebAssembly",
+        "traceCount": 1
+      },
+      "afterImpulse": {
+        "tick": 184,
+        "mode": "staggered",
+        "grounded": false,
+        "groundBodyId": null,
+        "position": {
+          "x": -5.69,
+          "y": 1.247,
+          "z": 12.163
+        },
+        "velocity": {
+          "x": -5.43,
+          "y": 1.408,
+          "z": 1.81
+        },
+        "speedMs": 5.724,
+        "facingYaw": 0,
+        "queryCount": 1,
+        "slopeDeg": null,
+        "timers": {
+          "coyoteMs": 0,
+          "jumpBufferMs": 0,
+          "diveMs": 0,
+          "recoveryMs": 0,
+          "staggerMs": 387
+        },
+        "contacts": 0,
+        "courseCount": 27,
+        "stateSignature": "[\"staggered\",false,[-0.000015,1,0.000008],null,null,[0,0,0],0,0,0,0,0,0,0,386.666667,166.666667,-1,-1,184]",
+        "camera": {
+          "yaw": 0.72,
+          "pitch": 0.38,
+          "distance": 8.4,
+          "renderedDistance": 8.4,
+          "occluded": false,
+          "eye": [
+            -0.117,
+            5.034,
+            17.885
+          ],
+          "target": [
+            -5.26,
+            1.918,
+            12.02
+          ]
+        },
+        "physicsImpl": "WebAssembly",
+        "traceCount": 7
+      },
+      "cameraOrbit": {
+        "yaw": 0,
+        "pitch": 0.2,
+        "distance": 11.556,
+        "renderedDistance": 9.166,
+        "occluded": false,
+        "eye": [
+          -4.6,
+          3.48,
+          20.783
+        ],
+        "target": [
+          -4.6,
+          1.659,
+          11.8
+        ]
+      }
+    }
+  },
+  "macos": {
+    "w1Parity": 1,
+    "backend": "wgpu-metal",
+    "jsEngine": "quickjs-ng",
+    "slots": {
+      "duringTinyCamp": 2,
+      "afterTinyCampDispose": 0,
+      "duringCC": 1,
+      "afterCCDispose": 0,
+      "afterLeakCycles": 0
+    },
+    "lifecycle": {
+      "bootCount": 13,
+      "disposeCount": 13,
+      "activeSessions": 0
+    },
+    "tinyCamp": {
+      "initial": {
+        "tick": 1,
+        "entities": 19,
+        "actors": 8,
+        "nodes": 213,
+        "preview": true,
+        "workerBodyTints": [
+          8376683,
+          8376683,
+          8376683,
+          8376683,
+          8376683
+        ]
+      },
+      "afterSelect": {
+        "tick": 21,
+        "selection": "entity-8",
+        "camera": "free"
+      },
+      "afterFollow": {
+        "tick": 31,
+        "camera": "follow",
+        "cameraX": 273.31,
+        "cameraY": 262.45
+      },
+      "afterConfirm": {
+        "tick": 41,
+        "camera": "free",
+        "tcaTraceCount": 16,
+        "gasTraceCount": 8,
+        "objectiveProgress": 15
+      },
+      "tabAndFilter": {
+        "tab": "rules",
+        "filter": "gas",
+        "filteredTimelineCount": 8
+      },
+      "saveLoad": {
+        "savedTickBefore": 41,
+        "saveStatus": "saved tick 41",
+        "saveStoreKind": "file",
+        "tickAfterAdvance": 56,
+        "tickAfterLoad": 41,
+        "loadStatus": "loaded Tiny Camp Local · tick 41",
+        "selectionAfterLoad": null,
+        "slotsCount": 1
+      },
+      "coldStartReload": {
+        "tickAfterColdLoad": 41,
+        "loadStatus": "loaded Tiny Camp Local · tick 41",
+        "matchesSavedTick": true
+      }
+    },
+    "characterLab": {
+      "reset": {
+        "tick": 4,
+        "mode": "grounded",
+        "grounded": true,
+        "groundBodyId": "character-controller-lab.course.proving-ground",
+        "position": {
+          "x": 0,
+          "y": 0.833,
+          "z": 0
+        },
+        "velocity": {
+          "x": 0,
+          "y": -0.159,
+          "z": 0
+        },
+        "speedMs": 0,
+        "facingYaw": 0,
+        "queryCount": 1,
+        "slopeDeg": 0.001,
+        "timers": {
+          "coyoteMs": 120,
+          "jumpBufferMs": 0,
+          "diveMs": 0,
+          "recoveryMs": 0,
+          "staggerMs": 0
+        },
+        "contacts": 0,
+        "courseCount": 27,
+        "stateSignature": "[\"grounded\",true,[0.000014,1,0.000014],\"character-controller-lab.course.proving-ground\",\"character-controller-lab.course.proving-ground.collider\",[0,0,0],0,120,0,0,0,0,0,0,0,-1,-1,4]",
+        "camera": {
+          "yaw": 0.72,
+          "pitch": 0.38,
+          "distance": 8.4,
+          "renderedDistance": 8.4,
+          "occluded": false,
+          "eye": [
+            5.144,
+            4.773,
+            5.865
+          ],
+          "target": [
+            0,
+            1.658,
+            0
+          ]
+        },
+        "physicsImpl": "Rust",
+        "traceCount": 0
+      },
+      "freeRun": {
+        "tick": 34,
+        "mode": "grounded",
+        "grounded": true,
+        "groundBodyId": "character-controller-lab.course.proving-ground",
+        "position": {
+          "x": 0.138,
+          "y": 0.82,
+          "z": -2.109
+        },
+        "velocity": {
+          "x": 0.325,
+          "y": 0,
+          "z": -4.969
+        },
+        "speedMs": 4.98,
+        "facingYaw": 3.076,
+        "queryCount": 2,
+        "slopeDeg": 0,
+        "timers": {
+          "coyoteMs": 120,
+          "jumpBufferMs": 0,
+          "diveMs": 0,
+          "recoveryMs": 0,
+          "staggerMs": 0
+        },
+        "contacts": 0,
+        "courseCount": 27,
+        "stateSignature": "[\"grounded\",true,[0,1,0],\"character-controller-lab.course.proving-ground\",\"character-controller-lab.course.proving-ground.collider\",[0,0,0],3.076194,120,0,0,0,0,0,0,0,-1,-1,34]",
+        "camera": {
+          "yaw": 0.72,
+          "pitch": 0.38,
+          "distance": 8.4,
+          "renderedDistance": 8.4,
+          "occluded": false,
+          "eye": [
+            5.255,
+            4.756,
+            4.17
+          ],
+          "target": [
+            0.111,
+            1.64,
+            -1.694
+          ]
+        },
+        "physicsImpl": "Rust",
+        "traceCount": 0
+      },
+      "jumpStart": {
+        "tick": 42,
+        "mode": "airborne",
+        "grounded": false,
+        "groundBodyId": null,
+        "position": {
+          "x": 0.077,
+          "y": 1.613,
+          "z": -2.665
+        },
+        "velocity": {
+          "x": -1.031,
+          "y": 5.139,
+          "z": -3.466
+        },
+        "speedMs": 3.616,
+        "facingYaw": -2.422,
+        "queryCount": 3,
+        "slopeDeg": null,
+        "timers": {
+          "coyoteMs": 0,
+          "jumpBufferMs": 0,
+          "diveMs": 0,
+          "recoveryMs": 0,
+          "staggerMs": 0
+        },
+        "contacts": 0,
+        "courseCount": 27,
+        "stateSignature": "[\"airborne\",false,[0.000008,1,0.000001],null,null,[0,0,0],-2.421593,0,0,33.333333,0,0,0,0,116.666667,35,-1,42]",
+        "camera": {
+          "yaw": 0.72,
+          "pitch": 0.38,
+          "distance": 8.4,
+          "renderedDistance": 8.4,
+          "occluded": false,
+          "eye": [
+            5.254,
+            5.183,
+            3.547
+          ],
+          "target": [
+            0.11,
+            2.067,
+            -2.318
+          ]
+        },
+        "physicsImpl": "Rust",
+        "traceCount": 4
+      },
+      "dive": {
+        "tick": 54,
+        "mode": "diving",
+        "grounded": false,
+        "groundBodyId": null,
+        "position": {
+          "x": -1.336,
+          "y": 2.633,
+          "z": -4.613
+        },
+        "velocity": {
+          "x": -5.363,
+          "y": 3.403,
+          "z": -7.373
+        },
+        "speedMs": 9.117,
+        "facingYaw": -2.422,
+        "queryCount": 2,
+        "slopeDeg": null,
+        "timers": {
+          "coyoteMs": 0,
+          "jumpBufferMs": 0,
+          "diveMs": 117,
+          "recoveryMs": 0,
+          "staggerMs": 0
+        },
+        "contacts": 0,
+        "courseCount": 27,
+        "stateSignature": "[\"diving\",false,[0.000008,1,0.000001],null,null,[0,0,0],-2.421593,0,0,0,116.666667,536.666667,0,0,316.666667,35,43,54]",
+        "camera": {
+          "yaw": 0.72,
+          "pitch": 0.38,
+          "distance": 8.4,
+          "renderedDistance": 8.4,
+          "occluded": false,
+          "eye": [
+            4.284,
+            6.2,
+            1.94
+          ],
+          "target": [
+            -0.86,
+            3.084,
+            -3.925
+          ]
+        },
+        "physicsImpl": "Rust",
+        "traceCount": 5
+      },
+      "afterLand": {
+        "tick": 94,
+        "mode": "airborne",
+        "grounded": false,
+        "groundBodyId": null,
+        "position": {
+          "x": -3.259,
+          "y": 2.465,
+          "z": -7.257
+        },
+        "velocity": {
+          "x": -1.084,
+          "y": -2.82,
+          "z": -1.49
+        },
+        "speedMs": 1.843,
+        "facingYaw": -2.422,
+        "queryCount": 1,
+        "slopeDeg": null,
+        "timers": {
+          "coyoteMs": 0,
+          "jumpBufferMs": 0,
+          "diveMs": 0,
+          "recoveryMs": 0,
+          "staggerMs": 0
+        },
+        "contacts": 0,
+        "courseCount": 27,
+        "stateSignature": "[\"airborne\",false,[0.000008,1,0.000001],null,null,[0,0,0],-2.421593,0,0,0,0,0,0,0,983.333333,35,43,94]",
+        "camera": {
+          "yaw": 0.72,
+          "pitch": 0.38,
+          "distance": 8.4,
+          "renderedDistance": 8.4,
+          "occluded": false,
+          "eye": [
+            2.005,
+            6.59,
+            -1.227
+          ],
+          "target": [
+            -3.139,
+            3.474,
+            -7.091
+          ]
+        },
+        "physicsImpl": "Rust",
+        "traceCount": 7
+      },
+      "slopeClimb": {
+        "tick": 139,
+        "mode": "grounded",
+        "grounded": true,
+        "groundBodyId": "character-controller-lab.course.walkable-slope",
+        "position": {
+          "x": -10.398,
+          "y": 1.625,
+          "z": -0.759
+        },
+        "velocity": {
+          "x": -3.366,
+          "y": 1.229,
+          "z": 3.41
+        },
+        "speedMs": 4.791,
+        "facingYaw": -0.851,
+        "queryCount": 2,
+        "slopeDeg": 20.054,
+        "timers": {
+          "coyoteMs": 120,
+          "jumpBufferMs": 0,
+          "diveMs": 0,
+          "recoveryMs": 0,
+          "staggerMs": 0
+        },
+        "contacts": 0,
+        "courseCount": 27,
+        "stateSignature": "[\"grounded\",true,[0.342898,0.939373,0],\"character-controller-lab.course.walkable-slope\",\"character-controller-lab.course.walkable-slope.collider\",[0,0,0],-0.850796,120,0,0,0,0,0,0,0,-1,-1,139]",
+        "camera": {
+          "yaw": 0.72,
+          "pitch": 0.38,
+          "distance": 8.4,
+          "renderedDistance": 8.4,
+          "occluded": false,
+          "eye": [
+            -4.969,
+            5.456,
+            4.818
+          ],
+          "target": [
+            -10.113,
+            2.34,
+            -1.047
+          ]
+        },
+        "physicsImpl": "Rust",
+        "traceCount": 4
+      },
+      "coyoteGap": {
+        "tick": 149,
+        "mode": "grounded",
+        "grounded": true,
+        "groundBodyId": "character-controller-lab.course.coyote-launch",
+        "position": {
+          "x": 3.7,
+          "y": 3.223,
+          "z": -10.2
+        },
+        "velocity": {
+          "x": 0,
+          "y": -0.159,
+          "z": 0
+        },
+        "speedMs": 0,
+        "facingYaw": 0,
+        "queryCount": 1,
+        "slopeDeg": 0,
+        "timers": {
+          "coyoteMs": 120,
+          "jumpBufferMs": 0,
+          "diveMs": 0,
+          "recoveryMs": 0,
+          "staggerMs": 0
+        },
+        "contacts": 0,
+        "courseCount": 27,
+        "stateSignature": "[\"grounded\",true,[-0.000001,1,0],\"character-controller-lab.course.coyote-launch\",\"character-controller-lab.course.coyote-launch.collider\",[0,0,0],0,120,0,0,0,0,0,0,0,-1,-1,149]",
+        "camera": {
+          "yaw": 0.72,
+          "pitch": 0.38,
+          "distance": 8.4,
+          "renderedDistance": 8.4,
+          "occluded": false,
+          "eye": [
+            8.844,
+            7.166,
+            -4.335
+          ],
+          "target": [
+            3.7,
+            4.05,
+            -10.2
+          ]
+        },
+        "physicsImpl": "Rust",
+        "traceCount": 0
+      },
+      "platformStation": {
+        "tick": 169,
+        "mode": "grounded",
+        "grounded": true,
+        "groundBodyId": "character-controller-lab.course.proving-ground",
+        "position": {
+          "x": 7.4,
+          "y": 0.82,
+          "z": 1.2
+        },
+        "velocity": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "speedMs": 0,
+        "facingYaw": 0,
+        "queryCount": 1,
+        "slopeDeg": 0,
+        "timers": {
+          "coyoteMs": 120,
+          "jumpBufferMs": 0,
+          "diveMs": 0,
+          "recoveryMs": 0,
+          "staggerMs": 0
+        },
+        "contacts": 0,
+        "courseCount": 27,
+        "stateSignature": "[\"grounded\",true,[-0.000002,1,0],\"character-controller-lab.course.proving-ground\",\"character-controller-lab.course.proving-ground.collider\",[0,0,0],0,120,0,0,0,0,0,0,0,-1,-1,169]",
+        "camera": {
+          "yaw": 0.72,
+          "pitch": 0.38,
+          "distance": 8.4,
+          "renderedDistance": 8.4,
+          "occluded": false,
+          "eye": [
+            12.544,
+            4.757,
+            7.065
+          ],
+          "target": [
+            7.4,
+            1.642,
+            1.2
+          ]
+        },
+        "physicsImpl": "Rust",
+        "traceCount": 0
+      },
+      "staggered": {
+        "tick": 174,
+        "mode": "staggered",
+        "grounded": true,
+        "groundBodyId": "character-controller-lab.course.proving-ground",
+        "position": {
+          "x": -4.6,
+          "y": 0.831,
+          "z": 11.8
+        },
+        "velocity": {
+          "x": 0,
+          "y": -0.159,
+          "z": 0
+        },
+        "speedMs": 0,
+        "facingYaw": 0,
+        "queryCount": 1,
+        "slopeDeg": 0.001,
+        "timers": {
+          "coyoteMs": 120,
+          "jumpBufferMs": 0,
+          "diveMs": 0,
+          "recoveryMs": 0,
+          "staggerMs": 553
+        },
+        "contacts": 0,
+        "courseCount": 27,
+        "stateSignature": "[\"staggered\",true,[-0.000015,1,0.000008],\"character-controller-lab.course.proving-ground\",\"character-controller-lab.course.proving-ground.collider\",[0,0,0],0,120,0,0,0,0,0,553.333333,0,-1,-1,174]",
+        "camera": {
+          "yaw": 0.72,
+          "pitch": 0.38,
+          "distance": 8.4,
+          "renderedDistance": 8.4,
+          "occluded": false,
+          "eye": [
+            0.544,
+            4.772,
+            17.665
+          ],
+          "target": [
+            -4.6,
+            1.657,
+            11.8
+          ]
+        },
+        "physicsImpl": "Rust",
+        "traceCount": 1
+      },
+      "afterImpulse": {
+        "tick": 184,
+        "mode": "staggered",
+        "grounded": false,
+        "groundBodyId": null,
+        "position": {
+          "x": -5.69,
+          "y": 1.247,
+          "z": 12.163
+        },
+        "velocity": {
+          "x": -5.43,
+          "y": 1.408,
+          "z": 1.81
+        },
+        "speedMs": 5.724,
+        "facingYaw": 0,
+        "queryCount": 1,
+        "slopeDeg": null,
+        "timers": {
+          "coyoteMs": 0,
+          "jumpBufferMs": 0,
+          "diveMs": 0,
+          "recoveryMs": 0,
+          "staggerMs": 387
+        },
+        "contacts": 0,
+        "courseCount": 27,
+        "stateSignature": "[\"staggered\",false,[-0.000015,1,0.000008],null,null,[0,0,0],0,0,0,0,0,0,0,386.666667,166.666667,-1,-1,184]",
+        "camera": {
+          "yaw": 0.72,
+          "pitch": 0.38,
+          "distance": 8.4,
+          "renderedDistance": 8.4,
+          "occluded": false,
+          "eye": [
+            -0.117,
+            5.034,
+            17.885
+          ],
+          "target": [
+            -5.26,
+            1.918,
+            12.02
+          ]
+        },
+        "physicsImpl": "Rust",
+        "traceCount": 7
+      },
+      "cameraOrbit": {
+        "yaw": 0,
+        "pitch": 0.2,
+        "distance": 11.556,
+        "renderedDistance": 9.166,
+        "occluded": false,
+        "eye": [
+          -4.6,
+          3.48,
+          20.783
+        ],
+        "target": [
+          -4.6,
+          1.659,
+          11.8
+        ]
+      }
+    }
+  }
+}

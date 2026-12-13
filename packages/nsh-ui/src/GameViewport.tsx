@@ -43,11 +43,13 @@ export function GameViewport(props: {
   surface: (props: { slot: number; style: { flex: number } }) => JSX.Element;
   label: string;
   captureKeys: readonly string[];
+  interactive?: boolean;
   uiRuntime?: UiRuntime;
   testID?: string;
   style?: StyleProp<ViewStyle>;
   children?: JSX.Element;
 }) {
+  const interactive = props.interactive !== false;
   const Surface = props.surface;
   const session = props.session;
   const slot = session.open();
@@ -127,9 +129,9 @@ export function GameViewport(props: {
           view = node;
         }}
         testID={props.testID ?? "stage"}
-        role="button"
+        {...(interactive ? { role: "button" as const } : {})}
         accessibilityLabel={props.label}
-        focusable
+        focusable={interactive}
         style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }}
         onLayout={({ bounds }) => {
           w = bounds.size.width;
@@ -156,18 +158,18 @@ export function GameViewport(props: {
           session.focus("none");
         }}
         onPressDown={(e) => {
-          if (isGameInputBlocked()) return;
+          if (!interactive || isGameInputBlocked()) return;
           view?.focus();
           session.focus("game");
           session.inputSink?.setScope("game");
           session.inputSink?.pressDown(e, "left");
         }}
         onPressUp={(e) => {
-          if (isGameInputBlocked()) return;
+          if (!interactive || isGameInputBlocked()) return;
           session.inputSink?.pressUp(e, "left");
         }}
         onPress={(e) => {
-          if (h <= 0 || isGameInputBlocked()) return;
+          if (!interactive || h <= 0 || isGameInputBlocked()) return;
           view?.focus();
           session.focus("game");
           session.pick(
@@ -176,7 +178,7 @@ export function GameViewport(props: {
           );
         }}
         onMouseMove={(e) => {
-          if (isGameInputBlocked()) return;
+          if (!interactive || isGameInputBlocked()) return;
           session.inputSink?.mouseMove(e);
         }}
         onMouseUp={(e) => {
