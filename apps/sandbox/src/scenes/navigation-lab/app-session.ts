@@ -1,5 +1,6 @@
 import { createConfiguredAppHost } from "@gamekits/app-host";
 import type { DevToolsRuntime } from "@gamekits/devtools";
+import type { PlatformRuntime } from "@gamekits/platform-core";
 import type { UiRuntime } from "@gamekits/ui-core";
 import { navigationLabAppDefinition } from "./app-definition";
 import { createNavigationLabWebProfile, type NavigationLabAppContext } from "./app-profile";
@@ -18,6 +19,7 @@ export type NavigationLabAppSession = {
 
 export async function createNavigationLabAppSession(options: {
   uiRuntime: UiRuntime;
+  platform?: PlatformRuntime | undefined;
   scenario?: NavigationLabScenarioDefinition | undefined;
   backend: NavigationLabBackendProvider;
 }): Promise<NavigationLabAppSession> {
@@ -29,22 +31,32 @@ export async function createNavigationLabAppSession(options: {
     context
   });
 
-  await host.boot();
-  const scene = requireScene(context);
-  await host.start();
-
-  return {
-    scenario,
-    backend: options.backend,
-    scene,
-    devtools: context.devtools,
-    tick(deltaMs, elapsedMs) {
-      host.tick(deltaMs, elapsedMs);
-    },
-    async dispose() {
+  const dispose = async () => {
+    try {
       await host.dispose();
+    } finally {
+      context.disposeWorld?.();
     }
   };
+  try {
+    await host.boot();
+    const scene = requireScene(context);
+    await host.start();
+
+    return {
+      scenario,
+      backend: options.backend,
+      scene,
+      devtools: context.devtools,
+      tick(deltaMs, elapsedMs) {
+        host.tick(deltaMs, elapsedMs);
+      },
+      dispose
+    };
+  } catch (error) {
+    await dispose();
+    throw error;
+  }
 }
 
 function requireScene(context: NavigationLabAppContext): NavigationLabController {

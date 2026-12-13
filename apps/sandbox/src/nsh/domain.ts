@@ -42,6 +42,42 @@ import {
   type CharacterControllerLabUiState
 } from "./character-controller-lab-session";
 export { replayW1NshPlatformRides } from "./w1-platform-replay.nsh";
+export { runBlackglass } from "../../../../fixtures/nsh-conformance/probes/blackglass";
+export {
+  replayAiLabOnNsh,
+  replayNavigationLabOnNsh,
+  replayProjectileLabOnNsh
+} from "./w3-labs-parity";
+export { createAiLabAppSession } from "../scenes/ai-lab/app-session";
+export { AI_LAB_STRESS_MAX_OPTIONS } from "../scenes/ai-lab/stress-test";
+export {
+  activityBubbleLabel,
+  behaviorPhaseLabel,
+  behaviorStatusLabel,
+  decisionExplanation,
+  formatClock,
+  formatEventTime,
+  friendlyFact,
+  formatFact,
+  periodKey,
+  resourceLabel,
+  speciesLabel,
+  stressStatusLabel
+} from "../scenes/ai-lab/presentation";
+export { exportTextFile } from "@gamekits/nsh-profile/text-export";
+export { createNavigationLabAppSession } from "../scenes/navigation-lab/app-session";
+export { NAVIGATION_LAB_DEBUG_LAYERS } from "../scenes/navigation-lab/backends";
+export { drawNavigationMap, navigationLabMapPoint } from "../scenes/navigation-lab/canvas";
+export { NAVIGATION_LAB_UNITS } from "../scenes/navigation-lab/scenario";
+export { listNavigationLabScenarioProviders } from "../scenes/navigation-lab/scenarios";
+export { MULTIPLAYER_PROJECTILE_WEAPONS } from "../scenes/multiplayer-projectile-lab/arsenal";
+export {
+  describeCorrection,
+  drawProjectileBattlefield,
+  formatBytes,
+  projectileBattlefieldPoint
+} from "../scenes/multiplayer-projectile-lab/drawing";
+export { openProjectileLab } from "./projectile-lab-session";
 export {
   ACTIONS,
   ACTOR_ROWS,

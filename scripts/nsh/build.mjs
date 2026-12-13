@@ -7,7 +7,9 @@ import pins from "./pins.json" with { type: "json" };
 import { isolatedKoota } from "./isolated-koota.mjs";
 import { writeTypeConfig } from "./type-config.mjs";
 import { stageAudio } from "./audio-content.mjs";
+import { stageAiArt } from "./ai-art.mjs";
 import { stageLinuxHost } from "./linux-host.mjs";
+import { stageRecastAot } from "./recast-aot.mjs";
 import { AUDIO_LAB_ASSET_IDS } from "../../apps/sandbox/src/scenes/audio-lab/audio-assets.ts";
 
 const require = createRequire(import.meta.url);
@@ -115,12 +117,16 @@ let uiMeta = {};
 let testFileName = "controls.test.tsx";
 let nativeFeatures = [];
 
+const recastAot = !web && manifest.recastAot ? stageRecastAot(stage) : undefined;
+
 if (mode === "workspace") {
   const entryPath = resolve(source, manifest.entry ?? "./src/nsh/App.tsx");
   const domainEntryPath = manifest.domainEntry ? resolve(source, manifest.domainEntry) : undefined;
   const testEntryPath = manifest.testEntry ? resolve(source, manifest.testEntry) : undefined;
   const audioContent = app === "sandbox" ? "./audio-content.ts" : undefined;
   if (audioContent) stageAudio(stage, Object.keys(AUDIO_LAB_ASSET_IDS));
+  const aiArt = app === "sandbox" ? "./ai-art.ts" : undefined;
+  if (aiArt) stageAiArt(source, stage);
   if (testEntryPath) testFileName = basename(testEntryPath);
   if (domainEntryPath) {
     const domain = await build({
@@ -143,7 +149,11 @@ if (mode === "workspace") {
         ),
         "@gamekits/nsh-profile/save": resolve(
           `scripts/nsh/profiles/save.${web ? "web" : "native"}.ts`
-        )
+        ),
+        "@gamekits/nsh-profile/text-export": resolve(
+          `scripts/nsh/profiles/text-export.${web ? "web" : "native"}.ts`
+        ),
+        ...recastAot?.alias
       },
       external: [
         "nsh",
@@ -166,6 +176,7 @@ if (mode === "workspace") {
   alias = {
     ...(domainEntryPath ? { [`${app}-domain`]: "./domain.js" } : {}),
     ...(audioContent ? { "sandbox-audio-content": audioContent } : {}),
+    ...(aiArt ? { "sandbox-ai-art": aiArt } : {}),
     "@gamekits/nsh-ui": rel("packages/nsh-ui/src/index.ts"),
     "@gamekits/nsh-ui/input": rel("packages/nsh-ui/src/input/nsh-input-source.ts"),
     "@gamekits/devtools-ui/nsh": rel("packages/devtools-ui/src/nsh/index.ts"),
@@ -344,6 +355,7 @@ const {
   probeEntry: _pe,
   probeEntries: _pes,
   nativeFeatures: _nf,
+  recastAot: _ra,
   ...nshManifestBase
 } = manifest;
 const fsCapability =
@@ -419,6 +431,7 @@ write("build-manifest.json", {
   nshVersion: pins.version,
   nshRelease: pins.release,
   ...(linuxHostPatch ? { linuxHostPatch } : {}),
+  ...(recastAot ? { recastAot: recastAot.metadata } : {}),
   baselineCommit: pins.gamekits,
   cargoLockSha256: existsSync("scripts/nsh/locks/Cargo.lock")
     ? sha256File("scripts/nsh/locks/Cargo.lock")

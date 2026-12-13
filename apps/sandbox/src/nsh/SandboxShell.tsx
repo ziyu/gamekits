@@ -33,6 +33,9 @@ import { CharacterControllerLabView } from "./CharacterControllerLabView";
 import { AnimatorLabView } from "./AnimatorLabView";
 import { AudioLabView } from "./AudioLabView";
 import { CombatRangeView } from "./CombatRangeView";
+import { AiLabView } from "./AiLabView";
+import { NavigationLabView } from "./NavigationLabView";
+import { ProjectileLabView } from "./ProjectileLabView";
 type InspectorTab = "lifecycle" | "controls" | "events";
 
 export function SandboxShell(): JSX.Element {
@@ -238,6 +241,31 @@ export function SandboxShell(): JSX.Element {
               if (id === "audio-lab") {
                 return (
                   <AudioLabView
+                    uiRuntime={controller.uiRuntime}
+                    onLifecycle={(event) => controller.labLifecycle(id, event)}
+                  />
+                );
+              }
+              if (id === "ai-lab") {
+                return (
+                  <AiLabView
+                    uiRuntime={controller.uiRuntime}
+                    onLifecycle={(event) => controller.labLifecycle(id, event)}
+                  />
+                );
+              }
+              if (id === "navigation-lab") {
+                return (
+                  <NavigationLabView
+                    platform={controller.platform}
+                    uiRuntime={controller.uiRuntime}
+                    onLifecycle={(event) => controller.labLifecycle(id, event)}
+                  />
+                );
+              }
+              if (id === "multiplayer-projectile-lab") {
+                return (
+                  <ProjectileLabView
                     uiRuntime={controller.uiRuntime}
                     onLifecycle={(event) => controller.labLifecycle(id, event)}
                   />
@@ -584,7 +612,14 @@ export function SandboxShell(): JSX.Element {
             }}
           </Each>
         </View>
-        <If when={activeSceneId() !== "combat" && activeSceneId() !== "animator-lab"}>
+        <If
+          when={
+            activeSceneId() !== "combat" &&
+            activeSceneId() !== "animator-lab" &&
+            activeSceneId() !== "ai-lab" &&
+            activeSceneId() !== "navigation-lab"
+          }
+        >
           <DevToolsOverlayNsh runtime={controller.devtools} uiRuntime={controller.uiRuntime} />
         </If>
 

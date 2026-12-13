@@ -1,4 +1,5 @@
 import type { NavigationPoint } from "@gamekits/navigation-core";
+import type { SceneCanvasContext as CanvasRenderingContext2D } from "../../drawing-context";
 import type { NavigationLabSnapshot } from "../types";
 import {
   BLACKGLASS_BASIN_TERRAIN,

@@ -2,7 +2,7 @@ import { expect, open, test } from "nsh/test";
 
 const DESKTOP = { width: 1280, height: 800 } as const;
 
-test("W1 switches across real Tiny Camp, Character Controller Lab, and W0 shell scenes with clean dispose -> boot", async () => {
+test("W1 switches across Tiny Camp, Character Controller Lab, Combat and Navigation with clean disposal", async () => {
   const app = await open("./App.tsx", DESKTOP);
   await app.waitFor("Tiny Camp");
   await app.waitFor("boot 1 · dispose 0 · live 1");
@@ -27,9 +27,9 @@ test("W1 switches across real Tiny Camp, Character Controller Lab, and W0 shell 
   console.log("GAMEKITS_W1_PERF character-controller-lab", ccPerf);
   await app.screenshot("sandbox-w1-character-3d.png");
   await app.press("id:scene-btn-navigation-lab");
-  await app.waitFor("Navigation Lab");
+  await app.waitFor("Ashen Ford");
   await app.waitFor("boot 4 · dispose 3 · live 1");
-  await app.waitUntil(() => app.texts().some((t) => t.includes("slots 1")));
+  await app.waitUntil(() => app.texts().some((t) => t.includes("slots 0")));
 
   await app.press("id:scene-btn-tiny-camp");
   await app.waitFor("Tiny Camp");
@@ -302,3 +302,52 @@ test("W2 fixed-step combat and animator replay", async () => {
   expect(atlasCell("seek", "action")).toBe(10);
   expect(atlasCell("cancel", "action")).toBe(12);
 }, 30000);
+
+for (const scene of ["AI", "Navigation", "Projectile", "Blackglass"] as const) {
+  test(`W3 fixed replay ${scene}`, async () => {
+    const app = await open("./W3ParityProbe.tsx", { width: 640, height: 480 });
+    await app.press(`id:w3-${scene}`);
+    await app.waitUntil(
+      () =>
+        app
+          .texts()
+          .some(
+            (text) => text.startsWith(`${scene} complete`) || text.startsWith(`${scene} failed`)
+          ),
+      { timeout: 90000 }
+    );
+    expect(
+      app
+        .texts()
+        .find((text) => text.startsWith(`${scene} complete`) || text.startsWith(`${scene} failed`))
+    ).toBe(`${scene} complete`);
+    const json = app.texts().find((text) => text.startsWith("{") || text.startsWith("["));
+    if (!json) throw new Error(`Missing ${scene} replay data`);
+    for (let offset = 0; offset < json.length; offset += 800) {
+      console.log(`GAMEKITS_W3_PARITY ${scene} ${offset} ${json.slice(offset, offset + 800)}`);
+    }
+  }, 100000);
+}
+
+test("W3 all scenes return to one session and the original viewport count", async () => {
+  const app = await open("./App.tsx", DESKTOP);
+  await app.waitFor("boot 1 · dispose 0 · live 1");
+  const visits = [
+    ["ai-lab", "林间一日"],
+    ["navigation-lab", "Ashen Ford"],
+    ["multiplayer-projectile-lab", "3 LOCAL PEERS"],
+    ["combat", "Range live"],
+    ["audio-lab", "14/14 assets"],
+    ["animator-lab", "Channel live"],
+    ["character-controller-lab", "GROUNDED"],
+    ["tiny-camp", "wgpu 3D Mesh"]
+  ] as const;
+  for (const [index, [id, ready]] of visits.entries()) {
+    await app.press(`id:scene-btn-${id}`);
+    await app.waitUntil(() => app.texts().some((text) => text.startsWith(ready)), {
+      timeout: 20000
+    });
+    await app.waitFor(`boot ${index + 2} · dispose ${index + 1} · live 1`);
+  }
+  await app.waitUntil(() => app.texts().some((text) => text.startsWith("slots 2")));
+}, 120000);

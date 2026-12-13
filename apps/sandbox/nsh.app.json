@@ -6,7 +6,12 @@
   "entry": "./src/nsh/App.tsx",
   "domainEntry": "./src/nsh/domain.ts",
   "testEntry": "./src/nsh/sandbox-shell.test.tsx",
-  "probeEntries": ["./src/nsh/W1ParityProbe.tsx", "./src/nsh/W2ParityProbe.tsx"],
+  "probeEntries": [
+    "./src/nsh/W1ParityProbe.tsx",
+    "./src/nsh/W2ParityProbe.tsx",
+    "./src/nsh/W3ParityProbe.tsx"
+  ],
+  "recastAot": true,
   "nativeFeatures": ["viewport-wgpu", "physics-rapier", "pcm-output", "slot-files"],
   "capabilities": {
     "application": true,

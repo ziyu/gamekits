@@ -202,6 +202,8 @@ NavMesh source package 使用普通可序列化数据表达 triangle geometry、
 
 Recast adapter 负责显式异步初始化、single/tiled NavMesh generation、projection、polygon corridor path、共享 polygon route field、area filter/cost、off-mesh connection、tiled rebuild 和 native dispose。静态关卡优先离线/Editor 烘焙；程序化地图和测试可以 runtime generation，浏览器中的昂贵 generation 应放入 Worker。没有显式 portal cost 时，point path 可以直接使用 Detour corridor query；存在已启用且带显式 cost 的 portal 时，adapter 必须先用 GameKits cost 语义选择准确的 native polygon corridor，再把该 corridor 交给 Detour straight-path/funnel 生成几何，不能让 Detour 以 endpoint 物理距离替代 authored traversal cost。
 
+NSH 原生构建可通过 Emscripten 加载钩子使用同一 Recast WASM 编译出的 JavaScript kernel。烘焙、查询和资源生命周期仍由 Recast adapter 持有，见 [ADR 0072](../adr/0072-recast-aot-for-nsh.md)。
+
 Navigation 的有效 area cost 语义是 `(profile override ?? layout base cost) × dynamic multiplier`，允许小于 `1` 的优惠区域。若具体寻路库的启发式要求原生 traversal multiplier 不小于 `1`，Adapter 必须在单次 query 内按所有可通行区域的最小有效 cost 做等比例归一化，保持路线排序不变；公共 result cost、cost limit、debug 和数据协议仍使用未归一化的 GameKits 有效 cost，不能泄漏第三方库的数值限制。
 
 不同 agent radius/height/climb/slope 是 build-time 约束。需要显著不同尺寸的单位时，组合层选择不同 build profile/NavMesh layer，不能只在查询时修改 radius 并假设已侵蚀空间会重新出现。门/权限/危险区等不改变几何的状态优先使用 area/flag/filter；真实几何变化使用 tile rebuild/TileCache。

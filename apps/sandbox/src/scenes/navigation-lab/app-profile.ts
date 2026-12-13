@@ -27,16 +27,18 @@ export type NavigationLabAppContext = {
   devtools?: DevToolsRuntime | undefined;
   scenarioId?: string | undefined;
   backendId?: string | undefined;
+  disposeWorld?: (() => void) | undefined;
 };
 
 export function createNavigationLabWebProfile(options: {
   uiRuntime: UiRuntime;
+  platform?: PlatformRuntime | undefined;
   scenario?: NavigationLabScenarioDefinition | undefined;
   backend: NavigationLabBackendProvider;
 }): AppProfile<NavigationLabAppContext> {
   const { backend } = options;
   const scenario = options.scenario ?? NAVIGATION_LAB_SCENARIO;
-  const platform = createWebPlatform({ appName: "GameKits Navigation Lab" });
+  const platform = options.platform ?? createWebPlatform({ appName: "GameKits Navigation Lab" });
   const dataRegistry = backend.createDataRegistry();
   const world = createKootaWorld();
   const eventBus = createEventBus({ clock: () => Math.round(performance.now()) });
@@ -102,6 +104,7 @@ export function createNavigationLabWebProfile(options: {
         },
         modules: [createNavigationLabSimulationModule(labState, navigation)],
         createRuntime({ context }, modules) {
+          context.disposeWorld = world.dispose;
           const runtime = createGame({
             world,
             eventBus,

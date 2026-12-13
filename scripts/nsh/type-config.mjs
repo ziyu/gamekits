@@ -24,6 +24,7 @@ export function writeTypeConfig(cache) {
     "@gamekits/nsh-profile/physics": ["scripts/nsh/profiles/physics.web.ts"],
     "@gamekits/nsh-profile/services": ["scripts/nsh/profiles/services.web.ts"],
     "@gamekits/nsh-profile/save": ["scripts/nsh/profiles/save.web.ts"],
+    "@gamekits/nsh-profile/text-export": ["scripts/nsh/profiles/text-export.web.ts"],
     "sandbox-domain": ["apps/sandbox/src/nsh/domain.ts"],
     "survey-services": ["scripts/nsh/profiles/services.web.ts"],
     "fs/promises": [`${nativeTypes}/fs/promises.d.ts`],

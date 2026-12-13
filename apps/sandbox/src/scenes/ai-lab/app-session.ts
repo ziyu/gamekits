@@ -22,27 +22,38 @@ export async function createAiLabAppSession(options: {
     context
   });
 
-  await host.boot();
-  const scene = requireScene(context);
-  scene.start();
-  await host.start();
-
-  return {
-    scene,
-    devtools: context.devtools,
-    tick(deltaMs) {
-      const step = scene.advance(deltaMs);
-      if (step === undefined) {
-        return;
+  const dispose = async () => {
+    try {
+      context.scene?.dispose();
+    } finally {
+      try {
+        await host.dispose();
+      } finally {
+        context.disposeWorld?.();
       }
-      host.tick(step.deltaMs, step.elapsedMs);
-      scene.afterTick(step.deltaMs);
-    },
-    async dispose() {
-      scene.dispose();
-      await host.dispose();
     }
   };
+  try {
+    await host.boot();
+    const scene = requireScene(context);
+    scene.start();
+    await host.start();
+
+    return {
+      scene,
+      devtools: context.devtools,
+      tick(deltaMs) {
+        const step = scene.advance(deltaMs);
+        if (step === undefined) return;
+        host.tick(step.deltaMs, step.elapsedMs);
+        scene.afterTick(step.deltaMs);
+      },
+      dispose
+    };
+  } catch (error) {
+    await dispose();
+    throw error;
+  }
 }
 
 function requireScene(context: AiLabAppContext): AiLabController {

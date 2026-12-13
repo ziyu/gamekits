@@ -32,6 +32,7 @@ export type AiLabAppContext = {
   scene?: AiLabController | undefined;
   ai?: AiHandle | undefined;
   devtools?: DevToolsRuntime | undefined;
+  disposeWorld?: (() => void) | undefined;
 };
 
 export function createAiLabWebProfile(options: {
@@ -113,6 +114,7 @@ export function createAiLabWebProfile(options: {
           }
         },
         createRuntime({ context, state }, modules) {
+          context.disposeWorld = world.dispose;
           const runtime = createGame({
             world,
             eventBus: createEventBus(),
