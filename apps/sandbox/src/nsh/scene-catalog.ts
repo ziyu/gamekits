@@ -20,10 +20,6 @@ export type SandboxSceneShellMeta = {
 
 export const DEFAULT_SANDBOX_NSH_SCENE_ID: SandboxNshSceneId = "tiny-camp";
 
-/**
- * Mirrors `apps/sandbox/src/scenes/registry.ts` metadata verbatim without importing
- * legacy React/Phaser/Three scene modules.
- */
 export const SANDBOX_NSH_SCENES: readonly SandboxSceneShellMeta[] = [
   {
     id: "tiny-camp",
@@ -116,6 +112,14 @@ export const SANDBOX_NSH_SCENES: readonly SandboxSceneShellMeta[] = [
     accentRgba: [0.96, 0.56, 0.32, 1]
   }
 ];
+
+export function resolveSandboxScene(search: string): SandboxSceneShellMeta {
+  const requested = search ? new URLSearchParams(search).get("scene") : undefined;
+  return (
+    SANDBOX_NSH_SCENES.find(({ id }) => id === requested) ??
+    requireSandboxNshScene(DEFAULT_SANDBOX_NSH_SCENE_ID)
+  );
+}
 
 export function requireSandboxNshScene(id: SandboxNshSceneId): SandboxSceneShellMeta {
   const found = SANDBOX_NSH_SCENES.find((scene) => scene.id === id);

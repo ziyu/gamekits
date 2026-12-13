@@ -1,5 +1,6 @@
 import { Canvas, cleanup, signal, Text, View } from "nsh";
 import { Badge, Button, Metric, Panel, ScrollList, Slider, Stack } from "@gamekits/nsh-ui";
+import { DevToolsOverlayNsh } from "@gamekits/devtools-ui/nsh";
 import type { UiRuntime } from "@gamekits/ui-core";
 import {
   AUDIO_LAB_MUSIC_PROGRAMS,
@@ -363,6 +364,9 @@ export function AudioLabView(props: { uiRuntime: UiRuntime; onLifecycle: LabLife
           </Panel>
         </Stack>
       </ScrollList>
+      <If when={session.ready() && session.current()?.devtools !== undefined}>
+        <DevToolsOverlayNsh runtime={session.current()!.devtools!} uiRuntime={props.uiRuntime} />
+      </If>
     </View>
   );
 }

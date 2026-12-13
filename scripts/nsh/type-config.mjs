@@ -23,6 +23,7 @@ export function writeTypeConfig(cache) {
     "@gamekits/nsh-profile/wgpu": ["scripts/nsh/profiles/wgpu.web.ts"],
     "@gamekits/nsh-profile/physics": ["scripts/nsh/profiles/physics.web.ts"],
     "@gamekits/nsh-profile/services": ["scripts/nsh/profiles/services.web.ts"],
+    "@gamekits/nsh-profile/launch": ["scripts/nsh/profiles/launch.ts"],
     "@gamekits/nsh-profile/save": ["scripts/nsh/profiles/save.web.ts"],
     "@gamekits/nsh-profile/text-export": ["scripts/nsh/profiles/text-export.web.ts"],
     "sandbox-domain": ["apps/sandbox/src/nsh/domain.ts"],

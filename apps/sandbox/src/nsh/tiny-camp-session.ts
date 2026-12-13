@@ -138,6 +138,7 @@ export type TinyCampSession = {
   clearSelection(): void;
   followEntity(entityId: string | number): void;
   freeCamera(): void;
+  resetCamera(): void;
   triggerConfirm(): void;
   setInspectorTab(tab: TinyCampInspectorTab): void;
   setTimelineFilter(filter: TinyCampTimelineFilter): void;
@@ -180,6 +181,7 @@ export function createTinyCampSession(options: {
     .map((d) => ({ type: d.type, id: d.id, tags: [...d.tags] }));
   const sceneRenderer: Wgpu2DSceneRenderer = createWgpu2DSceneRenderer("sandbox.wgpu.2d");
   const camera: CameraController = createSandboxCameraController(SANDBOX_RENDER_SIZE);
+  const initialCameraState = camera.getState();
   const tcaTraceStore = createTcaTraceStore({ limit: 20 });
   const gasTraceStore = createGasTraceStore({ limit: 30 });
   const inputRouter = createInputRouter();
@@ -261,6 +263,7 @@ export function createTinyCampSession(options: {
 
   saveProfile = createNshSaveStore({
     namespace: options.saveNamespace ?? "sandbox",
+    legacyStoragePrefix: options.saveNamespace === undefined ? "sandbox.tiny-camp.save" : undefined,
     onDiagnostic(diag: { code: string; slotId?: string; message: string }) {
       saveDiagnostics.push(`${diag.code}${diag.slotId ? `:${diag.slotId}` : ""}: ${diag.message}`);
       if (saveDiagnostics.length > 20) saveDiagnostics.shift();
@@ -274,6 +277,17 @@ export function createTinyCampSession(options: {
     gameVersion: "0.1.0"
   });
   saveManager.registerContributor(createSandboxSaveContributor(sandbox));
+  const legacyStore = saveProfile.legacyStore;
+  const legacySaveManager =
+    legacyStore &&
+    createSaveManager({
+      appId: "sandbox",
+      gameId: "sandbox",
+      store: legacyStore,
+      formatVersion: "1.0.0",
+      gameVersion: "0.1.0"
+    });
+  legacySaveManager?.registerContributor(createSandboxSaveContributor(sandbox));
   const readSnapshot = (): SandboxSnapshot =>
     sandbox!.snapshot({
       selectedActorId: selectionCleared ? undefined : selectedActorId,
@@ -293,10 +307,56 @@ export function createTinyCampSession(options: {
     unregisterDevToolsSources();
     devToolsDisposers.push(
       options.devtools.registerDataSource({
-        id: "sandbox",
-        label: "Tiny Camp Snapshot",
-        kind: "custom",
-        snapshot: () => readSnapshot()
+        id: "sandbox.tiny-camp.host",
+        label: "Tiny Camp Host",
+        kind: "host",
+        snapshot: () => mainHost.snapshot()
+      }),
+      options.devtools.registerDataSource({
+        id: "sandbox.tiny-camp.runtime",
+        label: "Tiny Camp Runtime",
+        kind: "runtime",
+        snapshot: () => {
+          const runtime = sandbox?.runtime;
+          if (!runtime) return undefined;
+          return {
+            running: runtime.isRunning(),
+            paused,
+            clock: runtime.clock.snapshot(),
+            modules: runtime.modules.map(({ id }) => id),
+            systems: runtime.systems.values().map(({ id }) => id)
+          };
+        }
+      }),
+      options.devtools.registerDataSource({
+        id: "sandbox.tiny-camp.data",
+        label: "Camp Data Registry",
+        kind: "data",
+        snapshot: () => dataRegistry.snapshot()
+      }),
+      options.devtools.registerDataSource({
+        id: "sandbox.tiny-camp.save",
+        label: "Tiny Camp Save",
+        kind: "save",
+        snapshot: () => saveManager?.snapshot()
+      }),
+      options.devtools.registerDataSource({
+        id: "sandbox.tiny-camp.input",
+        label: "Tiny Camp Input",
+        kind: "input",
+        snapshot: () => ({ activeContexts: inputRouter.activeContexts(), scope: inputScope })
+      }),
+      options.devtools.registerDataSource({
+        id: "sandbox.tiny-camp.driver",
+        label: "Tiny Camp wgpu Driver",
+        kind: "driver",
+        snapshot: () => mainDriver?.snapshot()
+      }),
+      options.devtools.registerDataSource({
+        id: "sandbox.tiny-camp.assets",
+        label: "Camp Assets",
+        kind: "asset",
+        snapshot: () => assets && { assets: assets.assets(), states: assets.states() }
       }),
       options.devtools.registerDataSource({
         id: "camera",
@@ -1045,6 +1105,13 @@ export function createTinyCampSession(options: {
       camera.stopFollow();
       options.onChange();
     },
+    resetCamera() {
+      followedEntityId = undefined;
+      camera.stopFollow();
+      camera.setState(initialCameraState);
+      submitMainFrame();
+      options.onChange();
+    },
     triggerConfirm,
     setInspectorTab(tab) {
       inspectorTab = tab;
@@ -1097,7 +1164,13 @@ export function createTinyCampSession(options: {
       options.onChange();
       try {
         const wasRunning = sandbox.runtime.isRunning();
-        const result = await saveManager.load(SANDBOX_SAVE_SLOT_ID);
+        const useLegacy =
+          legacySaveManager &&
+          !(await saveProfile?.store.exists(SANDBOX_SAVE_SLOT_ID)) &&
+          (await legacyStore?.exists(SANDBOX_SAVE_SLOT_ID));
+        const result = await (useLegacy ? legacySaveManager : saveManager).load(
+          SANDBOX_SAVE_SLOT_ID
+        );
         sandbox.runtime.clock.restore({
           elapsed: result.envelope.payload.runtime.clock.elapsed,
           ticks: result.envelope.payload.runtime.clock.ticks,

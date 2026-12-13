@@ -1,7 +1,15 @@
-import { execFileSync as exec } from "node:child_process";
+import { execFileSync as exec, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync
+} from "node:fs";
 import { basename, relative, resolve } from "node:path";
 import pins from "./pins.json" with { type: "json" };
 import { isolatedKoota } from "./isolated-koota.mjs";
@@ -13,15 +21,15 @@ import { stageRecastAot } from "./recast-aot.mjs";
 import { AUDIO_LAB_ASSET_IDS } from "../../apps/sandbox/src/scenes/audio-lab/audio-assets.ts";
 
 const require = createRequire(import.meta.url);
-const { build } = createRequire(require.resolve("vite/package.json"))("esbuild");
+const { build, context } = createRequire(require.resolve("vite/package.json"))("esbuild");
 
 const [appArg = "survey", target = "web", operation = "package", ...flags] = process.argv.slice(2);
 if (
   !["web", "ios", "ios-simulator", "macos", "linux"].includes(target) ||
-  !["package", "test", "stage", "replay", "sandbox-physics"].includes(operation)
+  !["package", "build", "dev", "test", "stage", "replay", "sandbox-physics"].includes(operation)
 ) {
   throw Error(
-    "usage: node scripts/nsh/build.mjs <sandbox|survey|relay|app-dir> web|macos|linux|ios-simulator|ios [package|test|stage|replay|sandbox-physics] [NSH flags]"
+    "usage: node scripts/nsh/build.mjs <sandbox|survey|relay|app-dir> web|macos|linux|ios-simulator|ios [package|build|dev|test|stage|replay|sandbox-physics] [NSH flags]"
   );
 }
 
@@ -70,6 +78,10 @@ const stage = resolve(
 );
 const plugin = resolve("native/gamekits-nsh");
 const web = target === "web";
+const dev = operation === "dev";
+const webBuild = operation === "build";
+if (webBuild && (!web || mode !== "workspace")) throw Error("build requires a Web workspace app");
+let domainWatch;
 
 mkdirSync(stage, { recursive: true });
 const linuxHostPatch = target === "linux" ? stageLinuxHost(cache, stage) : undefined;
@@ -129,7 +141,7 @@ if (mode === "workspace") {
   if (aiArt) stageAiArt(source, stage);
   if (testEntryPath) testFileName = basename(testEntryPath);
   if (domainEntryPath) {
-    const domain = await build({
+    const domainOptions = {
       entryPoints: [domainEntryPath],
       outfile: `${stage}/domain.js`,
       format: "esm",
@@ -153,6 +165,7 @@ if (mode === "workspace") {
         "@gamekits/nsh-profile/text-export": resolve(
           `scripts/nsh/profiles/text-export.${web ? "web" : "native"}.ts`
         ),
+        "@gamekits/nsh-profile/launch": resolve("scripts/nsh/profiles/launch.ts"),
         ...recastAot?.alias
       },
       external: [
@@ -169,8 +182,9 @@ if (mode === "workspace") {
       plugins: [isolatedKoota()],
       metafile: true,
       logLevel: "silent"
-    });
-    domainMeta = domain.metafile;
+    };
+    if (dev) domainWatch = await context(domainOptions);
+    domainMeta = (await (domainWatch?.rebuild() ?? build(domainOptions))).metafile;
   }
 
   alias = {
@@ -441,6 +455,9 @@ write("build-manifest.json", {
 });
 
 const bin = process.env.NSH_BIN || resolve(cache, "release/nsh/bin/nsh");
+if (!process.env.NSH_BIN && !existsSync(bin) && (dev || webBuild)) {
+  exec(process.execPath, [resolve("scripts/nsh/bootstrap.mjs")], { stdio: "inherit" });
+}
 const env = {
   ...process.env,
   NSH_HOME: resolve(cache, "home"),
@@ -463,7 +480,37 @@ if (!exec(bin, ["--version"], { encoding: "utf8" }).includes(`(${pins.release.sl
 }
 
 console.log({ stage, app, mode, target, operation });
-if (operation !== "stage") {
+if (dev) {
+  await domainWatch?.watch();
+  const server = spawn(bin, ["dev", ".", "--target", target, ...flags], {
+    cwd: stage,
+    env,
+    stdio: "inherit"
+  });
+  const stop = () => server.kill("SIGTERM");
+  process.on("SIGINT", stop);
+  process.on("SIGTERM", stop);
+  try {
+    process.exitCode = await new Promise((resolve, reject) => {
+      server.once("error", reject);
+      server.once("exit", (code) => resolve(code ?? 1));
+    });
+  } finally {
+    process.removeListener("SIGINT", stop);
+    process.removeListener("SIGTERM", stop);
+    await domainWatch?.dispose();
+  }
+} else if (webBuild) {
+  const output = resolve(stage, "package");
+  exec(bin, ["package", ".", "--target", "web", "--out", output, ...flags], {
+    cwd: stage,
+    env,
+    stdio: "inherit"
+  });
+  const dist = resolve(source, "dist");
+  rmSync(dist, { force: true, recursive: true });
+  cpSync(resolve(output, manifest.name), dist, { recursive: true });
+} else if (operation !== "stage") {
   exec(
     bin,
     operation === "package"

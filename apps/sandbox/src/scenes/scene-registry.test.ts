@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  DEFAULT_SANDBOX_SCENE_ID,
-  requireSandboxScene,
+  DEFAULT_SANDBOX_NSH_SCENE_ID as DEFAULT_SANDBOX_SCENE_ID,
+  requireSandboxNshScene as requireSandboxScene,
   resolveSandboxScene,
-  sandboxSceneCatalog
-} from "./registry";
+  SANDBOX_NSH_SCENES as sandboxSceneCatalog
+} from "../nsh/scene-catalog";
 
 describe("Sandbox scene registry", () => {
   it("resolves each scene independently and falls back without coupling the scene modules", () => {

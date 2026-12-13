@@ -22,9 +22,10 @@ import { DevToolsOverlayNsh } from "@gamekits/devtools-ui/nsh";
 import { subscribeViewportStatus, ViewportApi, WgpuSurface } from "@gamekits/nsh-profile/wgpu";
 import {
   createSandboxShellController,
-  DEFAULT_SANDBOX_NSH_SCENE_ID,
+  readLaunchSearch,
   openCombatLab,
   requireSandboxNshScene,
+  resolveSandboxScene,
   SANDBOX_NSH_SCENES,
   type SandboxNshSceneId
 } from "sandbox-domain";
@@ -49,7 +50,7 @@ export function SandboxShell(): JSX.Element {
     onChange: bump
   });
 
-  const activeSceneId = signal<SandboxNshSceneId>(DEFAULT_SANDBOX_NSH_SCENE_ID);
+  const activeSceneId = signal<SandboxNshSceneId>(resolveSandboxScene(readLaunchSearch()).id);
   const inspectorOpen = signal(true);
   const inspectorDock = signal<DockPosition>("right");
   const inspectorTab = signal<InspectorTab>("lifecycle");
@@ -266,6 +267,7 @@ export function SandboxShell(): JSX.Element {
               if (id === "multiplayer-projectile-lab") {
                 return (
                   <ProjectileLabView
+                    devtools={controller.devtools}
                     uiRuntime={controller.uiRuntime}
                     onLifecycle={(event) => controller.labLifecycle(id, event)}
                   />
@@ -615,6 +617,7 @@ export function SandboxShell(): JSX.Element {
         <If
           when={
             activeSceneId() !== "combat" &&
+            activeSceneId() !== "audio-lab" &&
             activeSceneId() !== "animator-lab" &&
             activeSceneId() !== "ai-lab" &&
             activeSceneId() !== "navigation-lab"

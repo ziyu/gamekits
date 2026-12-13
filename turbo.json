@@ -6,6 +6,17 @@
       "dependsOn": ["^build"],
       "outputs": ["dist/**", "*.tsbuildinfo"]
     },
+    "sandbox#build": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/scripts/nsh/**",
+        "$TURBO_ROOT$/packages/nsh-ui/src/**",
+        "$TURBO_ROOT$/packages/devtools-ui/src/nsh/**"
+      ],
+      "env": ["NSH_BIN", "NSH_RUNTIME"],
+      "outputs": ["dist/**", "*.tsbuildinfo"]
+    },
     "test": {
       "dependsOn": ["^build"],
       "outputs": []

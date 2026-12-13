@@ -534,12 +534,12 @@ importers:
       '@gamekits/driver-core':
         specifier: workspace:*
         version: link:../../packages/driver-core
-      '@gamekits/driver-phaser':
-        specifier: workspace:*
-        version: link:../../packages/driver-phaser
       '@gamekits/driver-three':
         specifier: workspace:*
         version: link:../../packages/driver-three
+      '@gamekits/driver-wgpu':
+        specifier: workspace:*
+        version: link:../../packages/driver-wgpu
       '@gamekits/event-bus':
         specifier: workspace:*
         version: link:../../packages/event-bus
@@ -552,9 +552,6 @@ importers:
       '@gamekits/input-core':
         specifier: workspace:*
         version: link:../../packages/input-core
-      '@gamekits/input-dom':
-        specifier: workspace:*
-        version: link:../../packages/input-dom
       '@gamekits/multiplayer-core':
         specifier: workspace:*
         version: link:../../packages/multiplayer-core
@@ -576,6 +573,9 @@ importers:
       '@gamekits/navigation-recast':
         specifier: workspace:*
         version: link:../../packages/navigation-recast
+      '@gamekits/nsh-ui':
+        specifier: workspace:*
+        version: link:../../packages/nsh-ui
       '@gamekits/physics-core':
         specifier: workspace:*
         version: link:../../packages/physics-core
@@ -588,18 +588,15 @@ importers:
       '@gamekits/platform-core':
         specifier: workspace:*
         version: link:../../packages/platform-core
+      '@gamekits/platform-nsh':
+        specifier: workspace:*
+        version: link:../../packages/platform-nsh
       '@gamekits/platform-web':
         specifier: workspace:*
         version: link:../../packages/platform-web
-      '@gamekits/react-ui':
-        specifier: workspace:*
-        version: link:../../packages/react-ui
       '@gamekits/renderer-core':
         specifier: workspace:*
         version: link:../../packages/renderer-core
-      '@gamekits/renderer-phaser':
-        specifier: workspace:*
-        version: link:../../packages/renderer-phaser
       '@gamekits/save':
         specifier: workspace:*
         version: link:../../packages/save
@@ -615,12 +612,6 @@ importers:
       '@gamekits/world-koota':
         specifier: workspace:*
         version: link:../../packages/world-koota
-      react:
-        specifier: ^18.3.1
-        version: 18.3.1
-      react-dom:
-        specifier: ^18.3.1
-        version: 18.3.1(react@18.3.1)
       three:
         specifier: ^0.181.2
         version: 0.181.2
@@ -628,12 +619,6 @@ importers:
       '@gamekits/test-utils':
         specifier: workspace:*
         version: link:../../packages/test-utils
-      '@types/react':
-        specifier: ^18.3.12
-        version: 18.3.28
-      '@types/react-dom':
-        specifier: ^18.3.1
-        version: 18.3.7(@types/react@18.3.28)
       '@types/three':
         specifier: ^0.184.1
         version: 0.184.1

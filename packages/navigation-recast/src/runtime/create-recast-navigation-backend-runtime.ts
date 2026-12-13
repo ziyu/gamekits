@@ -10,7 +10,6 @@ import {
 } from "@gamekits/navigation-core";
 import {
   cloneBackendPathStatus,
-  cloneBackendRouteSample,
   type NavigationBackendAdapter,
   type NavigationBackendPathRequest,
   type NavigationBackendPathResult,
@@ -98,6 +97,8 @@ export function createRecastNavigationBackendRuntime(
   let revision = 0;
   let fieldSequence = 0;
   let disposed = false;
+  let sampledProfile: NavigationAgentProfileDefinition | undefined;
+  let sampledRevision = -1;
 
   return {
     id,
@@ -143,8 +144,13 @@ export function createRecastNavigationBackendRuntime(
         return { status: "missing", revision };
       }
       touchRouteField(routeKey, field);
-      return cloneBackendRouteSample(
-        sampleRecastRouteField(field, point, revision, topology, fieldTraversal, projectPoint)
+      return sampleRecastRouteField(
+        field,
+        point,
+        revision,
+        topology,
+        fieldTraversal,
+        projectFieldPoint
       );
     },
     retainRoute(routeKey) {
@@ -236,6 +242,7 @@ export function createRecastNavigationBackendRuntime(
         return;
       }
       disposed = true;
+      sampledProfile = undefined;
       requests.clear();
       routeFields.clear();
       query.destroy();
@@ -248,6 +255,25 @@ export function createRecastNavigationBackendRuntime(
     profile: NavigationAgentProfileDefinition
   ): NavigationProjection | undefined {
     configureFilter(query.defaultFilter, profile);
+    sampledProfile = undefined;
+    return findClosestPoint(point);
+  }
+
+  // Route fields own immutable profile copies. Consecutive samples of the same
+  // field can reuse the Detour filter until a path, projection or obstacle update.
+  function projectFieldPoint(
+    point: NavigationPoint,
+    profile: NavigationAgentProfileDefinition
+  ): NavigationProjection | undefined {
+    if (sampledProfile !== profile || sampledRevision !== revision) {
+      configureFilter(query.defaultFilter, profile);
+      sampledProfile = profile;
+      sampledRevision = revision;
+    }
+    return findClosestPoint(point);
+  }
+
+  function findClosestPoint(point: NavigationPoint): NavigationProjection | undefined {
     const result = query.findClosestPoint(toRecastPoint(point));
     if (!result.success) {
       return undefined;

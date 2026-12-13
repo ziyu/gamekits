@@ -6,7 +6,8 @@ function W1ParityProbe(): JSX.Element {
   const status = signal("running");
   const payload = signal("");
 
-  void (async () => {
+  let started = false;
+  const replay = async () => {
     try {
       const controller = createSandboxShellController({
         viewportApi: ViewportApi,
@@ -219,10 +220,17 @@ function W1ParityProbe(): JSX.Element {
       );
       status.set("error");
     }
-  })();
+  };
 
   return (
-    <View style={{ padding: 12 }}>
+    <View
+      style={{ padding: 12 }}
+      onLayout={() => {
+        if (started) return;
+        started = true;
+        void replay();
+      }}
+    >
       <Text testID="w1-probe-status">{status()}</Text>
       <Text testID="w1-probe-payload">{payload()}</Text>
     </View>

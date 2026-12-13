@@ -3,9 +3,9 @@
   "compilerOptions": {
     "outDir": "dist",
     "rootDir": "src",
-    "noEmit": true,
-    "jsx": "react-jsx"
+    "noEmit": true
   },
+  "files": ["src/nsh/scene-catalog.ts"],
   "include": ["src"],
   "exclude": ["src/nsh"],
   "references": [
@@ -19,13 +19,11 @@
     { "path": "../../packages/devtools" },
     { "path": "../../packages/devtools-ui" },
     { "path": "../../packages/driver-core" },
-    { "path": "../../packages/driver-phaser" },
     { "path": "../../packages/driver-three" },
     { "path": "../../packages/event-bus" },
     { "path": "../../packages/gas" },
     { "path": "../../packages/game-runtime" },
     { "path": "../../packages/input-core" },
-    { "path": "../../packages/input-dom" },
     { "path": "../../packages/multiplayer-core" },
     { "path": "../../packages/multiplayer-memory" },
     { "path": "../../packages/navigation-core" },
@@ -39,10 +37,8 @@
     { "path": "../../packages/physics-rapier2d" },
     { "path": "../../packages/physics-rapier3d" },
     { "path": "../../packages/renderer-core" },
-    { "path": "../../packages/renderer-phaser" },
     { "path": "../../packages/save" },
     { "path": "../../packages/ui-core" },
-    { "path": "../../packages/react-ui" },
     { "path": "../../packages/tca" },
     { "path": "../../packages/test-utils" },
     { "path": "../../packages/world" },

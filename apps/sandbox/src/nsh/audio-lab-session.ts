@@ -5,6 +5,7 @@ import {
 } from "@gamekits/app-host";
 import { createAssetManager } from "@gamekits/asset";
 import type { GameAudio } from "@gamekits/audio-core";
+import type { DevToolsRuntime } from "@gamekits/devtools";
 import { servicesProfile } from "@gamekits/nsh-profile/services";
 import { createHash } from "crypto";
 import { content } from "sandbox-audio-content";
@@ -18,10 +19,15 @@ import type { AudioLabConsoleSink } from "../scenes/audio-lab/console-state";
 
 const app = defineGameApp({
   id: "sandbox.audio-lab",
-  services: [{ id: "assets" }, { id: "audio", dependencies: ["assets"] }]
+  services: [
+    { id: "assets" },
+    { id: "audio", dependencies: ["assets"] },
+    { id: "devtools", dependencies: ["assets", "audio"] }
+  ]
 });
 
 export type AudioLabNshSession = AudioLabConsoleSession & {
+  devtools: DevToolsRuntime | undefined;
   meter(reset?: boolean): Record<string, unknown>;
 };
 
@@ -62,15 +68,17 @@ export async function openAudioLab(ui: AudioLabConsoleSink): Promise<AudioLabNsh
     }))
   );
 
-  const context: { audio?: GameAudio | undefined } = {};
+  const context: { audio?: GameAudio | undefined; devtools?: DevToolsRuntime | undefined } = {};
   const profile = createStandardAppProfile<typeof context>({
     id: "sandbox.audio-lab.nsh",
     expose({ context: target, state }) {
       target.audio = state.audio;
+      target.devtools = state.devtools;
     },
     services: {
       assets: { manager: assets, preloadGroups: () => [AUDIO_LAB_ASSET_GROUP] },
-      audio: { backend: ports.backend, config: AUDIO_LAB_AUDIO_CONFIG }
+      audio: { backend: ports.backend, config: AUDIO_LAB_AUDIO_CONFIG },
+      devtools: { includeSources: ["host", "assets", "audio"] }
     }
   });
   const { host } = createConfiguredAppHost({ app, profile, context });
@@ -80,6 +88,7 @@ export async function openAudioLab(ui: AudioLabConsoleSink): Promise<AudioLabNsh
   });
   return {
     ...session,
+    devtools: context.devtools,
     tick(delta, now) {
       session.tick(delta, now);
       ports.poll();

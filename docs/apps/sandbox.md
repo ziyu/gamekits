@@ -22,13 +22,15 @@ Sandbox 外壳只负责场景发现、选择、懒加载、启动状态和错误
 - 场景目录可以包含自己的 DataPack、组件、game module、表现和测试，但游戏特有概念不能上推到通用 package。
 - 场景必须通过 package 公共协议和标准 GameModule/App Host 装配能力，不能复制底层 runtime 或绕开 core。
 - 原始 trace、服务状态和性能细节进入 GameKits DevTools；场景 UI 只展示玩家或测试者完成操作所需的目标、状态和结果。
-- 场景清单采用懒加载，未选择的场景不进入当前页面的启动与执行路径。
+- Web 与 Native 共享 `apps/sandbox/src/nsh/App.tsx` 及八个场景的 TSX。切换时销毁旧会话并装配选中的场景。
 - 场景选择可由外壳导航和稳定的 `scene` URL 参数表达，便于自动化测试、问题复现和直接分享。
+
+`corepack pnpm dev:sandbox` 启动 NSH Web 开发表面，端口为 5173。`corepack pnpm --filter sandbox build` 将静态站点生成至 `apps/sandbox/dist`。原 Web 对照从固定提交构建，宿主、资源及 profile 装配边界见 [ADR 0073](../adr/0073-shared-nsh-sandbox-entry.md)。
 
 ## 场景：Character Controller Lab
 
 Character Controller Lab 是 `@gamekits/character-controller` 的可玩集成测试场，不承担通用 Physics 查询、掉落物或多人预测演示。
-场景以真实 Rapier3D PhysicsScene 驱动一个动态 capsule。Three 与 NSH + wgpu 入口共享课程、角色尺寸和标牌定义，由各自渲染器物化。
+场景以同一 NSH 入口在 Web 与 Native 运行，共用课程、角色尺寸和标牌定义，由目标 profile 提供 wgpu 绘制端口。
 角色每个 fixed tick 都走公共 `compileCharacterMotorDefinition → observeCharacterEnvironment → stepCharacterMotor → PhysicsScene`
 路径；场景不能直接设置 native Rapier velocity，也不能复制 coyote、jump buffer、dive、stagger 或 recovery 状态机。
 
@@ -576,4 +578,4 @@ Navigation Lab 的地形和玩法语义属于 Sandbox。对于需要比较相同
 - Sandbox 内容按 Tiny Camp 真实业务概念组织，但不要把 Worker、Campfire、Monster、Recipe 等演示概念写入核心模块文档或公共 API。
 - Sandbox UI 只消费 snapshot、diagnostics 和低频状态；当前 selection、follow target、inspector tab、timeline filter 和 save/load 按钮状态属于 workbench state，不写入 GameRuntime 或普通进度存档。
 - 场景点击、confirm、camera action 都通过 Input action/scope 进入系统，不绕过 Input 直接改玩法状态。点击空白应明确清空 selection，而不是触发默认兜底选中。
-- 交互 UI 使用 React 或 DOM builder + `textContent`，不要用 `innerHTML` 拼接按钮、Inspector、Modal、Tip 或场景对象卡片。
+- 交互界面通过共享 NSH TSX 控件呈现。平台资源、窗口、输入、剪贴板与导出通过宿主 profile 提供。

@@ -121,7 +121,7 @@ export function AnimatorLabView(props: { uiRuntime: UiRuntime; onLifecycle: LabL
             ))}
           </Stack>
         </Panel>
-        <ScrollList style={{ width: 300 }}>
+        <ScrollList style={{ width: 300, flexShrink: 0 }}>
           <Stack gap={10}>
             <Panel title="Test controls">
               <Slider

@@ -20,6 +20,8 @@ corepack pnpm bench:checkpoint:check
 corepack pnpm bench:diagnostics:check
 ```
 
+Sandbox 默认在 `http://127.0.0.1:5173/` 启动，共用 NSH Web 与 Native 源码。构建产物、SDK 和目标 profile 见 [Sandbox 构建与装配](docs/adr/0073-shared-nsh-sandbox-entry.md)。
+
 ## 文档入口
 
 - [文档总览](./docs/README.md)

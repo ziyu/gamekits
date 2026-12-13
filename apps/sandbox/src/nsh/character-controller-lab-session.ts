@@ -583,7 +583,7 @@ export function createCharacterControllerLabSession(options: {
       options.devtools.registerDataSource({
         id: "character-controller-lab",
         label: "Character Controller Lab",
-        kind: "custom",
+        kind: "runtime",
         snapshot: () => (snapshot ? inspect() : { status: "loading" })
       }),
       options.devtools.registerDataSource({

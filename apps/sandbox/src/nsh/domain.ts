@@ -1,9 +1,5 @@
-import { createAppHost, type AppHost } from "@gamekits/app-host";
-import {
-  createDevToolsRuntime,
-  type DevToolsDataSourceKind,
-  type DevToolsRuntime
-} from "@gamekits/devtools";
+import { createAppHost, createStandardDevToolsPanels, type AppHost } from "@gamekits/app-host";
+import { createDevToolsRuntime, type DevToolsRuntime } from "@gamekits/devtools";
 import {
   createNshWgpuHostBridge,
   createWgpuDriver,
@@ -48,6 +44,7 @@ export {
   replayNavigationLabOnNsh,
   replayProjectileLabOnNsh
 } from "./w3-labs-parity";
+export { measureAiLab, measureBlackglass, type BlackglassTiming } from "./w4-performance";
 export { createAiLabAppSession } from "../scenes/ai-lab/app-session";
 export { AI_LAB_STRESS_MAX_OPTIONS } from "../scenes/ai-lab/stress-test";
 export {
@@ -65,11 +62,13 @@ export {
   stressStatusLabel
 } from "../scenes/ai-lab/presentation";
 export { exportTextFile } from "@gamekits/nsh-profile/text-export";
+export { readLaunchSearch } from "@gamekits/nsh-profile/launch";
 export { createNavigationLabAppSession } from "../scenes/navigation-lab/app-session";
 export { NAVIGATION_LAB_DEBUG_LAYERS } from "../scenes/navigation-lab/backends";
 export { drawNavigationMap, navigationLabMapPoint } from "../scenes/navigation-lab/canvas";
 export { NAVIGATION_LAB_UNITS } from "../scenes/navigation-lab/scenario";
 export { listNavigationLabScenarioProviders } from "../scenes/navigation-lab/scenarios";
+export { resolveSandboxScene } from "./scene-catalog";
 export { MULTIPLAYER_PROJECTILE_WEAPONS } from "../scenes/multiplayer-projectile-lab/arsenal";
 export {
   describeCorrection,
@@ -183,23 +182,6 @@ export type SandboxShellController = {
   resetActiveScene(): void;
   counters(): ShellLifecycleCounters;
 };
-const STANDARD_DEVTOOLS_PANELS: ReadonlyArray<{
-  id: string;
-  label: string;
-  sourceKinds: DevToolsDataSourceKind[];
-}> = [
-  { id: "devtools.performance", label: "Performance", sourceKinds: ["runtime", "host"] },
-  { id: "devtools.runtime", label: "Runtime", sourceKinds: ["runtime", "event-bus"] },
-  { id: "devtools.world", label: "World", sourceKinds: ["world"] },
-  { id: "devtools.content", label: "Content", sourceKinds: ["data", "asset"] },
-  {
-    id: "devtools.presentation",
-    label: "Presentation",
-    sourceKinds: ["renderer", "camera", "input", "ui"]
-  },
-  { id: "devtools.host", label: "Host", sourceKinds: ["platform", "save", "audio"] },
-  { id: "gamekits.devtools.commands", label: "Commands", sourceKinds: ["runtime"] }
-];
 
 export function createSandboxShellController(options: {
   viewportApi: NshWgpuViewportApi & { liveCount(): number };
@@ -217,12 +199,8 @@ export function createSandboxShellController(options: {
     appInfo: { id: "org.gamekits.sandbox", name: "GameKits Sandbox", version: "0.1.0" }
   });
 
-  for (const panel of STANDARD_DEVTOOLS_PANELS) {
-    devtools.registerPanel({
-      id: panel.id,
-      label: panel.label,
-      sourceKinds: [...panel.sourceKinds]
-    });
+  for (const panel of createStandardDevToolsPanels({})) {
+    devtools.registerPanel(panel);
   }
 
   let bootCount = 0;
@@ -311,7 +289,15 @@ export function createSandboxShellController(options: {
         label: "Toggle Pause",
         scope: "debug",
         execute: () => {
-          paused = !paused;
+          if (currentTinyCamp) {
+            paused = !currentTinyCamp.state().paused;
+            currentTinyCamp.setPaused(paused);
+          } else if (currentCharacterLab) {
+            paused = !currentCharacterLab.state().paused;
+            currentCharacterLab.setPaused(paused);
+          } else {
+            throw Error("The active scene does not offer a pause command");
+          }
           devtools.pushTrace({
             kind: "runtime",
             source: "sandbox.shell",
@@ -326,11 +312,9 @@ export function createSandboxShellController(options: {
         label: "Reset Stage",
         scope: "debug",
         execute: () => {
-          simTime = 0;
-          lastPickPoint = undefined;
-          cameraYaw = 0.65;
-          cameraPitch = 0.42;
-          cameraDist = 18;
+          if (currentCharacterLab) currentCharacterLab.reset();
+          else if (currentTinyCamp) currentTinyCamp.resetCamera();
+          else throw Error("The active scene does not offer a reset command");
           options.onChange();
         }
       }

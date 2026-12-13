@@ -1,4 +1,4 @@
-import { Canvas, signal, Text, View, type ViewRef } from "nsh";
+import { Canvas, cleanup, effect, keymap, signal, Text, View, type ViewRef } from "nsh";
 import {
   Badge,
   Button,
@@ -7,12 +7,15 @@ import {
   Panel,
   ScrollList,
   Slider,
-  Stack
+  Stack,
+  useUiFocusScope
 } from "@gamekits/nsh-ui";
+import type { DevToolsRuntime } from "@gamekits/devtools";
 import type { UiRuntime } from "@gamekits/ui-core";
 import {
   describeCorrection,
   drawProjectileBattlefield,
+  exportTextFile,
   formatBytes,
   MULTIPLAYER_PROJECTILE_WEAPONS,
   openProjectileLab,
@@ -23,16 +26,55 @@ import { useLabSession, type LabLifecycle } from "./use-lab-session";
 
 const text = { color: "#cfdecf", fontSize: 12 };
 
-export function ProjectileLabView(props: { uiRuntime: UiRuntime; onLifecycle: LabLifecycle }) {
+export function ProjectileLabView(props: {
+  uiRuntime: UiRuntime;
+  devtools: DevToolsRuntime;
+  onLifecycle: LabLifecycle;
+}) {
   const snapshot = signal<MultiplayerProjectileLabSnapshot | undefined>(undefined);
+  const exportStatus = signal("");
+  const focus = useUiFocusScope(props.uiRuntime);
   const session = useLabSession(
-    openProjectileLab,
+    () => openProjectileLab(props.devtools),
     ({ scene }) => snapshot.set(scene.snapshot()),
     props.onLifecycle
   );
   const scene = () => session.current()?.scene;
   let canvas: ViewRef | undefined;
   let size = { width: 0, height: 0 };
+
+  const focusBattlefield = () => {
+    const current = focus();
+    if (current === "devtools" || current === "text-input" || current === "modal") return;
+    props.uiRuntime.setFocus({ scope: "game", target: "mp-canvas", reason: "focus" });
+  };
+  effect(() => {
+    if (focus() !== "game") return;
+    const keyOptions = { forFocus: true, when: "notEditing", overFocused: true } as const;
+    const bindings: Record<string, () => void> = {
+      space: () => {
+        void scene()?.fire();
+      }
+    };
+    for (const [index, weapon] of MULTIPLAYER_PROJECTILE_WEAPONS.entries()) {
+      bindings[String(index + 1)] = () => scene()?.selectWeapon(weapon.id);
+    }
+    cleanup(keymap.bind(bindings, keyOptions));
+  });
+  async function exportEvents() {
+    const events = scene()?.exportProjectileEvents();
+    if (!events?.shots.length) return;
+    try {
+      exportStatus.set(
+        await exportTextFile(
+          `projectile-events-g${events.generation}-t${events.tick}.json`,
+          `${JSON.stringify(events, null, 2)}\n`
+        )
+      );
+    } catch (error) {
+      exportStatus.set(`Export failed: ${String(error)}`);
+    }
+  }
 
   return (
     <View testID="projectile-lab" style={{ flex: 1, minWidth: 0, padding: 12, gap: 8 }}>
@@ -48,43 +90,51 @@ export function ProjectileLabView(props: { uiRuntime: UiRuntime; onLifecycle: La
             <Badge label="OWNER PREDICTED VIEW" tone="success" />
             <Badge label="Authority ghost" tone="warning" />
             <Badge label="Remote ghost" tone="accent" />
+            <If when={focus() === "game"}>
+              <Badge
+                label={() =>
+                  `Keyboard active · ${MULTIPLAYER_PROJECTILE_WEAPONS.find(({ id }) => id === snapshot()?.selectedWeaponId)?.name ?? ""}`
+                }
+              />
+            </If>
           </Stack>
-          <Canvas
-            testID="mp-canvas"
-            ref={(ref) => {
-              canvas = ref;
-            }}
-            focusable
-            accessibilityLabel="Combat range. Click a hostile unit to select it."
-            captureKeys={["Space"]}
-            onFocus={() =>
-              props.uiRuntime.setFocus({ scope: "game", target: "mp-canvas", reason: "focus" })
-            }
-            onBlur={() => props.uiRuntime.setFocus({ scope: "none", reason: "blur" })}
-            onPress={({ position, clickCount }) => {
-              if (!clickCount || size.width <= 68 || size.height <= 68) return;
-              canvas?.focus();
-              scene()?.selectTargetAt(
-                projectileBattlefieldPoint(size.width, size.height, position.x, position.y)
-              );
-            }}
-            onKeyDown={(event) => {
-              if (event.code === "Space" || event.key === " ") {
-                void scene()?.fire();
-              } else {
-                const weapon = MULTIPLAYER_PROJECTILE_WEAPONS[Number(event.key) - 1];
-                if (weapon) scene()?.selectWeapon(weapon.id);
-              }
-            }}
-            style={{ flex: 1, minHeight: 240, backgroundColor: "#151a19" }}
-            draw={(context, bounds) => {
-              size = bounds;
-              const value = snapshot();
-              if (value && bounds.width > 68 && bounds.height > 68) {
-                drawProjectileBattlefield(context, bounds.width, bounds.height, value);
-              }
-            }}
-          />
+          <View
+            style={{ flex: 1, minHeight: 240, position: "relative", backgroundColor: "#151a19" }}
+          >
+            <Canvas
+              style={{ flex: 1 }}
+              draw={(context, bounds) => {
+                size = bounds;
+                const value = snapshot();
+                if (value && bounds.width > 68 && bounds.height > 68) {
+                  drawProjectileBattlefield(context, bounds.width, bounds.height, value);
+                }
+              }}
+            />
+            <View
+              testID="mp-canvas"
+              ref={(ref) => {
+                canvas = ref;
+              }}
+              role="button"
+              focusable
+              accessibilityLabel="Combat range. Click a hostile unit to select it."
+              style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0 }}
+              onFocus={focusBattlefield}
+              onBlur={() => {
+                if (focus() === "game") props.uiRuntime.setFocus({ scope: "none", reason: "blur" });
+              }}
+              onPress={({ position, clickCount }) => {
+                if (!clickCount || size.width <= 68 || size.height <= 68) return;
+                canvas?.focus();
+                focusBattlefield();
+                if (focus() !== "game") return;
+                scene()?.selectTargetAt(
+                  projectileBattlefieldPoint(size.width, size.height, position.x, position.y)
+                );
+              }}
+            />
+          </View>
           <Stack direction="row" wrap align="center">
             <Button
               label={snapshot()?.canFire ? "FIRE WEAPON" : "CYCLING…"}
@@ -113,7 +163,19 @@ export function ProjectileLabView(props: { uiRuntime: UiRuntime; onLifecycle: La
               checked={() => snapshot()?.faultInjection ?? false}
               onChange={(value) => scene()?.setFaultInjection(value)}
             />
+            <Button
+              label="Export projectile events"
+              size="sm"
+              testID="mp-export-events"
+              disabled={() => !snapshot()?.shots.length}
+              onPress={() => void exportEvents()}
+            />
           </Stack>
+          <If when={exportStatus()}>
+            <Text style={text} testID="mp-export-status">
+              {exportStatus()}
+            </Text>
+          </If>
           <Stack direction="row" wrap>
             <Metric
               label="Active target"

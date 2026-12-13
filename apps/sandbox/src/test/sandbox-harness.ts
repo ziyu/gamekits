@@ -18,7 +18,6 @@ import {
   type SandboxSnapshot,
   type SandboxSnapshotOptions
 } from "../sandbox-game";
-import type { SandboxUiHandles } from "../ui/render-sandbox";
 
 export type SandboxTestHarnessOptions = {
   seed?: string;
@@ -145,15 +144,12 @@ export function createSandboxInputTestHarness(): SandboxInputTestHarness {
   return { router, context, actions };
 }
 
-function createFakeUi(): SandboxUiHandles {
+function createFakeUi(): SandboxInputContext["ui"] {
   const element = createFakeElement();
-  const divElement = element as unknown as HTMLDivElement;
   return {
-    root: element,
-    reactRoot: {} as SandboxUiHandles["reactRoot"],
     uiRuntime: {
       setFocus: () => undefined
-    } as unknown as SandboxUiHandles["uiRuntime"],
+    },
     stage: {
       ...element,
       contains: (node: Node) => node === element,
@@ -163,8 +159,7 @@ function createFakeUi(): SandboxUiHandles {
         width: SANDBOX_RENDER_SIZE.width,
         height: SANDBOX_RENDER_SIZE.height
       })
-    } as unknown as SandboxUiHandles["stage"],
-    devtoolsRoot: element,
+    } as unknown as HTMLElement,
     rendererRoot: {
       ...element,
       focus: () => undefined,
@@ -174,29 +169,9 @@ function createFakeUi(): SandboxUiHandles {
         width: SANDBOX_RENDER_SIZE.width,
         height: SANDBOX_RENDER_SIZE.height
       })
-    } as unknown as SandboxUiHandles["rendererRoot"],
-    threePreviewRoot: element as HTMLDivElement,
-    sceneOverlay: element,
-    status: divElement,
-    objectiveLabel: element,
-    objectiveStatus: element,
-    objectiveProgress: element,
-    objectiveProgressBar: element,
-    objectiveDetail: element,
-    entityCount: element,
-    tick: element,
-    modules: element,
-    systems: element,
+    } as unknown as HTMLElement,
     inputAction: createFakeElement(),
-    inputContext: createFakeElement(),
-    cameraPosition: element,
-    cameraZoom: element,
-    cameraMode: element,
-    selectedActor: element,
-    inspectorTabs: [],
-    inspectorBody: element,
-    timelineFilters: [],
-    timelineList: element
+    inputContext: createFakeElement()
   };
 }
 

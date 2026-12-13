@@ -1,0 +1,24 @@
+# ADR 0073 — One NSH entry for Sandbox
+
+Status: Accepted
+
+## Context
+
+Sandbox verifies the same gameplay, content, commands and state in the browser and in desktop packages. Keeping a Vite React scene host alongside the NSH scene host made layout and focus behavior diverge and required two migrations for each scene. The original browser build is still needed as a parity reference.
+
+## Decision
+
+`apps/sandbox/nsh.app.json` selects `src/nsh/App.tsx` for Web and Native. `src/nsh/SandboxShell.tsx` and its scene views own the user interface. The scene catalog defines the supported IDs. The Web launch profile reads `?scene=` from the containing page, and the native app starts with Tiny Camp. `scripts/nsh/build.mjs` stages the domain bundle, pins the NSH toolchain, and selects target implementations for rendering, physics, storage, text export and audio. App-specific compilation remains TypeScript and TSX. Reusable native components are linked through `native/gamekits-nsh`.
+
+The normal `dev:sandbox` starts NSH Web on loopback at port 5173. The Sandbox build publishes the NSH static site at `apps/sandbox/dist`. The NSH package operation also produces native platform packages. Staging resolves generated PCM and authored AI textures, and packaging copies the runtime and content into the output. Web development watches the domain bundle and TSX dependencies. Edits to application manifests or staged asset sources are applied by restarting the development command.
+
+The original browser app is built for comparison from `451c53657cbd2ecb9cef4d27c4a4179fee2e153a` through `scripts/nsh/baseline-sandbox.mjs`. Other apps continue to consume the existing public React UI, DevTools UI, Web platform, Phaser and Three packages. Sandbox retains its shared domain, camera comparison tests and third-party adapter contracts where they have consumers.
+
+On the same origin, Tiny Camp loads the original Web slot through the existing browser storage adapter when the NSH slot is absent. The original slot keeps its `sandbox` game identity. New saves use the NSH profile store and take precedence on subsequent loads.
+
+## Consequences
+
+- A production Sandbox change is exercised through the same TSX controls on both targets.
+- The Web build requires the pinned NSH SDK. A cold build obtains the digest-checked release through the bootstrap script. Amazon Linux 2023 requires the local SDK loader setup documented in the AWS validation record.
+- Resource import, window and input delivery, physical audio, render submission and save/clipboard capability remain profile responsibilities. The WGPU Web and desktop rendering paths have independent presentation gates.
+- Standard DevTools sections use the App Host panel definitions and the DevTools snapshot and command APIs. NSH provides scope, dock controls, drill-down and clipboard interaction over those models.

@@ -71,7 +71,7 @@ export function CombatRangeView(props: {
               : "Select a delivery to begin the exercise."}
           </Text>
         </Stack>
-        <Panel title="Delivery Deck" style={{ width: 175 }}>
+        <Panel title="Delivery Deck" style={{ width: 175, flexShrink: 0 }}>
           {ACTIONS.map(({ id, label, detail }) => (
             <Button
               size="sm"

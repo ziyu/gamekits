@@ -17,6 +17,7 @@
     "application": true,
     "windows": true,
     "audio": true,
+    "clipboard": true,
     "fs": {
       "read": ["${dataDir}/sandbox"],
       "write": ["${dataDir}/sandbox"]

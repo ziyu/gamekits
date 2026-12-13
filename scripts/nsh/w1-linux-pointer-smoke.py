@@ -44,7 +44,7 @@ class X11:
         self.display = bind(xlib, "XOpenDisplay", Ptr, c.c_char_p)(None)
         assert self.display, "DISPLAY is unavailable"
         self.root = bind(xlib, "XDefaultRootWindow", Window, Ptr)(self.display)
-        self.window = wait_for(self.find_window)
+        self.window = wait_for(self.find_window, timeout=20)
         create = bind(xlib, "XCreateSimpleWindow", Window, Ptr, Window, Int, Int, UInt,
                       UInt, UInt, Window, Window)
         self.other_window = create(self.display, self.root, 1320, 20, 32, 32, 0, 0, 0)
@@ -148,12 +148,18 @@ class X11:
         self.sync()
         assert self.size(self.window) == (width, height)
 
-    def key(self, letter):
+    def key(self, letter, modifiers=()):
         symbol = bind(xlib, "XStringToKeysym", Window, c.c_char_p)(letter.encode())
-        code = bind(xlib, "XKeysymToKeycode", c.c_ubyte, Ptr, Window)(self.display, symbol)
+        keycode = bind(xlib, "XKeysymToKeycode", c.c_ubyte, Ptr, Window)
+        code = keycode(self.display, symbol)
         send = bind(xtest, "XTestFakeKeyEvent", Int, Ptr, UInt, Int, Window)
+        modifier_codes = [keycode(self.display, bind(xlib, "XStringToKeysym", Window, c.c_char_p)(key.encode())) for key in modifiers]
+        for modifier in modifier_codes:
+            send(self.display, modifier, True, 0)
         send(self.display, code, True, 0)
         send(self.display, code, False, 0)
+        for modifier in reversed(modifier_codes):
+            send(self.display, modifier, False, 0)
         self.sync()
 
     def sync(self):
@@ -285,7 +291,7 @@ def smoke(pid, evidence):
     x11.resize(1100, 720)
     wait_for(camp_stage_width, lambda width: width == full_stage - 180, "resized Tiny Camp stage")
     screenshot("camp-resized")
-    x11.click(328, 242)
+    x11.click(333, 258)  # Forest center below the selection card at 1100×720
     show("Selected: entity-1")
     screenshot("camp-pick-resized")
     print("Tiny Camp: world click selected Forest (entity-1)", flush=True)

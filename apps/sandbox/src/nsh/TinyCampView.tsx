@@ -124,12 +124,22 @@ export function TinyCampView(props: {
             style={{
               display: "flex",
               flexDirection: "row",
+              flexWrap: "wrap",
               alignItems: "center",
               justifyContent: "space-between",
               gap: 8
             }}
           >
-            <View style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <View
+              style={{
+                display: "flex",
+                flexDirection: "row",
+                flexWrap: "wrap",
+                alignItems: "center",
+                minWidth: 0,
+                gap: 8
+              }}
+            >
               <Text style={{ color: theme.colors.textMuted, fontSize: 10, fontWeight: "700" }}>
                 OBJECTIVE
               </Text>
@@ -155,7 +165,16 @@ export function TinyCampView(props: {
                 {`${Math.round(ui().snapshot.objective.progress)}%`}
               </Text>
             </View>
-            <View style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 6 }}>
+            <View
+              style={{
+                display: "flex",
+                flexDirection: "row",
+                flexWrap: "wrap",
+                alignItems: "center",
+                minWidth: 0,
+                gap: 6
+              }}
+            >
               <Button
                 testID="tc-confirm-btn"
                 size="sm"

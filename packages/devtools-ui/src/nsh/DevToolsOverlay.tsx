@@ -1,8 +1,7 @@
-import { cleanup, effect, signal, Text, View, type JSX } from "nsh";
+import { cleanup, effect, keymap, signal, Text, View, type JSX } from "nsh";
 import {
-  createDevToolsPanelProjection,
-  createDevToolsPerformanceProjection,
   type DevToolsPanelDefinition,
+  createDevToolsPerformanceProjection,
   type DevToolsRuntime,
   type DevToolsSnapshot
 } from "@gamekits/devtools";
@@ -11,16 +10,14 @@ import {
   Badge,
   Button,
   DockPanel,
-  Metric,
-  Panel,
   ScrollList,
-  Stack,
   Tabs,
   useNshTheme,
   useUiSnapshot,
   type DockPosition
 } from "@gamekits/nsh-ui";
 import { createDevToolsUiBridge } from "../runtime/bridge";
+import { DevToolsPanel } from "./DevToolsPanel";
 
 export type DevToolsOverlayNshProps = {
   runtime: DevToolsRuntime;
@@ -30,10 +27,8 @@ export type DevToolsOverlayNshProps = {
   defaultDockPosition?: DockPosition;
 };
 
-/**
- * Same-source NSH DevTools skeleton (Web + Native).
- * Uses only `@gamekits/devtools`, `@gamekits/ui-core`, and `@gamekits/nsh-ui` — zero React/DOM/CSS.
- */
+const commandsPanel = { id: "gamekits.devtools.commands", label: "Commands" };
+
 export function DevToolsOverlayNsh(props: DevToolsOverlayNshProps): JSX.Element {
   const theme = useNshTheme();
   const bridge = createDevToolsUiBridge({
@@ -45,12 +40,17 @@ export function DevToolsOverlayNsh(props: DevToolsOverlayNshProps): JSX.Element 
   const snapshot = signal<DevToolsSnapshot>(props.runtime.snapshot());
   const activePanelId = signal<string | undefined>(snapshot().panels[0]?.id);
   const dockPosition = signal<DockPosition>(props.defaultDockPosition ?? "right");
+  const dockWidth = signal(360);
+  const dockHeight = signal(260);
+  let dockDrag:
+    | { pointer: number; start: number; size: number; position: DockPosition }
+    | undefined;
   const pinCollapsed = signal(false);
 
   const isShellOpen = () => uiSnap().openPanels.some((panel) => panel.id === bridge.shellPanelId);
 
   const refresh = () => {
-    const next = props.runtime.snapshot();
+    const next = props.runtime.snapshot({ includeSourceSnapshots: isShellOpen() });
     snapshot.set(next);
     if (!activePanelId() && next.panels[0]) {
       activePanelId.set(next.panels[0].id);
@@ -65,6 +65,8 @@ export function DevToolsOverlayNsh(props: DevToolsOverlayNshProps): JSX.Element 
   });
   const activePanel = (): DevToolsPanelDefinition | undefined => {
     const panels = snapshot().panels;
+    if (activePanelId() === commandsPanel.id && snapshot().commands.length > 0)
+      return commandsPanel;
     return panels.find((panel) => panel.id === activePanelId()) ?? panels[0];
   };
 
@@ -77,11 +79,24 @@ export function DevToolsOverlayNsh(props: DevToolsOverlayNshProps): JSX.Element 
 
   const closeShell = () => {
     bridge.closeShell();
+    dockDrag = undefined;
     if (props.uiRuntime.snapshot().focus.scope === "devtools") {
       props.uiRuntime.setFocus({ scope: "none", reason: "devtools.close" });
     }
   };
 
+  cleanup(() => {
+    if (isShellOpen()) closeShell();
+  });
+
+  keymap.bind(
+    "f12",
+    () => {
+      if (isShellOpen()) closeShell();
+      else openPanel(activePanelId());
+    },
+    { when: "notEditing" }
+  );
   const perfSummary = () => {
     const model = createDevToolsPerformanceProjection(snapshot());
     const delta = model.latestFrame?.deltaMs;
@@ -99,6 +114,7 @@ export function DevToolsOverlayNsh(props: DevToolsOverlayNshProps): JSX.Element 
       style={{
         position: "absolute",
         right: 0,
+        maxWidth: "100%",
         bottom: 0,
         ...(isShellOpen() && dockPosition() === "right" ? { top: 0 } : {}),
         ...(isShellOpen() && dockPosition() === "bottom" ? { left: 0 } : {}),
@@ -187,8 +203,9 @@ export function DevToolsOverlayNsh(props: DevToolsOverlayNshProps): JSX.Element 
           subtitle={`${snapshot().panels.length} panels · ${snapshot().traces.length} traces`}
           position={dockPosition}
           style={{
-            width: dockPosition() === "right" ? 360 : "100%",
-            height: dockPosition() === "bottom" ? 260 : "100%"
+            width: dockPosition() === "right" ? dockWidth() : "100%",
+            height: dockPosition() === "bottom" ? dockHeight() : "100%",
+            maxWidth: "100%"
           }}
           onTogglePosition={() => dockPosition.set(dockPosition() === "right" ? "bottom" : "right")}
           onClose={closeShell}
@@ -204,12 +221,18 @@ export function DevToolsOverlayNsh(props: DevToolsOverlayNshProps): JSX.Element 
         >
           <Tabs
             testID="devtools-nsh-tabs"
-            items={snapshot().panels.map((panel) => ({
-              id: panel.id,
-              label: panel.label
-            }))}
+            items={[
+              ...snapshot().panels,
+              ...(snapshot().commands.length &&
+              !snapshot().panels.some(({ id }) => id === commandsPanel.id)
+                ? [commandsPanel]
+                : [])
+            ]}
             activeId={() => activePanel()?.id ?? ""}
-            onSelect={(id) => activePanelId.set(id)}
+            onSelect={(id) => {
+              activePanelId.set(id);
+              bridge.focusShell();
+            }}
           />
           <ScrollList
             testID="devtools-nsh-panel-body"
@@ -217,106 +240,54 @@ export function DevToolsOverlayNsh(props: DevToolsOverlayNshProps): JSX.Element 
             emptyText="No DevTools panels registered."
           >
             <Each of={activePanel() ? [activePanel()!] : []} key={(panel) => panel.id}>
-              {(panelAccessor) => {
-                const projection = () => createDevToolsPanelProjection(snapshot(), panelAccessor());
-                const perf = () => createDevToolsPerformanceProjection(snapshot());
-                return (
-                  <Stack gap={8}>
-                    <Stack direction="row" wrap gap={6}>
-                      <Metric label="Sources" value={() => String(projection().sources.length)} />
-                      <Metric label="Traces" value={() => String(projection().traces.length)} />
-                      <Metric
-                        label="Diagnostics"
-                        value={() => String(projection().diagnostics.length)}
-                      />
-                      <Metric label="Commands" value={() => String(snapshot().commands.length)} />
-                    </Stack>
-
-                    <If when={panelAccessor().id === "devtools.performance"}>
-                      <Panel title="Performance Snapshot">
-                        <Stack direction="row" wrap gap={6}>
-                          <Metric label="Latest Delta" value={() => perfSummary().deltaLabel} />
-                          <Metric
-                            label="Live Spans"
-                            value={() => String(perf().liveSpans.length)}
-                          />
-                          <Metric
-                            label="Lifecycle Spans"
-                            value={() => String(perf().lifecycleSpans.length)}
-                          />
-                          <Metric
-                            label="Over Budget"
-                            value={() => String(perf().overBudgetSpans.length)}
-                          />
-                        </Stack>
-                      </Panel>
-                    </If>
-
-                    <If when={panelAccessor().id === "gamekits.devtools.commands"}>
-                      <Panel title="Registered Commands">
-                        <Stack gap={6}>
-                          <Each of={snapshot().commands} key={(cmd) => cmd.id}>
-                            {(cmd) => (
-                              <Button
-                                size="sm"
-                                label={cmd().label}
-                                testID={`devtools-cmd-${cmd().id}`}
-                                onPress={() => {
-                                  void props.runtime.executeCommand(cmd().id).then(refresh);
-                                }}
-                              />
-                            )}
-                          </Each>
-                        </Stack>
-                      </Panel>
-                    </If>
-
-                    <Panel
-                      title={panelAccessor().label}
-                      subtitle={panelAccessor().sourceKinds?.join(", ") || "custom"}
-                    >
-                      <Stack gap={4}>
-                        <Each of={projection().sources.slice(0, 6)} key={(s) => s.id}>
-                          {(source) => (
-                            <View
-                              style={{
-                                padding: 6,
-                                borderRadius: theme.radius.sm,
-                                backgroundColor: theme.colors.bgCanvas,
-                                borderWidth: 1,
-                                borderColor: theme.colors.borderSubtle
-                              }}
-                            >
-                              <Text
-                                style={{
-                                  color: theme.colors.textPrimary,
-                                  fontSize: theme.fontSize.xs,
-                                  fontWeight: "600"
-                                }}
-                              >
-                                {`${source().label} (${source().kind})`}
-                              </Text>
-                              <Text style={{ color: theme.colors.textMuted, fontSize: 11 }}>
-                                {source().id}
-                              </Text>
-                            </View>
-                          )}
-                        </Each>
-                        <Each of={projection().traces.slice(-5)} key={(t) => t.id}>
-                          {(trace) => (
-                            <Text style={{ color: theme.colors.textSecondary, fontSize: 11 }}>
-                              {`[${trace().severity}] ${trace().source}: ${trace().label}`}
-                            </Text>
-                          )}
-                        </Each>
-                      </Stack>
-                    </Panel>
-                  </Stack>
-                );
-              }}
+              {(panel) => (
+                <DevToolsPanel
+                  panel={panel}
+                  snapshot={snapshot}
+                  runtime={props.runtime}
+                  refresh={refresh}
+                />
+              )}
             </Each>
           </ScrollList>
         </DockPanel>
+        <View
+          testID="devtools-nsh-resize"
+          accessibilityLabel="Resize GameKits DevTools"
+          style={{
+            position: "absolute",
+            backgroundColor: theme.colors.borderStrong,
+            ...(dockPosition() === "right"
+              ? { left: 0, top: 0, bottom: 0, width: 6 }
+              : { left: 0, right: 0, top: 0, height: 6 })
+          }}
+          onTouchStart={({ identifier, pageX, pageY }) => {
+            if (dockDrag) return;
+            const position = dockPosition();
+            dockDrag = {
+              pointer: identifier,
+              start: position === "right" ? pageX : pageY,
+              size: position === "right" ? dockWidth() : dockHeight(),
+              position
+            };
+            bridge.focusShell();
+          }}
+          onTouchMove={({ identifier, pageX, pageY }) => {
+            if (dockDrag?.pointer !== identifier) return;
+            const { position, start, size } = dockDrag;
+            if (position === "right") {
+              dockWidth.set(Math.max(280, Math.min(980, size + start - pageX)));
+            } else {
+              dockHeight.set(Math.max(200, Math.min(640, size + start - pageY)));
+            }
+          }}
+          onTouchEnd={({ identifier }) => {
+            if (dockDrag?.pointer === identifier) dockDrag = undefined;
+          }}
+          onTouchCancel={() => {
+            dockDrag = undefined;
+          }}
+        />
       </If>
     </View>
   );

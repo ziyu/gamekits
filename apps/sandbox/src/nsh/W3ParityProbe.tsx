@@ -1,7 +1,11 @@
-import { mount, signal, Text, View } from "nsh";
+import { Canvas, mount, signal, Text, View } from "nsh";
 import { Window } from "nsh/desktop";
 import { Button } from "@gamekits/nsh-ui";
 import {
+  drawNavigationMap,
+  measureAiLab,
+  measureBlackglass,
+  type BlackglassTiming,
   replayAiLabOnNsh,
   replayNavigationLabOnNsh,
   replayProjectileLabOnNsh,
@@ -12,20 +16,35 @@ const replays = {
   AI: replayAiLabOnNsh,
   Navigation: replayNavigationLabOnNsh,
   Projectile: replayProjectileLabOnNsh,
-  Blackglass: runBlackglass
+  Blackglass: runBlackglass,
+  "AI timing": measureAiLab
 };
 
 function Probe() {
   const result = signal("ready");
   const payload = signal("");
   const pending = signal(false);
-  async function run(id: keyof typeof replays) {
+  const rendering = signal<BlackglassTiming | undefined>(undefined);
+  const drawTimes: number[] = [];
+  async function run(id: keyof typeof replays | "Blackglass timing") {
     if (pending()) return;
     pending.set(true);
     result.set(`${id} running`);
     await new Promise<void>((resolve) => setTimeout(resolve, 0));
     try {
-      payload.set(JSON.stringify(await replays[id]()));
+      if (id === "Blackglass timing") {
+        const { snapshot, debugView, ...times } = await measureBlackglass();
+        drawTimes.length = 0;
+        for (let i = 0; i < 8; i += 1) {
+          rendering.set({ snapshot, debugView, ...times });
+          await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+        }
+        console.log("GAMEKITS_W4_BLACKGLASS_TIMING", JSON.stringify({ ...times, drawTimes }));
+        payload.set(JSON.stringify({ ...times, drawTimes }));
+      } else {
+        const value = JSON.stringify(await replays[id]());
+        payload.set(value);
+      }
       result.set(`${id} complete`);
     } catch (error) {
       result.set(`${id} failed: ${String(error)}`);
@@ -47,6 +66,27 @@ function Probe() {
             }}
           />
         ))}
+        <Button
+          label="Run Blackglass timing"
+          testID="w4-blackglass-timing"
+          disabled={pending}
+          onPress={() => void run("Blackglass timing")}
+        />
+        <If when={rendering() !== undefined}>
+          <Canvas
+            style={{ flex: 1, minHeight: 120 }}
+            draw={(context, bounds) => {
+              const value = rendering();
+              if (!value) return;
+              const start = performance.now();
+              drawNavigationMap(context, bounds.width, bounds.height, value.snapshot, {
+                showNavigationOverlay: true,
+                backendDebugView: value.debugView
+              });
+              drawTimes.push(performance.now() - start);
+            }}
+          />
+        </If>
         <Text>{result()}</Text>
         <Text style={{ position: "absolute", bottom: 0, height: 1, color: "transparent" }}>
           {payload()}

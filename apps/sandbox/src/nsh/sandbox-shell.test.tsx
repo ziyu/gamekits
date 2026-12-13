@@ -43,7 +43,7 @@ test("W1 Tiny Camp gameplay, inspector tabs, timeline filter, Chinese input moda
   await app.waitFor("boot 1 · dispose 0 · live 1");
   await app.waitFor("wgpu 3D Mesh");
 
-  // Pause after live boot so UI interactions settle cleanly without 2s animation waits
+  await app.waitFor("Pause");
   await app.press("id:tc-pause-btn");
   await app.waitFor("Resume");
 
@@ -202,6 +202,7 @@ test("W2 Combat Range routes all six deliveries through the real scene", async (
     ["projectile", "Arc bolt launched"]
   ] as const) {
     await app.press("id:combat-reset");
+    await app.waitUntil(() => app.texts().some((text) => text.startsWith("Range re-armed")));
     await app.press(`id:combat-${id}`);
     await app.waitUntil(() => app.texts().some((text) => text.includes(feedback)));
     console.log("GAMEKITS_W2_COMBAT", id, JSON.stringify(app.texts().slice(-65)));
@@ -302,6 +303,20 @@ test("W2 fixed-step combat and animator replay", async () => {
   expect(atlasCell("seek", "action")).toBe(10);
   expect(atlasCell("cancel", "action")).toBe(12);
 }, 30000);
+
+test("W4 separates the Blackglass and AI workloads", async () => {
+  const app = await open("./W3ParityProbe.tsx", DESKTOP);
+  await app.press("id:w4-blackglass-timing");
+  await app.waitFor("Blackglass timing complete", { timeout: 45000 });
+  const timing = app.texts().find((text) => text.startsWith('{"bakeMs":'));
+  if (!timing) throw new Error("Missing Blackglass timing data");
+  console.log("GAMEKITS_W4_BLACKGLASS_TIMING", timing);
+  await app.press("Run AI timing");
+  await app.waitFor("AI timing complete", { timeout: 45000 });
+  const ai = app.texts().find((text) => text.startsWith('{"active":'));
+  if (!ai) throw new Error("Missing AI timing data");
+  console.log("GAMEKITS_W4_AI_TIMING", ai);
+}, 120000);
 
 for (const scene of ["AI", "Navigation", "Projectile", "Blackglass"] as const) {
   test(`W3 fixed replay ${scene}`, async () => {
