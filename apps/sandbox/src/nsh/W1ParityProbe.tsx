@@ -1,6 +1,6 @@
 import { mount, signal, Text, View, type JSX } from "nsh";
 import { subscribeViewportStatus, ViewportApi } from "@gamekits/nsh-profile/wgpu";
-import { createSandboxShellController } from "sandbox-domain";
+import { createSandboxShellController, replayW1NshPlatformRides } from "sandbox-domain";
 
 function W1ParityProbe(): JSX.Element {
   const status = signal("running");
@@ -203,6 +203,7 @@ function W1ParityProbe(): JSX.Element {
           disposeCount: finalCounters.disposeCount,
           activeSessions: finalCounters.activeSessions
         },
+        platformRides: await replayW1NshPlatformRides(),
         tinyCamp: tcSteps,
         characterLab: ccSteps
       };

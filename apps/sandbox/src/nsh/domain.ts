@@ -41,6 +41,7 @@ import {
   type CharacterControllerLabSession,
   type CharacterControllerLabUiState
 } from "./character-controller-lab-session";
+export { replayW1NshPlatformRides } from "./w1-platform-replay.nsh";
 
 export {
   CHARACTER_CONTROLLER_LAB_STATIONS,
