@@ -38,9 +38,8 @@ export {
   type NshModifiersLike,
   type NshMouseEventLike,
   type NshPointLike,
-  type NshPressEventLike,
+  type NshPointerEventLike,
   type NshProjectedPoint,
-  type NshTouchEventLike,
   type NshViewportTransform,
   type NshWheelEventLike
 } from "./input/nsh-input-source";

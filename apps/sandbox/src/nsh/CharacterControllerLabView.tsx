@@ -447,7 +447,11 @@ export function CharacterControllerLabView(props: {
 
               <Panel title="3D Camera & Occlusion">
                 <Stack direction="row" wrap gap={6}>
-                  <Metric label="Yaw" value={`${ui().cameraPose.state.yaw.toFixed(2)}r`} />
+                  <Metric
+                    label="Yaw"
+                    value={`${ui().cameraPose.state.yaw.toFixed(2)}r`}
+                    testID="cc-camera-yaw"
+                  />
                   <Metric label="Pitch" value={`${ui().cameraPose.state.pitch.toFixed(2)}r`} />
                   <Metric label="Dist" value={`${ui().cameraPose.renderedDistance.toFixed(2)}m`} />
                   <Metric label="Occluded" value={ui().cameraPose.occluded ? "YES" : "NO"} />

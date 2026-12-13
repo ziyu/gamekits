@@ -5,14 +5,17 @@ import {
   signal,
   Text,
   View,
+  type GestureResponderEvent,
   type JSX,
   type StyleProp,
   type ViewRef,
   type ViewStyle
 } from "nsh";
+import { windowState } from "nsh/desktop";
 import type { AppHost } from "@gamekits/app-host";
 import type { UiRuntime } from "@gamekits/ui-core";
 import type { NshInputSink } from "./input/nsh-input-source";
+import { useUiFocusScope } from "./ui-runtime";
 
 export type ViewportRendererStatus =
   | { state: "ready"; backend: string; format?: string }
@@ -66,24 +69,29 @@ export function GameViewport(props: {
   let raf: number | undefined;
   let previous: number | undefined;
 
+  const focusScope = props.uiRuntime ? useUiFocusScope(props.uiRuntime) : undefined;
   const isGameInputBlocked = (): boolean => {
-    const scope = props.uiRuntime?.snapshot().focus.scope;
+    const scope = focusScope?.();
     return scope === "modal" || scope === "text-input" || scope === "devtools";
   };
+
+  function clearInput() {
+    session.inputSink?.cancelAll();
+    session.focus("none");
+  }
 
   function cancel() {
     generation += 1;
     if (raf !== undefined) cancelAnimationFrame(raf);
     raf = previous = undefined;
-    session.inputSink?.cancelAll();
-    session.focus("none");
+    clearInput();
   }
 
   effect(() => {
-    if (lifecycle() !== "active") {
-      session.inputSink?.cancelAll();
-      session.focus("none");
-    }
+    if (!interactive) return;
+    const appFocused = lifecycle() === "active";
+    const focused = windowState()?.focused ?? appFocused;
+    if (!focused || isGameInputBlocked()) clearInput();
   });
 
   effect(() => {
@@ -148,26 +156,12 @@ export function GameViewport(props: {
           ready.set(w > 0 && h > 0);
         }}
         onFocus={() => {
-          if (!isGameInputBlocked()) {
+          if (interactive && !isGameInputBlocked()) {
             session.focus("game");
             session.inputSink?.setScope("game");
           }
         }}
-        onBlur={() => {
-          session.inputSink?.cancelAll();
-          session.focus("none");
-        }}
-        onPressDown={(e) => {
-          if (!interactive || isGameInputBlocked()) return;
-          view?.focus();
-          session.focus("game");
-          session.inputSink?.setScope("game");
-          session.inputSink?.pressDown(e, "left");
-        }}
-        onPressUp={(e) => {
-          if (!interactive || isGameInputBlocked()) return;
-          session.inputSink?.pressUp(e, "left");
-        }}
+        onBlur={clearInput}
         onPress={(e) => {
           if (!interactive || h <= 0 || isGameInputBlocked()) return;
           view?.focus();
@@ -178,36 +172,27 @@ export function GameViewport(props: {
           );
         }}
         onMouseMove={(e) => {
-          if (!interactive || isGameInputBlocked()) return;
+          if (!interactive || isGameInputBlocked() || e.pressedButton) return;
           session.inputSink?.mouseMove(e);
         }}
-        onMouseUp={(e) => {
-          if (isGameInputBlocked()) return;
-          session.inputSink?.mouseUp(e);
-        }}
-        onMouseLeave={() => {
-          session.inputSink?.cancelAll();
-        }}
         onWheel={(e) => {
-          if (isGameInputBlocked()) return;
+          if (!interactive || isGameInputBlocked()) return;
           session.inputSink?.wheel(e);
         }}
-        onTouchStart={(e) => {
-          if (isGameInputBlocked()) return;
-          view?.focus();
-          session.focus("game");
-          session.inputSink?.touchStart(e);
-        }}
-        onTouchMove={(e) => {
-          if (isGameInputBlocked()) return;
-          session.inputSink?.touchMove(e);
-        }}
-        onTouchEnd={(e) => {
-          session.inputSink?.touchEnd(e);
-        }}
-        onTouchCancel={(e) => {
-          session.inputSink?.touchCancel(e);
-        }}
+        {...(interactive && {
+          onTouchStart: (e: GestureResponderEvent) => {
+            if (isGameInputBlocked()) return;
+            view?.focus();
+            session.focus("game");
+            session.inputSink?.setScope("game");
+            session.inputSink?.pointer("pressed", e);
+          },
+          onTouchMove: (e: GestureResponderEvent) => {
+            if (!isGameInputBlocked()) session.inputSink?.pointer("moved", e);
+          },
+          onTouchEnd: (e: GestureResponderEvent) => session.inputSink?.pointer("released", e),
+          onTouchCancel: (e: GestureResponderEvent) => session.inputSink?.pointer("cancelled", e)
+        })}
         captureKeys={props.captureKeys}
         onKeyDown={(e) => {
           if (isGameInputBlocked()) return;

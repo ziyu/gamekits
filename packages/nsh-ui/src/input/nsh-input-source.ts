@@ -26,17 +26,9 @@ export type NshPointLike = {
   y: number;
 };
 
-export type NshPressEventLike = {
-  position: NshPointLike;
-  modifiers?: NshModifiersLike;
-  clickCount?: number;
-};
-
 export type NshMouseEventLike = {
   position: NshPointLike;
   modifiers?: NshModifiersLike;
-  pressedButton?: "left" | "right" | "middle" | "back" | "forward" | null;
-  button?: "left" | "right" | "middle" | "back" | "forward" | null;
   pointerType?: "mouse" | "pen" | "touch";
 };
 
@@ -47,13 +39,13 @@ export type NshWheelEventLike = {
   modifiers?: NshModifiersLike;
 };
 
-export type NshTouchEventLike = {
-  identifier?: number | string;
-  locationX?: number;
-  locationY?: number;
-  pageX?: number;
-  pageY?: number;
+export type NshPointerEventLike = {
+  identifier: number | string;
+  pointerType: "mouse" | "pen" | "touch";
+  locationX: number;
+  locationY: number;
   timestamp?: number;
+  modifiers?: NshModifiersLike;
 };
 
 export type NshViewportTransform = {
@@ -101,20 +93,23 @@ export function projectViewportPoint(
   return { x: localX, y: localY, inside };
 }
 
+type NshPointerPhase = "pressed" | "moved" | "released" | "cancelled";
+
+type ActivePointer = {
+  device: NshPointerEventLike["pointerType"];
+  x: number;
+  y: number;
+};
+
 export type NshInputSink = {
   setScope(scope: InputScopeId | undefined): void;
   setViewportTransform(transform: NshViewportTransform | undefined): void;
   keyDown(event: NshKeyEventLike): void;
   keyUp(event: NshKeyEventLike): void;
-  pressDown(event: NshPressEventLike, button?: string): void;
-  pressUp(event: NshPressEventLike, button?: string): void;
+  /** The NSH raw touch stream follows its original target and includes the primary mouse button. */
+  pointer(phase: NshPointerPhase, event: NshPointerEventLike): void;
   mouseMove(event: NshMouseEventLike): void;
-  mouseUp(event: NshMouseEventLike): void;
   wheel(event: NshWheelEventLike): void;
-  touchStart(event: NshTouchEventLike): void;
-  touchMove(event: NshTouchEventLike): void;
-  touchEnd(event: NshTouchEventLike): void;
-  touchCancel(event: NshTouchEventLike): void;
   cancelAll(): void;
 };
 
@@ -140,8 +135,7 @@ export function createNshInputSource(options: CreateNshInputSourceOptions): NshI
   let transform: NshViewportTransform | undefined = options.viewportTransform;
 
   const heldKeys = new Set<string>();
-  const heldButtons = new Set<string>();
-  const activeTouches = new Map<string, NshPointLike>();
+  const activePointers = new Map<string, ActivePointer>();
   let lastMouse: NshPointLike | undefined;
 
   const nextId = (prefix: string): string => {
@@ -167,21 +161,6 @@ export function createNshInputSource(options: CreateNshInputSourceOptions): NshI
   const resolveKeyCode = (event: NshKeyEventLike): string =>
     event.code && event.code.length > 0 ? event.code : event.key;
 
-  const mapButton = (raw?: string | null): string => {
-    switch (raw) {
-      case "right":
-        return "MouseRight";
-      case "middle":
-        return "MouseMiddle";
-      case "back":
-        return "MouseBack";
-      case "forward":
-        return "MouseForward";
-      default:
-        return "MouseLeft";
-    }
-  };
-
   const cancelAll = (): void => {
     const timestamp = clock();
     for (const code of heldKeys) {
@@ -198,35 +177,23 @@ export function createNshInputSource(options: CreateNshInputSourceOptions): NshI
     }
     heldKeys.clear();
 
-    for (const button of heldButtons) {
+    for (const [pointerId, { device, x, y }] of activePointers) {
       emit({
-        id: nextId("mouse-cancel"),
-        device: "mouse",
-        phase: "cancelled",
-        button,
-        value: 0,
-        ...(activeScope ? { scope: activeScope } : {}),
-        timestamp,
-        source
-      });
-    }
-    heldButtons.clear();
-
-    for (const [pointerId, point] of activeTouches) {
-      emit({
-        id: nextId("touch-cancel"),
-        device: "touch",
+        id: nextId("pointer-cancelled"),
+        device,
         phase: "cancelled",
         pointerId,
-        x: point.x,
-        y: point.y,
+        x,
+        y,
+        ...(device !== "touch" ? { button: "MouseLeft" } : {}),
         value: 0,
         ...(activeScope ? { scope: activeScope } : {}),
         timestamp,
         source
       });
     }
-    activeTouches.clear();
+    activePointers.clear();
+    lastMouse = undefined;
   };
 
   const sink: NshInputSink = {
@@ -275,44 +242,39 @@ export function createNshInputSource(options: CreateNshInputSourceOptions): NshI
         originalEvent: event
       });
     },
-    pressDown(event, rawButton) {
-      const projected = projectViewportPoint(event.position, transform);
-      const button = mapButton(rawButton);
-      heldButtons.add(button);
-      lastMouse = { x: projected.x, y: projected.y };
+    pointer(phase, event) {
+      if (!started) return;
+      const pointerId = String(event.identifier);
+      const previous = activePointers.get(pointerId);
+      if (phase === "pressed" ? previous : !previous) return;
+      const device = previous?.device ?? event.pointerType;
+      const { x, y } = projectViewportPoint({ x: event.locationX, y: event.locationY }, transform);
+      let dx = 0;
+      let dy = 0;
+      if (phase === "pressed") {
+        activePointers.set(pointerId, { device, x, y });
+      } else if (phase === "moved" && previous) {
+        dx = x - previous.x;
+        dy = y - previous.y;
+        previous.x = x;
+        previous.y = y;
+      } else {
+        activePointers.delete(pointerId);
+      }
+      if (device === "mouse") lastMouse = { x, y };
       const modifiers = normalizeModifiers(event.modifiers);
       emit({
-        id: nextId("mouse-down"),
-        device: "mouse",
-        phase: "pressed",
-        button,
-        x: projected.x,
-        y: projected.y,
-        value: 1,
+        id: nextId(`pointer-${phase}`),
+        device,
+        phase,
+        pointerId,
+        x,
+        y,
+        ...(device !== "touch" ? { button: "MouseLeft" } : {}),
+        ...(phase === "moved" ? { dx, dy } : { value: Number(phase === "pressed") }),
         ...(modifiers ? { modifiers } : {}),
         ...(activeScope ? { scope: activeScope } : {}),
-        timestamp: clock(),
-        source,
-        originalEvent: event
-      });
-    },
-    pressUp(event, rawButton) {
-      const projected = projectViewportPoint(event.position, transform);
-      const button = mapButton(rawButton);
-      heldButtons.delete(button);
-      lastMouse = { x: projected.x, y: projected.y };
-      const modifiers = normalizeModifiers(event.modifiers);
-      emit({
-        id: nextId("mouse-up"),
-        device: "mouse",
-        phase: "released",
-        button,
-        x: projected.x,
-        y: projected.y,
-        value: 0,
-        ...(modifiers ? { modifiers } : {}),
-        ...(activeScope ? { scope: activeScope } : {}),
-        timestamp: clock(),
+        timestamp: event.timestamp ?? clock(),
         source,
         originalEvent: event
       });
@@ -331,28 +293,6 @@ export function createNshInputSource(options: CreateNshInputSourceOptions): NshI
         y: projected.y,
         dx,
         dy,
-        ...(event.pressedButton ? { button: mapButton(event.pressedButton) } : {}),
-        ...(modifiers ? { modifiers } : {}),
-        ...(activeScope ? { scope: activeScope } : {}),
-        timestamp: clock(),
-        source,
-        originalEvent: event
-      });
-    },
-    mouseUp(event) {
-      const projected = projectViewportPoint(event.position, transform);
-      const button = mapButton(event.button);
-      heldButtons.delete(button);
-      lastMouse = { x: projected.x, y: projected.y };
-      const modifiers = normalizeModifiers(event.modifiers);
-      emit({
-        id: nextId("mouse-up"),
-        device: event.pointerType === "pen" ? "pen" : "mouse",
-        phase: "released",
-        button,
-        x: projected.x,
-        y: projected.y,
-        value: 0,
         ...(modifiers ? { modifiers } : {}),
         ...(activeScope ? { scope: activeScope } : {}),
         timestamp: clock(),
@@ -380,98 +320,6 @@ export function createNshInputSource(options: CreateNshInputSourceOptions): NshI
         originalEvent: event
       });
     },
-    touchStart(event) {
-      const pointerId = String(event.identifier ?? "0");
-      const rawPoint = {
-        x: event.locationX ?? event.pageX ?? 0,
-        y: event.locationY ?? event.pageY ?? 0
-      };
-      const projected = projectViewportPoint(rawPoint, transform);
-      activeTouches.set(pointerId, { x: projected.x, y: projected.y });
-      emit({
-        id: nextId("touch-start"),
-        device: "touch",
-        phase: "pressed",
-        pointerId,
-        x: projected.x,
-        y: projected.y,
-        value: 1,
-        ...(activeScope ? { scope: activeScope } : {}),
-        timestamp: event.timestamp ?? clock(),
-        source,
-        originalEvent: event
-      });
-    },
-    touchMove(event) {
-      const pointerId = String(event.identifier ?? "0");
-      const rawPoint = {
-        x: event.locationX ?? event.pageX ?? 0,
-        y: event.locationY ?? event.pageY ?? 0
-      };
-      const projected = projectViewportPoint(rawPoint, transform);
-      const prev = activeTouches.get(pointerId);
-      const dx = prev ? projected.x - prev.x : 0;
-      const dy = prev ? projected.y - prev.y : 0;
-      activeTouches.set(pointerId, { x: projected.x, y: projected.y });
-      emit({
-        id: nextId("touch-move"),
-        device: "touch",
-        phase: "moved",
-        pointerId,
-        x: projected.x,
-        y: projected.y,
-        dx,
-        dy,
-        ...(activeScope ? { scope: activeScope } : {}),
-        timestamp: event.timestamp ?? clock(),
-        source,
-        originalEvent: event
-      });
-    },
-    touchEnd(event) {
-      const pointerId = String(event.identifier ?? "0");
-      const rawPoint = {
-        x: event.locationX ?? event.pageX ?? 0,
-        y: event.locationY ?? event.pageY ?? 0
-      };
-      const projected = projectViewportPoint(rawPoint, transform);
-      activeTouches.delete(pointerId);
-      emit({
-        id: nextId("touch-end"),
-        device: "touch",
-        phase: "released",
-        pointerId,
-        x: projected.x,
-        y: projected.y,
-        value: 0,
-        ...(activeScope ? { scope: activeScope } : {}),
-        timestamp: event.timestamp ?? clock(),
-        source,
-        originalEvent: event
-      });
-    },
-    touchCancel(event) {
-      const pointerId = String(event.identifier ?? "0");
-      const rawPoint = {
-        x: event.locationX ?? event.pageX ?? 0,
-        y: event.locationY ?? event.pageY ?? 0
-      };
-      const projected = projectViewportPoint(rawPoint, transform);
-      activeTouches.delete(pointerId);
-      emit({
-        id: nextId("touch-cancel"),
-        device: "touch",
-        phase: "cancelled",
-        pointerId,
-        x: projected.x,
-        y: projected.y,
-        value: 0,
-        ...(activeScope ? { scope: activeScope } : {}),
-        timestamp: event.timestamp ?? clock(),
-        source,
-        originalEvent: event
-      });
-    },
     cancelAll
   };
 
@@ -488,7 +336,6 @@ export function createNshInputSource(options: CreateNshInputSourceOptions): NshI
     destroy() {
       if (started) cancelAll();
       started = false;
-      lastMouse = undefined;
     }
   };
 }

@@ -39,11 +39,13 @@ describe("@gamekits/nsh-ui/input", () => {
     // Auto-repeat keyDown is suppressed; single press reaches input-core.
     source.sink.keyDown({ key: "w", code: "KeyW", modifiers: { shift: true } });
     source.sink.keyDown({ key: "w", code: "KeyW", repeat: true });
-    source.sink.pressDown({ position: { x: 120, y: 80 } }, "left");
-    source.sink.mouseMove({ position: { x: 150, y: 95 }, pressedButton: "left" });
+    const mouse = { identifier: 0, pointerType: "mouse", locationX: 120, locationY: 80 } as const;
+    source.sink.pointer("pressed", mouse);
+    source.sink.pointer("moved", { ...mouse, locationX: 150, locationY: 95 });
     source.sink.wheel({ position: { x: 150, y: 95 }, delta: { x: 0, y: 2 }, deltaMode: "lines" });
-    source.sink.touchStart({ identifier: 1, locationX: 200, locationY: 100 });
-    source.sink.touchMove({ identifier: 1, locationX: 220, locationY: 115 });
+    const touch = { identifier: 1, pointerType: "touch", locationX: 200, locationY: 100 } as const;
+    source.sink.pointer("pressed", touch);
+    source.sink.pointer("moved", { ...touch, locationX: 220, locationY: 115 });
 
     // Blur / modal focus cancels all held keys, buttons, and touches so nothing sticks.
     source.sink.setScope("none");
@@ -70,5 +72,34 @@ describe("@gamekits/nsh-ui/input", () => {
     expect(cancels.map((c) => c.device).sort()).toEqual(["keyboard", "mouse", "touch"]);
 
     source.destroy();
+  });
+
+  it("ends only the tracked pointer on release or cancellation and does not restart on stale motion", () => {
+    const received: NormalizedInputEvent[] = [];
+    const source = createNshInputSource({ onInput: (event) => received.push(event) });
+    const mouse = { identifier: 1, pointerType: "mouse", locationX: 30, locationY: 40 } as const;
+    const move = { ...mouse, locationX: -45 };
+    source.start();
+    source.sink.pointer("pressed", mouse);
+    source.sink.pointer("moved", move);
+    source.sink.pointer("released", move);
+    source.sink.pointer("moved", mouse);
+    source.sink.pointer("pressed", { ...mouse, identifier: 2 });
+    source.sink.pointer("cancelled", { ...move, identifier: 2 });
+    source.sink.pointer("released", { ...move, identifier: 2 });
+    source.sink.pointer("pressed", { ...mouse, identifier: 3 });
+    source.sink.cancelAll();
+    source.sink.pointer("moved", { ...move, identifier: 3 });
+
+    expect(received.map(({ phase, pointerId }) => [phase, pointerId])).toEqual([
+      ["pressed", "1"],
+      ["moved", "1"],
+      ["released", "1"],
+      ["pressed", "2"],
+      ["cancelled", "2"],
+      ["pressed", "3"],
+      ["cancelled", "3"]
+    ]);
+    expect(received[1]).toMatchObject({ device: "mouse", button: "MouseLeft", dx: -75 });
   });
 });

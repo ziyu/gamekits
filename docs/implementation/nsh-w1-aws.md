@@ -84,3 +84,25 @@ node scripts/nsh/compare-w1-parity.mjs .nsh-cache/w1/aws/window-nsh-web.log .nsh
 - 仅含 `Window`、`View`、`Text` 的独立包使用同一个候选 runner，`linux-candidate-window-package.log` 只报 1280×800 和缩窗后的 1100×720。相同探针在 `nsh dev` 的启动交换期间仍短暂报告旧值，随后恢复 1280×800 并跟随 1100×720。窗口尺寸检查和像素证据分别在 `linux-candidate-window-probe.log` 与 `linux-candidate-window-package*.png`。
 - Linux 和 NSH Web 的 `sandbox` W1 测试各通过 5 项，含 Tiny Camp 中文文本冒烟、存读档、场景切换和固定步进。`linux-candidate-parity.json` 比对 596 个数值和 121 个离散字段，最大偏差 0。冻结 Web 与候选 NSH Web 的 Playwright 交互、中文组合输入焦点冒烟和固定回放在 Xvfb 下通过，见 `final-web-smoke-x11/`。同机无 Sandbox 的 300×200 WebGPU 清红探针在 Xvfb 返回 `A valid external Instance reference no longer exists`，脱离 Xvfb 时无适配器。候选 Web 的 GPU 画面和切回时的一路 `unavailable` 仍无法在该环境验收。
 - macOS/Metal、Windows 默认包以及系统 IME 候选窗仍待对应设备验证。Winbook 尚未转出的两条提交、本机 Windows 正式包和升降台 WIP 独立保留，见上方恢复边界。
+
+## 正式包指针回归
+
+- 共享 `GameViewport` 将 NSH 原始指针流传给输入桥。点击继续由 `onPress` 负责，指针释放和取消各自对应一个归一化阶段。桌面视口跟随所属窗口的焦点。在独立正式探针中，转移 X11 焦点时 `onFocusChange` 先后报告 `false` 和 `true`，同一时段的应用 `lifecycle()` 一直报告 `inactive`。现有 Linux GTK 源码覆盖、SDK 版本和其他平台 pin 沿用原值。
+- 正式包中的 Tiny Camp 从 1280×800 缩到 1100×720 后仍可点击 Forest 并选中 `entity-1`。角色实验室按住左键分段右拖，yaw 从 0.72 变为 0.31 和 −0.10 rad，反向拖动回到 0.38 rad。拖出视口后 yaw 继续变化，在外部松键后停止。窗口失焦时 yaw 停在 0.66 rad，重新聚焦且左键仍处于按下状态时继续移动也保持该值。滚轮将相机距离从 8.40 m 缩到 7.66 m。备注框收到 `wasd`，Tiny Camp 相机仍位于 `360,262`。
+- 实测使用 AWS Xvfb/X11 与 Mesa llvmpipe OpenGL 软件渲染。日志、拖拽前后及窗口焦点截图在 `.nsh-cache/w1/aws/pointer-regression/`。正式 Sandbox 的满宽视口和缩窗检测都通过，开发态短暂的 390×844 保留为 dev 观察记录。
+
+从仓库根目录运行，沿用上文的 `NSH_BIN`、`NSH_RUNTIME` 与 Vulkan ICD，使用有 AT-SPI 的 D-Bus 会话。
+
+```sh
+export GDK_BACKEND=x11 GSK_RENDERER=cairo LIBGL_ALWAYS_SOFTWARE=1 GTK_A11Y=atspi
+export RUST_LOG=nsh_engine::gpu=debug
+evidence="$PWD/.nsh-cache/w1/aws/pointer-regression"
+mkdir -p "$evidence/linux"
+export XDG_DATA_HOME="$(mktemp -d "$evidence/linux-data.XXXXXXXX")"
+node scripts/nsh/build.mjs sandbox linux package -v
+tar -xzf .nsh-cache/out/linux/GameKitsSandbox.tar.gz -C "$evidence/linux"
+xvfb-run -a -s '-screen 0 1440x900x24 -nolisten tcp' \
+  python3 scripts/nsh/w1-linux-pointer-smoke.py "$evidence/linux/GameKitsSandbox/GameKitsSandbox" "$evidence"
+```
+
+NSH Linux 与 Web 的 W1 套件各通过 5 项。`compare-w1-parity.mjs` 比对 596 个数值和 121 个离散字段，最大偏差为 0。`w1-web-smoke.mjs` 对两个 Web 包运行 Playwright 交互和固定步进对照，并在 NSH Web 上额外断言按住跨阈值的双向拖拽和松键后的 yaw。AWS 浏览器使用 SwiftShader，WebGPU 画面仍受上述软件合成限制。

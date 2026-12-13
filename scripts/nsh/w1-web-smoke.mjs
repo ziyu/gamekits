@@ -202,6 +202,40 @@ async function nshPlay(page) {
   );
   const labCanvases = await canvasStates(page, 1);
   await ui("cc-station-platform").click();
+  const stageBounds = await ui("cc-stage").boundingBox();
+  assert.ok(stageBounds, "character viewport is visible");
+  const dragX = stageBounds.x + stageBounds.width / 2;
+  const dragY = stageBounds.y + stageBounds.height / 2;
+  const readYaw = async () => {
+    const text = await ui("cc-camera-yaw").textContent();
+    const value = Number(text?.match(/(-?\d+\.\d+)r/)?.[1]);
+    assert.ok(Number.isFinite(value), `Expected camera yaw, got ${text}`);
+    return value;
+  };
+  const moveCamera = async (x, limit, direction) => {
+    await page.mouse.move(dragX + x, dragY);
+    await page.waitForFunction(
+      ({ limit, direction }) => {
+        const text = document.querySelector('[data-testid="cc-camera-yaw"]')?.textContent;
+        const yaw = Number(text?.match(/(-?\d+\.\d+)r/)?.[1]);
+        return direction * (yaw - limit) > 0.1;
+      },
+      { limit, direction }
+    );
+    return readYaw();
+  };
+  await page.mouse.move(dragX, dragY);
+  await page.mouse.down();
+  const initialYaw = await readYaw();
+  const rightYaw = await moveCamera(48, initialYaw, -1);
+  const heldYaw = await moveCamera(96, rightYaw, -1);
+  const leftYaw = await moveCamera(40, heldYaw, 1);
+  await page.mouse.up();
+  await page.mouse.move(dragX, dragY, { steps: 4 });
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+  );
+  assert.equal(await readYaw(), leftYaw, "hover after release leaves yaw unchanged");
   await ui("cc-stage").focus();
   await page.keyboard.down("w");
   await page.waitForFunction(
@@ -226,7 +260,19 @@ async function nshPlay(page) {
       fallback: adapter.info.isFallbackAdapter
     };
   });
-  return { saved, loaded, focusedCamera, gpu, initialCanvases, labCanvases, returnedCanvases };
+  return {
+    saved,
+    loaded,
+    focusedCamera,
+    initialYaw,
+    rightYaw,
+    heldYaw,
+    leftYaw,
+    gpu,
+    initialCanvases,
+    labCanvases,
+    returnedCanvases
+  };
 }
 
 try {
