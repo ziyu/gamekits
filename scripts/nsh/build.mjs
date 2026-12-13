@@ -102,7 +102,9 @@ const write = (path, data) =>
 const sha256File = (file) => createHash("sha256").update(readFileSync(file)).digest("hex");
 
 const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
-const desktopServices = !replay && (web || target === "macos" || target === "linux");
+const desktopServices = !replay && (web || target === "macos");
+const nativeDataDirectory =
+  !web && !replay && (desktopServices || (target === "linux" && mode === "workspace"));
 
 let alias = {};
 let domainMeta = {};
@@ -346,7 +348,7 @@ const fsCapability =
 
 write("nsh.json", {
   ...nshManifestBase,
-  ...(desktopServices && !web && process.env.NSH_F4_DATA_DIR
+  ...(nativeDataDirectory && process.env.NSH_F4_DATA_DIR
     ? { dataDir: resolve(process.env.NSH_F4_DATA_DIR) }
     : {}),
   ...(replay ? { id: "org.gamekits.rapierreplay", name: "RapierReplay" } : {}),
