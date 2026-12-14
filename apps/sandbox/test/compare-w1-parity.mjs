@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Extracts `GAMEKITS_W1_PARITY` JSON payloads from NSH Web and macOS test logs,
+ * Extracts `GAMEKITS_W1_PARITY` JSON payloads from NSH Web and native test logs,
  * compares Tiny Camp & Character Controller Lab fixed-tick parity across targets,
  * and writes a machine-readable report to `.nsh-cache/w1/w1-parity-comparison.json`.
  */
@@ -9,7 +9,9 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const webLogPath = resolve(process.argv[2] ?? ".nsh-cache/w1/web-test.log");
-const macLogPath = resolve(process.argv[3] ?? ".nsh-cache/w1/macos-test.log");
+const nativeLogPath = resolve(
+  process.argv[3] ?? `.nsh-cache/w1/${process.platform === "linux" ? "linux" : "macos"}-test.log`
+);
 const outPath = resolve(process.argv[4] ?? ".nsh-cache/w1/w1-parity-comparison.json");
 
 function extractPayload(logPath) {
@@ -65,55 +67,55 @@ const EXPECTED_PLATFORM_DIFF_KEYS = new Set([
   "jsEngine"
 ]);
 
-function compareTrees(webVal, macVal, path, stats) {
+function compareTrees(webVal, nativeVal, path, stats) {
   const leafKey = path.split(".").at(-1) ?? "";
   if (EXPECTED_PLATFORM_DIFF_KEYS.has(leafKey)) {
-    stats.platformSpecific.push({ path, web: webVal, macos: macVal });
+    stats.platformSpecific.push({ path, web: webVal, native: nativeVal });
     return;
   }
-  if (typeof webVal === "number" && typeof macVal === "number") {
-    const diff = Math.abs(webVal - macVal);
+  if (typeof webVal === "number" && typeof nativeVal === "number") {
+    const diff = Math.abs(webVal - nativeVal);
     stats.numericCount += 1;
     stats.maxAbsDiff = Math.max(stats.maxAbsDiff, diff);
     const tol = DISCRETE_KEYS.has(leafKey) ? 0 : TOLERANCE_NUMERIC;
     if (!Number.isFinite(diff) || diff > tol) {
-      stats.mismatches.push({ path, web: webVal, macos: macVal, diff, tolerance: tol });
+      stats.mismatches.push({ path, web: webVal, native: nativeVal, diff, tolerance: tol });
     }
     return;
   }
-  if (webVal && macVal && typeof webVal === "object" && typeof macVal === "object") {
-    if (Array.isArray(webVal) !== Array.isArray(macVal)) {
-      stats.mismatches.push({ path, web: webVal, macos: macVal, reason: "array-vs-object" });
+  if (webVal && nativeVal && typeof webVal === "object" && typeof nativeVal === "object") {
+    if (Array.isArray(webVal) !== Array.isArray(nativeVal)) {
+      stats.mismatches.push({ path, web: webVal, native: nativeVal, reason: "array-vs-object" });
       return;
     }
     if (Array.isArray(webVal)) {
-      if (webVal.length !== macVal.length) {
+      if (webVal.length !== nativeVal.length) {
         stats.mismatches.push({
           path: `${path}.length`,
           web: webVal.length,
-          macos: macVal.length
+          native: nativeVal.length
         });
         return;
       }
       for (let i = 0; i < webVal.length; i += 1) {
-        compareTrees(webVal[i], macVal[i], `${path}[${i}]`, stats);
+        compareTrees(webVal[i], nativeVal[i], `${path}[${i}]`, stats);
       }
       return;
     }
-    const keys = new Set([...Object.keys(webVal), ...Object.keys(macVal)]);
+    const keys = new Set([...Object.keys(webVal), ...Object.keys(nativeVal)]);
     for (const k of keys) {
-      compareTrees(webVal[k], macVal[k], path ? `${path}.${k}` : k, stats);
+      compareTrees(webVal[k], nativeVal[k], path ? `${path}.${k}` : k, stats);
     }
     return;
   }
   stats.exactCount += 1;
-  if (webVal !== macVal) {
-    stats.mismatches.push({ path, web: webVal, macos: macVal });
+  if (webVal !== nativeVal) {
+    stats.mismatches.push({ path, web: webVal, native: nativeVal });
   }
 }
 
 const web = extractPayload(webLogPath);
-const mac = extractPayload(macLogPath);
+const native = extractPayload(nativeLogPath);
 
 const stats = {
   numericCount: 0,
@@ -123,13 +125,13 @@ const stats = {
   platformSpecific: []
 };
 
-compareTrees(web, mac, "", stats);
+compareTrees(web, native, "", stats);
 
 const summary = {
   passed: stats.mismatches.length === 0,
   toleranceNumeric: TOLERANCE_NUMERIC,
   webBackend: { backend: web.backend, jsEngine: web.jsEngine },
-  macosBackend: { backend: mac.backend, jsEngine: mac.jsEngine },
+  nativeBackend: { backend: native.backend, jsEngine: native.jsEngine },
   numericComparisons: stats.numericCount,
   exactComparisons: stats.exactCount,
   maxAbsDiff: Number(stats.maxAbsDiff.toFixed(6)),
@@ -137,7 +139,7 @@ const summary = {
   mismatches: stats.mismatches,
   platformSpecific: stats.platformSpecific,
   web,
-  macos: mac
+  native
 };
 
 writeFileSync(outPath, JSON.stringify(summary, null, 2) + "\n");

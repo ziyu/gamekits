@@ -1,10 +1,13 @@
 import { runPhysicsBodyCommandConformance } from "@gamekits/physics-core/testing";
 import { loadPhysics as load, type SurveyPhysics } from "@gamekits/nsh-profile/physics";
-import { observed } from "./observe";
+import { observed } from "../../../../fixtures/nsh-conformance/probes/observe";
 import { traverseCourse } from "./character";
 import { projectileField } from "./projectile";
 import { combatRange } from "./combat";
-import { contactIsland, spatialContract } from "./contract";
+import {
+  contactIsland,
+  spatialContract
+} from "../../../../fixtures/nsh-conformance/probes/contract";
 export const loadPhysics = () =>
   load({ actor: 1, cover: 2, projectile: 4, runner: 1, course: 2, dynamic: 4 });
 export type Transfer = Record<string, unknown>;

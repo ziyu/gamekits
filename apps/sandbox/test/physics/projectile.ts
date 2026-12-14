@@ -2,7 +2,7 @@ import type { PhysicsBackendAdapter } from "@gamekits/physics-core";
 import {
   createMultiplayerProjectileLabRuntime,
   type MultiplayerProjectileLabRuntime
-} from "../../../apps/sandbox/src/scenes/multiplayer-projectile-lab/runtime";
+} from "../../src/scenes/multiplayer-projectile-lab/runtime";
 async function advance(lab: MultiplayerProjectileLabRuntime, ms: number) {
   for (let t = 0; t < ms; t += 16) {
     lab.update(Math.min(16, ms - t));

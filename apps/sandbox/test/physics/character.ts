@@ -1,7 +1,7 @@
 import type { PhysicsBackendAdapter } from "@gamekits/physics-core";
-import { createCharacterControllerLab } from "../../../apps/sandbox/src/scenes/character-controller-lab/runtime";
-import { characterControllerLabIntent } from "../../../apps/sandbox/src/scenes/character-controller-lab/motor";
-import type { CharacterControllerLabStationId } from "../../../apps/sandbox/src/scenes/character-controller-lab/course";
+import { createCharacterControllerLab } from "../../src/scenes/character-controller-lab/runtime";
+import { characterControllerLabIntent } from "../../src/scenes/character-controller-lab/motor";
+import type { CharacterControllerLabStationId } from "../../src/scenes/character-controller-lab/course";
 
 export function traverseCourse(backend: PhysicsBackendAdapter<never>) {
   const lab = createCharacterControllerLab(backend);

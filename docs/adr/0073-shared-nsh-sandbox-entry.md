@@ -18,6 +18,8 @@ The original browser app is built for comparison from `451c53657cbd2ecb9cef4d27c
 
 On the same origin, Tiny Camp loads the original Web slot through the existing browser storage adapter when the NSH slot is absent. The original slot keeps its `sandbox` game identity. New saves use the NSH profile store and take precedence on subsequent loads.
 
+The application owns scenario-specific probes. Run `node scripts/nsh/probe.mjs apps/sandbox/test/blackglass.ts web` to package the browser probe or select `native` to execute the native probe. The host suite imports the same implementation through `test/test-domain.ts`. See [ADR 0069](0069-native-rapier-scenes.md) for cross-target replay commands.
+
 ## Consequences
 
 - A production Sandbox change is exercised through the same TSX controls on both targets.

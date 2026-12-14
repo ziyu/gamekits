@@ -8,8 +8,8 @@ function Probe() {
   );
   return (
     <View style={{ flex: 1, padding: 12 }}>
-      <Text testID="result">{report()}</Text>
       <Text>{report() === "pending" ? "running" : "finished"}</Text>
+      <Text testID="result">{report()}</Text>
     </View>
   );
 }

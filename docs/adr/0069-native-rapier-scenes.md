@@ -8,3 +8,5 @@ NSH 0.9.0 的原生应用 VM 不提供 WebAssembly。选择是把可信、锁定
 - 应用的 fixed tick、输入、碰撞后行为和 TSX 只有一份。后端以 capabilities 声明其范围，不支持的 query/shape 明确失败。原生序列化字节只对匹配 backend、维度、scene、格式版本的可信回放有效，不是交换格式。跨后端只传领域状态，在可重建的边界继续执行；不承诺从任意接触岛的 pose/velocity 重建 solver manifold、岛和 warm-start。
 - 私有快照同时检查领域 ID 表和 solver 字节。Native 使用版本标记与 CRC，先解码候选，再替换 live world；Web profile 对原 compat 的 byte snapshot 与 JSON 表加完整性校验，再交还原 adapter 恢复。拒绝异 backend、scene、维度或意外损坏时不替换 live world。完整性校验不是对外部文件的认证，不提供旧私有格式迁移。
 - 同一 crate 版本也不构成跨目标位确定性承诺。升级 npm 包、Cargo.lock、编译配置或 bridge ABI 必须用两套真实运行时比对离散输出、数值容差、资源释放和批开销。
+- 通用快照与释放门禁使用 `node scripts/nsh/replay.mjs run linux`（或 `macos`），依次执行 Web、原生、Web 回传。设置 `NSH_BROWSER` 指定 Chrome，`RAPIER_EVIDENCE` 指定结果目录。
+- 角色、战斗、弹体和同批通用命令、空间查询、接触岛对照由 `apps/sandbox/test/physics/` 装配。按顺序运行 `node apps/sandbox/test/replay.mjs web`、`node apps/sandbox/test/replay.mjs linux`、`node apps/sandbox/test/replay.mjs compare linux`。原生目标也可选 `macos`。

@@ -8,7 +8,7 @@
   },
   "capabilities": {},
   "entry": "./Replay.tsx",
-  "domain": "survey-replay",
+  "domain": "physics-replay",
   "domainEntry": "./replay-entry.ts",
   "testEntry": "./replay.test.tsx",
   "assets": "./incoming.mjs"

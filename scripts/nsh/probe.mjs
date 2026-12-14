@@ -3,13 +3,15 @@ import { execFileSync as exec } from "node:child_process";
 import { createRequire } from "node:module";
 import { createHash } from "node:crypto";
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { basename, extname, join, resolve } from "node:path";
 import { recastWasm, stageRecastAot } from "./recast-aot.mjs";
 const require = createRequire(import.meta.url),
   { build } = createRequire(require.resolve("vite/package.json"))("esbuild");
-const [mode, target] = process.argv.slice(2);
-if (!["wasm", "recast-aot", "blackglass"].includes(mode) || !["native", "web"].includes(target))
-  throw Error("probe.mjs wasm|recast-aot|blackglass native|web");
+const [entry, target] = process.argv.slice(2);
+const external = entry?.endsWith(".ts");
+if ((!external && !["wasm", "recast-aot"].includes(entry)) || !["native", "web"].includes(target))
+  throw Error("probe.mjs wasm|recast-aot|<recast-probe.ts> native|web");
+const mode = external ? basename(entry, extname(entry)) : entry;
 const cache = resolve(".nsh-cache"),
   stage = join(cache, "probes", mode, target),
   src = resolve("fixtures/nsh-conformance/probes");
@@ -22,7 +24,7 @@ for (const file of [
   )
 ])
   console.log("WASM SHA256", createHash("sha256").update(readFileSync(file)).digest("hex"), file);
-const useAot = mode === "recast-aot" || (mode === "blackglass" && target === "native");
+const useAot = mode === "recast-aot" || (external && target === "native");
 const aot = useAot ? stageRecastAot(stage) : undefined;
 if (aot) console.log("Recast AOT", aot.metadata);
 const list =
@@ -31,10 +33,9 @@ const list =
     : `[['recast',recast]]`;
 await build({
   stdin: {
-    contents:
-      mode === "blackglass"
-        ? `export {runBlackglass as run} from './blackglass';`
-        : `${mode === "wasm" ? "import {rapier} from './physics';" : ""}import {recast} from './navigation';
+    contents: external
+      ? `export {default as run} from ${JSON.stringify(resolve(entry))};`
+      : `${mode === "wasm" ? "import {rapier} from './physics';" : ""}import {recast} from './navigation';
 export async function run(){const out={WebAssembly:typeof WebAssembly,TextDecoder:typeof TextDecoder,atob:typeof atob,typed:typeof Float32Array,results:{}};
 for(const [name,probe] of ${list}){try{let result;const costs=[];for(let i=0;i<20;i++){const start=performance.now();const next=await probe();costs.push(performance.now()-start);if(i&&JSON.stringify(next)!==JSON.stringify(result))throw Error('session drift');result=next;}out.results[name]={sessions:20,result,p95ms:costs.sort((a,b)=>a-b)[18]};}catch(e){out.results[name]={error:String(e),cause:e.details?.cause??e.cause?.message};}}return out;}`,
     resolveDir: src

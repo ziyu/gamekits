@@ -1,9 +1,6 @@
 export * from "../src/nsh/domain";
 export { replayW1NshPlatformRides } from "./w1-platform-replay.nsh";
-export {
-  probeBlackglassBatch,
-  runBlackglass
-} from "../../../fixtures/nsh-conformance/probes/blackglass";
+export { probeBlackglassBatch, default as runBlackglass } from "./blackglass";
 export {
   replayAiLabOnNsh,
   replayNavigationLabOnNsh,

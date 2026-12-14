@@ -4,17 +4,17 @@ import {
   createRecastNavigationBackend,
   prepareRecastNavigationArtifact
 } from "@gamekits/navigation-recast";
-import { compileBlackglassTerrainNavMeshSource } from "../../../apps/sandbox/src/scenes/navigation-lab/backends/blackglass-terrain-navmesh";
-import { createBlackglassNavigationLayout } from "../../../apps/sandbox/src/scenes/navigation-lab/backends/blackglass-layout";
-import { NAVIGATION_LAB_PROFILES } from "../../../apps/sandbox/src/scenes/navigation-lab/scenario";
+import { compileBlackglassTerrainNavMeshSource } from "../src/scenes/navigation-lab/backends/blackglass-terrain-navmesh";
+import { createBlackglassNavigationLayout } from "../src/scenes/navigation-lab/backends/blackglass-layout";
+import { NAVIGATION_LAB_PROFILES } from "../src/scenes/navigation-lab/scenario";
 import { createUiRuntime } from "@gamekits/ui-core";
-import { createNavigationLabAppSession } from "../../../apps/sandbox/src/scenes/navigation-lab/app-session";
+import { createNavigationLabAppSession } from "../src/scenes/navigation-lab/app-session";
 import {
   BLACKGLASS_BASIN_SCENARIO,
   createBlackglassRecastNavigationLabBackendProvider
-} from "../../../apps/sandbox/src/scenes/navigation-lab/scenarios";
+} from "../src/scenes/navigation-lab/scenarios";
 
-export async function runBlackglass() {
+export default async function runBlackglass() {
   const backend = createBlackglassRecastNavigationLabBackendProvider();
   const start = performance.now();
   await backend.prepare?.();

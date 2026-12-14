@@ -8,14 +8,14 @@ import {
   type PhysicsBackendAdapter
 } from "@gamekits/physics-core";
 import { createKootaWorld } from "@gamekits/world-koota";
-import { createCombatRangeDataRegistry } from "../../../apps/sandbox/src/scenes/combat/data";
+import { createCombatRangeDataRegistry } from "../../src/scenes/combat/data";
 import {
   combatRangeRelationshipResolver,
   createCombatRangeBootstrapModule,
   createCombatRangeController,
   createCombatRangePresentationModule,
   createCombatRangeState
-} from "../../../apps/sandbox/src/scenes/combat/runtime";
+} from "../../src/scenes/combat/runtime";
 
 export function combatRange(backend: PhysicsBackendAdapter) {
   const dataRegistry = createCombatRangeDataRegistry(),
