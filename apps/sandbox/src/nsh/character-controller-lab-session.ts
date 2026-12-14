@@ -12,7 +12,7 @@ import { createInputRouter, type NormalizedInputEvent } from "@gamekits/input-co
 import type { PhysicsRotation } from "@gamekits/physics-core";
 import type { UiRuntime } from "@gamekits/ui-core";
 import { createNshInputSource, type NshInputSource } from "@gamekits/nsh-ui/input";
-import { loadPhysics, type SurveyPhysics } from "@gamekits/nsh-profile/physics";
+import { loadPhysics3d } from "@gamekits/nsh-profile/physics3d";
 import {
   characterControllerLabCourseOcclusionDistance,
   createCharacterControllerLabCameraController,
@@ -292,7 +292,6 @@ export function createCharacterControllerLabSession(options: {
   const inputRouter = createInputRouter();
   const cameraController = createCharacterControllerLabCameraController();
 
-  let physics: SurveyPhysics | undefined;
   let lab: CharacterControllerLabController | undefined;
   let snapshot: CharacterControllerLabSnapshot | undefined;
   let driver: WgpuGameDriver | undefined;
@@ -669,7 +668,7 @@ export function createCharacterControllerLabSession(options: {
                 fogRange: [45, 110, 0, 0]
               });
 
-            physics = await loadPhysics(GROUPS);
+            const physics = await loadPhysics3d(GROUPS);
             physicsImpl = physics.implementation;
             if (disposed) {
               resolveReady?.();

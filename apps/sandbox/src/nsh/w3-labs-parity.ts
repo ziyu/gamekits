@@ -1,5 +1,5 @@
 import { createUiRuntime } from "@gamekits/ui-core";
-import { loadPhysics } from "@gamekits/nsh-profile/physics";
+import { loadPhysics2d } from "@gamekits/nsh-profile/physics2d";
 import { createAiLabAppSession } from "../scenes/ai-lab/app-session";
 import { createMultiplayerProjectileLabRuntime } from "../scenes/multiplayer-projectile-lab/runtime";
 import { createNavigationLabAppSession } from "../scenes/navigation-lab/app-session";
@@ -45,7 +45,7 @@ export async function replayNavigationLabOnNsh() {
 }
 
 export async function replayProjectileLabOnNsh() {
-  const { two: physicsBackend, live } = await loadPhysics();
+  const { two: physicsBackend, live } = await loadPhysics2d();
   const before = live?.();
   const runtime = await createMultiplayerProjectileLabRuntime({ physicsBackend, latencyMs: 240 });
   let result;

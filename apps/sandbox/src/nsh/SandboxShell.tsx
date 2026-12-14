@@ -22,6 +22,7 @@ import { DevToolsOverlayNsh } from "@gamekits/devtools-ui/nsh";
 import { subscribeViewportStatus, ViewportApi, WgpuSurface } from "@gamekits/nsh-profile/wgpu";
 import {
   createSandboxShellController,
+  prepareScene,
   readLaunchSearch,
   openCombatLab,
   requireSandboxNshScene,
@@ -130,6 +131,8 @@ export function SandboxShell(): JSX.Element {
                     selected: selected(),
                     current: selected() ? "page" : false
                   }}
+                  onMouseEnter={() => prepareScene(scene.id)}
+                  onFocus={() => prepareScene(scene.id)}
                   onPress={() => {
                     if (activeSceneId() !== scene.id) {
                       activeSceneId.set(scene.id);

@@ -9,10 +9,7 @@ import {
 import type { ClockSnapshot, ClockRestoreInput } from "@gamekits/core";
 import { createHash } from "crypto";
 import { content } from "survey-content";
-import {
-  AUDIO_LAB_AUDIO_CONFIG as config,
-  AUDIO_LAB_IDS as ids
-} from "../../../apps/sandbox/src/scenes/audio-lab/audio-catalog";
+import { config, ids } from "./audio";
 import type { ServicePorts } from "./types";
 import { calibrate } from "./calibration";
 import type { SoundAction, SlotAction } from "./types";
@@ -52,8 +49,6 @@ export function createFieldServices(
     ...config,
     backend: ports.backend,
     random: () => 0.25,
-    music: config.music.filter((t) => t.id === ids.music.quietRuins),
-    sfx: config.sfx.filter((t) => t.id === ids.sfx.weapon || t.id === ids.sfx.beacon),
     onEvent: (e) => {
       log("voice", e);
     }

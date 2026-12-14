@@ -18,7 +18,7 @@ import {
   createSaveManager
 } from "../../packages/save/src/index.ts";
 import { createAssetManager } from "../../packages/asset/src/index.ts";
-import { createAudioLabWaveBytes } from "../../apps/sandbox/src/scenes/audio-lab/audio-assets.ts";
+import { fieldWave } from "../../fixtures/nsh-conformance/services/assets.mjs";
 
 const root = path.resolve(process.env.FIELD_EVIDENCE || ".nsh-cache/f4");
 const tmpDir = mkdtempSync(join(tmpdir(), "gamekits-f4-unit-"));
@@ -162,8 +162,8 @@ try {
   };
 
   // 3. Asset integrity, missing (404), corrupted (SHA-256 mismatch), and release diagnostics
-  const sampleId = "audio.lab.sfx.shot-a";
-  const goodBytes = createAudioLabWaveBytes(sampleId);
+  const sampleId = "field.pulseA";
+  const goodBytes = fieldWave(sampleId);
   const goodHash = createHash("sha256").update(goodBytes).digest("hex");
   const badBytes = new Uint8Array(goodBytes);
   badBytes[badBytes.length - 1] ^= 0xff;

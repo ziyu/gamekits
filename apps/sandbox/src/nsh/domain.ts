@@ -1,4 +1,5 @@
 import { createAppHost, createStandardDevToolsPanels, type AppHost } from "@gamekits/app-host";
+export { prepareScene } from "./prepare";
 import { createDevToolsRuntime, type DevToolsRuntime } from "@gamekits/devtools";
 import {
   createNshWgpuHostBridge,

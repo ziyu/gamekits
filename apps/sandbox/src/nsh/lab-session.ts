@@ -1,6 +1,6 @@
 import { createConfiguredAppHost, type AppHost } from "@gamekits/app-host";
 import type { DevToolsRuntime } from "@gamekits/devtools";
-import { loadPhysics } from "@gamekits/nsh-profile/physics";
+import { loadPhysics2d } from "@gamekits/nsh-profile/physics2d";
 import type { PlatformRuntime } from "@gamekits/platform-core";
 import type { UiRuntime } from "@gamekits/ui-core";
 import { combatRangeAppDefinition } from "../scenes/combat/app-definition";
@@ -18,7 +18,7 @@ export async function openCombatLab(options: {
   platform: PlatformRuntime;
   uiRuntime: UiRuntime;
 }): Promise<CombatLabSession> {
-  const { two: backend } = await loadPhysics({ actor: 1, cover: 2, projectile: 4 });
+  const { two: backend } = await loadPhysics2d({ actor: 1, cover: 2, projectile: 4 });
   const context: CombatRangeAppContext = { uiRuntime: options.uiRuntime };
   const { host } = createConfiguredAppHost({
     app: combatRangeAppDefinition,

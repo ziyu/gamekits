@@ -120,7 +120,7 @@ export function resolveTarget({ source, operation, target }) {
   const dataDirectory = storage ? "${dataDir}/" + storage : undefined;
   const features = [];
   if (viewport) features.push(viewport === "shader" ? "viewport-shader" : "viewport-wgpu");
-  if (physics.length) features.push("physics-rapier");
+  for (const dimension of new Set(physics)) features.push("physics-rapier" + dimension);
   if (storage) features.push("slot-files");
   if (capabilities.audio) features.push("pcm-output");
   if (navigation && target === "linux") features.push("navigation-detour");

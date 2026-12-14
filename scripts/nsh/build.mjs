@@ -65,8 +65,7 @@ env.CARGO_PROFILE_RUNNER_OPT_LEVEL = "1";
 const rust = resolve(cache, "rustup/toolchains/1.97.0-aarch64-apple-darwin/bin");
 if (!web && existsSync(rust)) env.PATH = `${rust}:${env.PATH}`;
 const bin = checkSdk(cache, target, env, nativeFeatures);
-const linuxHostPatch =
-  target === "linux" && nativeFeatures.length ? stageLinuxHost(cache, stage) : undefined;
+const linuxHostPatch = target === "linux" ? stageLinuxHost(cache, stage) : undefined;
 if (!web && nativeFeatures.length) {
   copyFileSync("scripts/nsh/locks/native.nsh.lock", `${stage}/nsh.lock`);
   for (const folder of ["rust", "rust-describe"]) {
@@ -101,7 +100,10 @@ const enable = (name) => {
   );
 };
 if (runtime.viewport) enable(runtime.viewport);
-if (runtime.physics?.length) enable("physics");
+for (const dimension of runtime.physics ?? []) enable("physics" + dimension);
+if (runtime.physics?.includes("2d") && runtime.physics.includes("3d")) {
+  profiles["@gamekits/nsh-profile/physics"] = resolve("scripts/nsh/profiles/physics.ts");
+}
 if (runtime.storage) enable("save");
 if (runtime.textExport) enable("text-export");
 if (manifest.capabilities.audio && runtime.storage) enable("services");
@@ -136,8 +138,10 @@ let domainMeta;
 if (domainEntry) {
   const domainOptions = {
     ...options,
-    entryPoints: [domainEntry],
-    outfile: resolve(stage, "domain.js"),
+    entryPoints: { domain: domainEntry },
+    outdir: stage,
+    splitting: web,
+    chunkNames: "chunks/[name]-[hash]",
     alias: { ...profiles, ...recastAot?.alias },
     external: [...external, ...Object.keys(assets)],
     loader: { ".wgsl": "text" },

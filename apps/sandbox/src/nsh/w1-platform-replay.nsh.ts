@@ -1,10 +1,10 @@
-import { loadPhysics } from "@gamekits/nsh-profile/physics";
+import { loadPhysics3d } from "@gamekits/nsh-profile/physics3d";
 import { characterControllerLabIntent } from "../scenes/character-controller-lab/motor";
 import { createCharacterControllerLab } from "../scenes/character-controller-lab/runtime";
 import { replayW1PlatformRides } from "./w1-platform-replay";
 
 export async function replayW1NshPlatformRides() {
-  const { three } = await loadPhysics();
+  const { three } = await loadPhysics3d();
   const lab = createCharacterControllerLab(
     three as Parameters<typeof createCharacterControllerLab>[0]
   );

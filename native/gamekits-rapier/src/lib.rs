@@ -1,7 +1,9 @@
 //! f32 single-threaded Rapier. The caller owns the clock and stable application ids.
 use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
 
+#[cfg(feature = "2d")]
 mod d2;
+#[cfg(feature = "3d")]
 mod d3;
 mod wire;
 
@@ -29,9 +31,11 @@ pub struct Scene(Box<dyn Solver>);
 impl Scene {
     pub fn new(dim: u32, gravity: [f32; 3]) -> Result<Self, String> {
         let engine: Box<dyn Solver> = match dim {
+            #[cfg(feature = "2d")]
             2 => Box::new(d2::World::new(gravity)),
+            #[cfg(feature = "3d")]
             3 => Box::new(d3::World::new(gravity)),
-            _ => return Err("Rapier dimension must be 2 or 3".into()),
+            _ => return Err("Rapier dimension unavailable in this build".into()),
         };
         WORLDS.fetch_add(1, Relaxed);
         Ok(Self(engine))

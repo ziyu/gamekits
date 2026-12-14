@@ -11,9 +11,9 @@ use std::sync::{
     atomic::{AtomicU32, AtomicU64, Ordering},
 };
 
-#[cfg(feature = "physics-rapier")]
+#[cfg(any(feature = "physics-rapier2d", feature = "physics-rapier3d"))]
 mod physics;
-#[cfg(feature = "physics-rapier")]
+#[cfg(any(feature = "physics-rapier2d", feature = "physics-rapier3d"))]
 use physics::RapierScene;
 #[cfg(all(feature = "pcm-output", any(target_os = "macos", target_os = "linux")))]
 mod pcm;
@@ -82,7 +82,7 @@ fn native(registry: &mut Registry) {
     registry.class::<pcm::PcmOutput>();
     #[cfg(feature = "slot-files")]
     registry.module::<slots::SlotFiles>();
-    #[cfg(feature = "physics-rapier")]
+    #[cfg(any(feature = "physics-rapier2d", feature = "physics-rapier3d"))]
     registry.class::<RapierScene>();
     #[cfg(feature = "navigation-detour")]
     registry.class::<detour_projection::DetourProjection>();

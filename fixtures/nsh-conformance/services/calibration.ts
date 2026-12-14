@@ -1,5 +1,5 @@
 import type { GameAudio } from "@gamekits/audio-core";
-import { AUDIO_LAB_IDS as ids } from "../../../apps/sandbox/src/scenes/audio-lab/audio-catalog";
+import { ids } from "./audio";
 // A reproducible set of operator inputs, not a virtual clock. The device and App Host keep running.
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 export async function calibrate(
