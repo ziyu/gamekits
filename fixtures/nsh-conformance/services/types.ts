@@ -1,15 +1,4 @@
-import type { AudioBackend } from "@gamekits/audio-core/backend";
-import type { SaveStore } from "@gamekits/save";
-export interface ServicePorts {
-  backend: AudioBackend;
-  store: SaveStore;
-  prepare(id: string, bytes: Uint8Array): Promise<void>;
-  release(id: string): void;
-  poll(): void;
-  meter(reset?: boolean): Record<string, unknown>;
-  closeStore(): Promise<void>;
-}
-export type ServicesProfile = (id: string) => ServicePorts;
+export type { ServicePorts } from "../../../scripts/nsh/profiles/service-ports";
 export type SoundAction =
   | "unlock"
   | "music"

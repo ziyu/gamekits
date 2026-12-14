@@ -1,0 +1,15 @@
+{
+  "name": "PhysicsParity",
+  "id": "org.gamekits.physicsparity",
+  "version": "0.1.0",
+  "build": 1,
+  "runtime": {
+    "physics": ["2d", "3d"]
+  },
+  "capabilities": {},
+  "entry": "../probes/Replay.tsx",
+  "domain": "survey-replay",
+  "domainEntry": "./entry.ts",
+  "testEntry": "../probes/replay.test.tsx",
+  "assets": "../probes/incoming.mjs"
+}

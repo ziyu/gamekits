@@ -10,6 +10,8 @@
     "build:three": "turbo run build --filter=three-demo",
     "build:physics2d": "turbo run build --filter=physics-2d-lab",
     "build:physics3d": "turbo run build --filter=physics-3d-lab",
+    "dev": "node scripts/nsh/build.mjs dev",
+    "nsh": "node scripts/nsh/build.mjs",
     "dev:sandbox": "corepack pnpm --filter=sandbox dev",
     "dev:multiplayer": "turbo run dev --filter=multiplayer-demo",
     "dev:outpost": "turbo run dev --filter=multiplayer-outpost-siege-demo",

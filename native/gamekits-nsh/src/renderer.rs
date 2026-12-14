@@ -1,18 +1,26 @@
 use nsh_core::JsonValue;
 use nsh_gpu::{GpuFrame, GpuRenderer};
-use std::sync::{Arc, atomic::Ordering};
-use viewport_wgpu::{Pipeline, ViewportRenderer};
+use std::sync::Arc;
+#[cfg(feature = "viewport-shader")]
+use std::sync::atomic::Ordering;
+#[cfg(feature = "viewport-shader")]
+use viewport_wgpu::Pipeline;
+#[cfg(feature = "viewport-wgpu")]
+use viewport_wgpu::ViewportRenderer;
 
+#[cfg(feature = "viewport-shader")]
 #[derive(Default)]
 pub struct Viewport {
     slot: Option<Arc<super::Slot>>,
     pipeline: Option<Pipeline>,
 }
+#[cfg(feature = "viewport-shader")]
 impl Drop for Viewport {
     fn drop(&mut self) {
         eprintln!("gamekits.viewport renderer dropped");
     }
 }
+#[cfg(feature = "viewport-shader")]
 impl GpuRenderer for Viewport {
     fn set_prop(&mut self, name: &str, value: Option<&JsonValue>) {
         if name == "slot" {
@@ -64,18 +72,21 @@ impl GpuRenderer for Viewport {
     }
 }
 
+#[cfg(feature = "viewport-wgpu")]
 #[derive(Default)]
 pub struct WgpuStageRenderer {
     slot: Option<Arc<super::viewport_host::WgpuSlot>>,
     renderer: Option<ViewportRenderer>,
 }
 
+#[cfg(feature = "viewport-wgpu")]
 impl Drop for WgpuStageRenderer {
     fn drop(&mut self) {
         eprintln!("gamekits.wgpu renderer dropped");
     }
 }
 
+#[cfg(feature = "viewport-wgpu")]
 impl GpuRenderer for WgpuStageRenderer {
     fn set_prop(&mut self, name: &str, value: Option<&JsonValue>) {
         if name == "slot" {

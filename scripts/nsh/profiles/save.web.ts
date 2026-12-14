@@ -1,28 +1,9 @@
-import {
-  createMemorySaveStore,
-  createPlatformStorageSaveStore,
-  type SaveStore
-} from "@gamekits/save";
+import { createMemorySaveStore, createPlatformStorageSaveStore } from "@gamekits/save";
 import { createIndexedDbSaveStore } from "@gamekits/save-indexeddb";
 import { createWebPlatform } from "@gamekits/platform-web";
 
-export type NshSaveProfileOptions = {
-  namespace: string;
-  legacyStoragePrefix?: string | undefined;
-  onDiagnostic?: (event: {
-    code: string;
-    slotId?: string;
-    message: string;
-    cause?: unknown;
-  }) => void;
-};
-
-export type NshSaveProfileStore = {
-  readonly kind: "indexeddb" | "memory" | "file";
-  readonly store: SaveStore;
-  readonly legacyStore?: SaveStore;
-  close(): Promise<void>;
-};
+import type { NshSaveProfileOptions, NshSaveProfileStore } from "./save-types";
+export type { NshSaveProfileOptions, NshSaveProfileStore } from "./save-types";
 
 export function createNshSaveStore(options: NshSaveProfileOptions): NshSaveProfileStore {
   const legacy =

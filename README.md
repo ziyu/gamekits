@@ -6,6 +6,9 @@ GameKits 是面向多个独立游戏复用的 TypeScript 游戏框架实验仓�
 
 ```bash
 corepack pnpm install
+corepack pnpm dev --app sandbox --target linux
+corepack pnpm nsh package --app survey --target web
+corepack pnpm nsh test --app relay --target linux
 corepack pnpm dev:sandbox
 corepack pnpm dev:game
 corepack pnpm test

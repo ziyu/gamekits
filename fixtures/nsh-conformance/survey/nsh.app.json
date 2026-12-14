@@ -1,0 +1,27 @@
+{
+  "name": "Survey",
+  "id": "org.gamekits.survey",
+  "version": "0.1.0",
+  "build": 1,
+  "window": {
+    "title": "Survey",
+    "width": 760,
+    "height": 560
+  },
+  "capabilities": {
+    "application": true,
+    "windows": true,
+    "audio": true
+  },
+  "runtime": {
+    "viewport": "shader",
+    "physics": ["2d", "3d"],
+    "storage": "field-instrument"
+  },
+  "entry": "./App.tsx",
+  "domainEntry": "../scene/game.ts",
+  "domain": "survey-domain",
+  "assets": "../services/assets.mjs",
+  "declarations": ["../shaders.d.ts", "../services/content.d.ts"],
+  "testEntry": "../scene/controls.test.tsx"
+}

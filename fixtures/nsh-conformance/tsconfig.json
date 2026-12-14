@@ -1,9 +1,0 @@
-{
-  "extends": "../../.nsh-cache/types.json",
-  "include": [
-    "**/*.ts",
-    "**/*.tsx",
-    "../../packages/nsh-ui/src/**/*.tsx",
-    "../../scripts/nsh/profiles/*.ts"
-  ]
-}

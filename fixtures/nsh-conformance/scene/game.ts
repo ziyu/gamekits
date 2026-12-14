@@ -7,11 +7,11 @@ import { createInputRouter } from "@gamekits/input-core";
 import { createUiRuntime, type UiFocusScope } from "@gamekits/ui-core";
 import shader from "./mesh.wgsl";
 import { instrumentPhysics, FIXED_MS } from "./physics";
-import type { SurveyPhysics } from "survey-physics";
-import { servicesProfile } from "survey-services";
+import type { SurveyPhysics } from "@gamekits/nsh-profile/physics";
+import { servicesProfile } from "@gamekits/nsh-profile/services";
 import { createFieldServices } from "../services/field-services";
-export { loadPhysics } from "survey-physics";
-export type { SurveyPhysics } from "survey-physics";
+export { loadPhysics } from "@gamekits/nsh-profile/physics";
+export type { SurveyPhysics } from "@gamekits/nsh-profile/physics";
 
 const Pose = defineComponent({ id: "survey.pose", create: () => ({ angle: 0.4 }) });
 export function createSurvey(

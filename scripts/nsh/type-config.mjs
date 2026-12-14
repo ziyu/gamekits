@@ -1,51 +1,48 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-// NSH owns its generated declarations. Resolve shared source packages with the existing workspace paths.
-export function writeTypeConfig(cache) {
-  const paths = JSON.parse(readFileSync("tsconfig.base.json")).compilerOptions.paths;
-  const webTypes = existsSync(resolve(cache, "apps/web/sandbox/.nsh/types/nsh/index.d.ts"))
-    ? ".nsh-cache/apps/web/sandbox/.nsh/types"
-    : ".nsh-cache/apps/web/survey/.nsh/types";
-  const nativeTarget = process.platform === "linux" ? "linux" : "macos";
-  const nativeRoot = `apps/${nativeTarget}`;
-  const nativeTypes = existsSync(resolve(cache, nativeRoot, "sandbox/.nsh/types/gamekits-nsh.d.ts"))
-    ? `.nsh-cache/${nativeRoot}/sandbox/.nsh/types`
-    : `.nsh-cache/${nativeRoot}/survey/.nsh/types`;
+// An app, target and mode share the SDK declarations produced in their own staging directory.
+export function writeTypeConfig(stage, plan, profiles, assets) {
+  const base = resolve("tsconfig.base.json");
+  const paths = JSON.parse(readFileSync(base, "utf8")).compilerOptions.paths;
+  const sdk = resolve(stage, ".nsh/types");
   Object.assign(paths, {
-    nsh: [`${webTypes}/nsh/index.d.ts`],
-    "nsh/*": [`${webTypes}/nsh/*.d.ts`],
-    "gamekits-nsh": [`${nativeTypes}/gamekits-nsh.d.ts`],
+    nsh: [sdk + "/nsh/index.d.ts"],
+    "nsh/*": [sdk + "/nsh/*.d.ts"],
+    "gamekits-nsh": [sdk + "/gamekits-nsh.d.ts"],
+    "fs/promises": [sdk + "/fs/promises.d.ts"],
     "@gamekits/nsh-ui": ["packages/nsh-ui/src/index.ts"],
-    "@gamekits/nsh-ui/input": ["packages/nsh-ui/src/input/nsh-input-source.ts"],
     "@gamekits/devtools-ui/nsh": ["packages/devtools-ui/src/nsh/index.ts"],
-    "@gamekits/nsh-profile": ["scripts/nsh/profiles/web.ts"],
-    "@gamekits/nsh-profile/wgpu": ["scripts/nsh/profiles/wgpu.web.ts"],
-    "@gamekits/nsh-profile/physics": ["scripts/nsh/profiles/physics.web.ts"],
-    "@gamekits/nsh-profile/services": ["scripts/nsh/profiles/services.web.ts"],
-    "@gamekits/nsh-profile/launch": ["scripts/nsh/profiles/launch.ts"],
-    "@gamekits/nsh-profile/save": ["scripts/nsh/profiles/save.web.ts"],
-    "@gamekits/nsh-profile/text-export": ["scripts/nsh/profiles/text-export.web.ts"],
-    "sandbox-domain": ["apps/sandbox/src/nsh/domain.ts"],
-    "survey-services": ["scripts/nsh/profiles/services.web.ts"],
-    "fs/promises": [`${nativeTypes}/fs/promises.d.ts`],
-    "survey-replay": ["fixtures/nsh-conformance/probes/replay-entry.ts"],
-    "survey-domain": ["fixtures/nsh-conformance/scene/game.ts"]
+    ...Object.fromEntries(Object.entries(profiles).map(([key, path]) => [key, [path]])),
+    ...(plan.domainEntry ? { [plan.domain]: [plan.domainEntry] } : {}),
+    ...Object.fromEntries(
+      Object.entries(assets)
+        .filter(([, path]) => path.endsWith(".json"))
+        .map(([key, path]) => [key, [resolve(stage, path)]])
+    )
   });
+  const files = [
+    sdk + "/nsh/globals.d.ts",
+    resolve(stage, "App.tsx"),
+    ...plan.declarations,
+    ...plan.probes,
+    plan.domainEntry,
+    plan.testEntry
+  ].filter(Boolean);
   writeFileSync(
-    resolve(cache, "types.json"),
+    resolve(stage, "types.json"),
     JSON.stringify(
       {
-        extends: "../tsconfig.base.json",
+        extends: base,
         compilerOptions: {
-          baseUrl: "..",
           jsx: "preserve",
           jsxImportSource: "nsh",
           composite: false,
+          allowImportingTsExtensions: true,
           noEmit: true,
           paths
         },
-        files: [`../${webTypes}/nsh/globals.d.ts`, "../fixtures/nsh-conformance/shaders.d.ts"]
+        files
       },
       null,
       2

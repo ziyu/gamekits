@@ -1,7 +1,7 @@
 import { signal, Text, View } from "nsh";
 import { Dialog, Input } from "nsh/base";
 import { GameViewport } from "@gamekits/nsh-ui";
-import { Frames, Surface } from "@gamekits/nsh-profile";
+import { Frames, Surface } from "@gamekits/nsh-profile/shader";
 import { createSurvey, loadPhysics, type SurveyPhysics } from "survey-domain";
 import { FieldPanel } from "../services/FieldPanel";
 

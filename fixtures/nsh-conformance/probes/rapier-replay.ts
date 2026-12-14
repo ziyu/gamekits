@@ -7,7 +7,7 @@ import type {
   PhysicsDimension
 } from "@gamekits/physics-core";
 import type { BridgeTiming } from "../../../packages/physics-rapier-native/src";
-import type { SurveyPhysics } from "survey-physics";
+import type { SurveyPhysics } from "@gamekits/nsh-profile/physics";
 const seed = "f3-rapier-lab/1",
   dt = 1000 / 60;
 export interface Portable {

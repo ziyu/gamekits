@@ -1,11 +1,11 @@
 use nsh_core::prelude::*;
 #[cfg(feature = "navigation-detour")]
 mod detour_projection;
-#[cfg(feature = "viewport-wgpu")]
+#[cfg(any(feature = "viewport-shader", feature = "viewport-wgpu"))]
 use nsh_gpu::GpuRegistry;
-#[cfg(feature = "viewport-wgpu")]
+#[cfg(feature = "viewport-shader")]
 use std::collections::HashMap;
-#[cfg(feature = "viewport-wgpu")]
+#[cfg(feature = "viewport-shader")]
 use std::sync::{
     Arc, LazyLock, Mutex,
     atomic::{AtomicU32, AtomicU64, Ordering},
@@ -20,30 +20,30 @@ mod pcm;
 #[cfg(feature = "slot-files")]
 mod slots;
 
-#[cfg(feature = "viewport-wgpu")]
+#[cfg(any(feature = "viewport-shader", feature = "viewport-wgpu"))]
 mod renderer;
 #[cfg(feature = "viewport-wgpu")]
 mod viewport_host;
 
 // Each mount receives a unique mailbox. Only the complete latest pose crosses threads;
 // no JS storage, window, surface, queue or per-frame event is retained by the plugin.
-#[cfg(feature = "viewport-wgpu")]
+#[cfg(feature = "viewport-shader")]
 static NEXT: AtomicU32 = AtomicU32::new(1);
-#[cfg(feature = "viewport-wgpu")]
+#[cfg(feature = "viewport-shader")]
 struct Slot {
     program: String,
     vertices: u32,
     pose: AtomicU64,
 }
-#[cfg(feature = "viewport-wgpu")]
+#[cfg(feature = "viewport-shader")]
 static VIEWS: LazyLock<Mutex<HashMap<u32, Arc<Slot>>>> = LazyLock::new(Default::default);
 
-#[cfg(feature = "viewport-wgpu")]
+#[cfg(feature = "viewport-shader")]
 /// Mailboxes for the optional native triangle viewport.
 #[module]
 pub struct Frames;
 
-#[cfg(feature = "viewport-wgpu")]
+#[cfg(feature = "viewport-shader")]
 #[module]
 impl Frames {
     /// Binds one immutable draw program to a new viewport generation.
@@ -86,10 +86,10 @@ fn native(registry: &mut Registry) {
     registry.class::<RapierScene>();
     #[cfg(feature = "navigation-detour")]
     registry.class::<detour_projection::DetourProjection>();
+    #[cfg(feature = "viewport-shader")]
+    registry.module::<Frames>().gpu_renderer("gamekits.viewport", renderer::Viewport::default);
     #[cfg(feature = "viewport-wgpu")]
     registry
-        .module::<Frames>()
         .module::<viewport_host::ViewportHost>()
-        .gpu_renderer("gamekits.viewport", renderer::Viewport::default)
         .gpu_renderer("gamekits.wgpu", renderer::WgpuStageRenderer::default);
 }

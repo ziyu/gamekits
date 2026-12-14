@@ -1,6 +1,6 @@
 import { mount, signal, Text, View } from "nsh";
 import { loadPhysics, recordReplay, type Transfer } from "survey-replay";
-import portable from "./incoming.json";
+import portable from "replay-data";
 function App() {
   const message = signal("running"),
     report = signal("");

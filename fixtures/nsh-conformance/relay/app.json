@@ -1,7 +1,0 @@
-{
-  "name": "Relay",
-  "id": "org.gamekits.relay",
-  "version": "0.1.0",
-  "build": 1,
-  "web": { "history": false }
-}

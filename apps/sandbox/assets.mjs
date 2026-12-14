@@ -1,10 +1,16 @@
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import manifest from "../../apps/sandbox/src/scenes/ai-lab/art/manifest.json" with { type: "json" };
-import pins from "./pins.json" with { type: "json" };
+import manifest from "./src/scenes/ai-lab/art/manifest.json" with { type: "json" };
+import pins from "../../scripts/nsh/pins.json" with { type: "json" };
+import { stageAudio } from "../../scripts/nsh/audio-content.mjs";
+import {
+  AUDIO_LAB_ASSET_IDS,
+  createAudioLabWaveBytes
+} from "./src/scenes/audio-lab/audio-assets.ts";
 
-export function stageAiArt(source, stage) {
+export function stageAssets(stage, source) {
+  stageAudio(stage, AUDIO_LAB_ASSET_IDS, createAudioLabWaveBytes);
   if (manifest.source !== pins.gamekits)
     throw new Error("AI Lab art source differs from the frozen Web pin");
   const directory = resolve(stage, "ai-art");
@@ -26,4 +32,5 @@ export function stageAiArt(source, stage) {
     resolve(stage, "ai-art.ts"),
     `${imports.join("\n")}\nexport const textures = {${textures.join(", ")}};\n`
   );
+  return { "sandbox-ai-art": "./ai-art.ts", "sandbox-audio-content": "./audio-content.ts" };
 }

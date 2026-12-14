@@ -1,6 +1,6 @@
 import { createWebAudioBackend } from "@gamekits/audio-core/backend";
 import { createIndexedDbSaveStore } from "@gamekits/save-indexeddb";
-import type { ServicesProfile } from "../../../fixtures/nsh-conformance/services/types";
+import type { ServicesProfile } from "./service-ports";
 
 export const servicesProfile: ServicesProfile = (id) => {
   const store = createIndexedDbSaveStore({

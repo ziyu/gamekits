@@ -11,7 +11,8 @@ import {
 import { createEventBus } from "@gamekits/event-bus";
 import { createGame } from "@gamekits/game-runtime";
 import { createInputRouter, type NormalizedInputEvent } from "@gamekits/input-core";
-import { createNshPlatform, type NshPlatformRuntime } from "@gamekits/platform-nsh";
+import type { NshPlatformRuntime } from "@gamekits/platform-nsh";
+import { createTargetPlatform } from "@gamekits/nsh-profile/platform";
 import { createUiRuntime, type UiRuntime } from "@gamekits/ui-core";
 import { createKootaWorld } from "@gamekits/world-koota";
 import { createNshInputSource, type NshInputSource } from "@gamekits/nsh-ui/input";
@@ -37,17 +38,6 @@ import {
   type CharacterControllerLabSession,
   type CharacterControllerLabUiState
 } from "./character-controller-lab-session";
-export { replayW1NshPlatformRides } from "./w1-platform-replay.nsh";
-export {
-  probeBlackglassBatch,
-  runBlackglass
-} from "../../../../fixtures/nsh-conformance/probes/blackglass";
-export {
-  replayAiLabOnNsh,
-  replayNavigationLabOnNsh,
-  replayProjectileLabOnNsh
-} from "./w3-labs-parity";
-export { measureAiLab, measureBlackglass, type BlackglassTiming } from "./w4-performance";
 export { createAiLabAppSession } from "../scenes/ai-lab/app-session";
 export { AI_LAB_STRESS_MAX_OPTIONS } from "../scenes/ai-lab/stress-test";
 export {
@@ -190,17 +180,13 @@ export function createSandboxShellController(options: {
   viewportApi: NshWgpuViewportApi & { liveCount(): number };
   subscribeStatus: (slot: number, listener: (status: WgpuRendererStatus) => void) => () => void;
   onChange: () => void;
-  os?: string;
 }): SandboxShellController {
   const uiRuntime = createUiRuntime();
   const devtools = createDevToolsRuntime({
     profilerBudgetMs: 16.7,
     traceLimit: 120
   });
-  const platform = createNshPlatform({
-    os: options.os ?? "web",
-    appInfo: { id: "org.gamekits.sandbox", name: "GameKits Sandbox", version: "0.1.0" }
-  });
+  const platform = createTargetPlatform();
 
   for (const panel of createStandardDevToolsPanels({})) {
     devtools.registerPanel(panel);

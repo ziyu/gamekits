@@ -1,21 +1,14 @@
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import {
-  AUDIO_LAB_ASSET_IDS as ids,
-  createAudioLabWaveBytes
-} from "../../apps/sandbox/src/scenes/audio-lab/audio-assets.ts";
-// Offline authoring only. Both runtime backends consume these exact packaged samples.
-export function stageAudio(
-  stage,
-  keys = ["quietRuins", "shotA", "shotB", "beacon", "scoutLine", "operatorLine"]
-) {
+// Offline authoring only. Both backends consume the packaged samples.
+export function stageAudio(stage, ids, createWaveBytes) {
   const rows = [],
     imports = [];
   mkdirSync(join(stage, "audio"), { recursive: true });
-  for (const key of keys) {
+  for (const key of Object.keys(ids)) {
     const id = ids[key],
-      bytes = createAudioLabWaveBytes(id),
+      bytes = createWaveBytes(id),
       file = `audio/${key}.wav`,
       hash = createHash("sha256").update(bytes).digest("hex");
     writeFileSync(join(stage, file), bytes);

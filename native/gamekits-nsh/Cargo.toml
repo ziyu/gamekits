@@ -6,6 +6,7 @@ publish = false
 
 [features]
 default = []
+viewport-shader = ["dep:nsh-gpu", "dep:viewport-wgpu"]
 viewport-wgpu = ["dep:nsh-gpu", "dep:viewport-wgpu", "dep:serde", "dep:serde_json"]
 physics-rapier = ["dep:gamekits-rapier"]
 navigation-detour = ["dep:cc"]

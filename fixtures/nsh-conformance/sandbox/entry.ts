@@ -1,5 +1,5 @@
 import { runPhysicsBodyCommandConformance } from "@gamekits/physics-core/testing";
-import { loadPhysics as load, type SurveyPhysics } from "survey-physics";
+import { loadPhysics as load, type SurveyPhysics } from "@gamekits/nsh-profile/physics";
 import { observed } from "./observe";
 import { traverseCourse } from "./character";
 import { projectileField } from "./projectile";
@@ -7,7 +7,8 @@ import { combatRange } from "./combat";
 import { contactIsland, spatialContract } from "./contract";
 export const loadPhysics = () =>
   load({ actor: 1, cover: 2, projectile: 4, runner: 1, course: 2, dynamic: 4 });
-export async function recordReplay(p: SurveyPhysics) {
+export type Transfer = Record<string, unknown>;
+export async function recordReplay(p: SurveyPhysics, _portable?: Transfer) {
   const native = !!p.live;
   const results: Record<string, unknown> = {},
     measurements: Record<string, unknown> = {};

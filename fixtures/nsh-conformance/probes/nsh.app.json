@@ -1,0 +1,15 @@
+{
+  "name": "RapierReplay",
+  "id": "org.gamekits.rapierreplay",
+  "version": "0.1.0",
+  "build": 1,
+  "runtime": {
+    "physics": ["2d", "3d"]
+  },
+  "capabilities": {},
+  "entry": "./Replay.tsx",
+  "domain": "survey-replay",
+  "domainEntry": "./replay-entry.ts",
+  "testEntry": "./replay.test.tsx",
+  "assets": "./incoming.mjs"
+}

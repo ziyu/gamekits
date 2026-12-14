@@ -1,6 +1,6 @@
 import { PcmOutput } from "gamekits-nsh";
 import { createPcmBackend } from "../../../native/gamekits-audio/ts/backend";
-import type { ServicesProfile } from "../../../fixtures/nsh-conformance/services/types";
+import type { ServicesProfile } from "./service-ports";
 import { openSlotStore } from "./slot-store.native";
 export const servicesProfile: ServicesProfile = () => ({
   ...createPcmBackend(new PcmOutput()),

@@ -8,7 +8,8 @@ const dir = resolve(process.env.RAPIER_EVIDENCE || ".nsh-cache/f3-rapier");
 mkdirSync(dir, { recursive: true });
 const [action = "run", extra, nativeTarget = "macos"] = process.argv.slice(2);
 function execute(target, label, incoming, operation = "replay") {
-  const args = ["scripts/nsh/build.mjs", "survey", target, operation, "-v"];
+  const app = operation === "replay" ? "probes" : "fixtures/nsh-conformance/sandbox";
+  const args = ["scripts/nsh/build.mjs", app, target, "test", "-v"];
   if (target === "web")
     args.push(
       "--browser",

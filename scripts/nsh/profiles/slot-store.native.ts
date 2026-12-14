@@ -4,10 +4,10 @@ import { SlotFiles } from "gamekits-nsh";
 import { createNshPlatformSaveStore } from "@gamekits/platform-nsh";
 import type { PlatformFileSaveStoreDiagnostic } from "@gamekits/save";
 
-export const slotDirectory = "${dataDir}/field-instrument";
+import { dataDirectory } from "@gamekits/nsh-profile/target";
 
 export function openSlotStore(
-  directory = slotDirectory,
+  directory = dataDirectory,
   onDiagnostic?: (event: PlatformFileSaveStoreDiagnostic) => void
 ) {
   return createNshPlatformSaveStore({

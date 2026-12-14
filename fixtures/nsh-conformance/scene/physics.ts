@@ -1,5 +1,5 @@
 import type { PhysicsScene, PhysicsQuaternion } from "@gamekits/physics-core";
-import type { SurveyPhysics } from "survey-physics";
+import type { SurveyPhysics } from "@gamekits/nsh-profile/physics";
 
 export const FIXED_MS = 1000 / 60;
 export function instrumentPhysics(physics: SurveyPhysics) {

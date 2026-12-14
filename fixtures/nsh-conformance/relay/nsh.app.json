@@ -1,0 +1,30 @@
+{
+  "name": "Relay",
+  "id": "org.gamekits.relay",
+  "version": "0.1.0",
+  "build": 1,
+  "web": {
+    "history": false
+  },
+  "window": {
+    "title": "Relay",
+    "width": 680,
+    "height": 500
+  },
+  "capabilities": {
+    "application": true,
+    "windows": true,
+    "audio": true
+  },
+  "runtime": {
+    "viewport": "shader",
+    "physics": ["2d", "3d"],
+    "storage": "field-instrument"
+  },
+  "entry": "./App.tsx",
+  "domainEntry": "../scene/game.ts",
+  "domain": "survey-domain",
+  "assets": "../services/assets.mjs",
+  "declarations": ["../shaders.d.ts", "../services/content.d.ts"],
+  "testEntry": "../scene/controls.test.tsx"
+}

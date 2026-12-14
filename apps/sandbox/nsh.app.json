@@ -5,23 +5,32 @@
   "build": 1,
   "entry": "./src/nsh/App.tsx",
   "domainEntry": "./src/nsh/domain.ts",
-  "testEntry": "./src/nsh/sandbox-shell.test.tsx",
-  "probeEntries": [
-    "./src/nsh/W1ParityProbe.tsx",
-    "./src/nsh/W2ParityProbe.tsx",
-    "./src/nsh/W3ParityProbe.tsx"
-  ],
-  "recastAot": true,
-  "recastDetour": true,
-  "nativeFeatures": ["viewport-wgpu", "physics-rapier", "pcm-output", "slot-files"],
+  "domain": "sandbox-domain",
+  "window": {
+    "title": "GameKits Sandbox",
+    "width": 1280,
+    "height": 800
+  },
+  "runtime": {
+    "viewport": "wgpu",
+    "physics": ["2d", "3d"],
+    "navigation": "recast",
+    "storage": "sandbox",
+    "textExport": true
+  },
   "capabilities": {
     "application": true,
     "windows": true,
     "audio": true,
-    "clipboard": true,
-    "fs": {
-      "read": ["${dataDir}/sandbox"],
-      "write": ["${dataDir}/sandbox"]
-    }
-  }
+    "clipboard": true
+  },
+  "assets": "./assets.mjs",
+  "declarations": ["./src/nsh/ai-art.d.ts", "./src/nsh/audio-content.d.ts"],
+  "testEntry": "./src/nsh/sandbox-shell.test.tsx",
+  "testDomainEntry": "./src/nsh/test-domain.ts",
+  "probeEntries": [
+    "./src/nsh/W1ParityProbe.tsx",
+    "./src/nsh/W2ParityProbe.tsx",
+    "./src/nsh/W3ParityProbe.tsx"
+  ]
 }
