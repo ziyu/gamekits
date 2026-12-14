@@ -15,7 +15,6 @@ export type SandboxSceneShellMeta = {
   readonly description: string;
   readonly capabilities: readonly string[];
   readonly defaultRenderMode: "2d" | "3d";
-  readonly accentRgba: readonly [number, number, number, number];
 };
 
 export const DEFAULT_SANDBOX_NSH_SCENE_ID: SandboxNshSceneId = "tiny-camp";
@@ -27,8 +26,7 @@ export const SANDBOX_NSH_SCENES: readonly SandboxSceneShellMeta[] = [
     title: "Tiny Camp",
     description: "Cross-module camp simulation",
     capabilities: ["Data", "Asset", "TCA", "GAS", "Renderer"],
-    defaultRenderMode: "2d",
-    accentRgba: [0.27, 0.78, 0.56, 1]
+    defaultRenderMode: "2d"
   },
   {
     id: "combat",
@@ -36,8 +34,7 @@ export const SANDBOX_NSH_SCENES: readonly SandboxSceneShellMeta[] = [
     title: "Combat Range",
     description: "Physical delivery proving ground",
     capabilities: ["Combat", "Physics", "GAS", "World", "Data"],
-    defaultRenderMode: "2d",
-    accentRgba: [0.92, 0.39, 0.34, 1]
+    defaultRenderMode: "2d"
   },
   {
     id: "audio-lab",
@@ -45,8 +42,7 @@ export const SANDBOX_NSH_SCENES: readonly SandboxSceneShellMeta[] = [
     title: "Audio Lab",
     description: "Game audio domain verification console",
     capabilities: ["Music", "SFX", "Dialogue", "Mix", "Spatial"],
-    defaultRenderMode: "2d",
-    accentRgba: [0.35, 0.67, 0.96, 1]
+    defaultRenderMode: "2d"
   },
   {
     id: "animator-lab",
@@ -54,8 +50,7 @@ export const SANDBOX_NSH_SCENES: readonly SandboxSceneShellMeta[] = [
     title: "Animator Lab",
     description: "Semantic state, one-shot, marker, and phase playback bay",
     capabilities: ["Graph", "Layer", "One-shot", "Marker", "Phase Seek"],
-    defaultRenderMode: "2d",
-    accentRgba: [0.95, 0.68, 0.25, 1]
+    defaultRenderMode: "2d"
   },
   {
     id: "character-controller-lab",
@@ -72,8 +67,7 @@ export const SANDBOX_NSH_SCENES: readonly SandboxSceneShellMeta[] = [
       "Coyote + Buffer",
       "Dive + Stagger"
     ],
-    defaultRenderMode: "3d",
-    accentRgba: [0.42, 0.85, 0.92, 1]
+    defaultRenderMode: "3d"
   },
   {
     id: "ai-lab",
@@ -81,8 +75,7 @@ export const SANDBOX_NSH_SCENES: readonly SandboxSceneShellMeta[] = [
     title: "AI Lab",
     description: "Utility decisions, interruption policy, memory, and budget pressure",
     capabilities: ["Utility", "Memory", "Task", "Intent", "Scheduler"],
-    defaultRenderMode: "2d",
-    accentRgba: [0.76, 0.52, 0.96, 1]
+    defaultRenderMode: "2d"
   },
   {
     id: "navigation-lab",
@@ -90,8 +83,7 @@ export const SANDBOX_NSH_SCENES: readonly SandboxSceneShellMeta[] = [
     title: "Navigation Lab",
     description: "Ashen Ford terrain, route choices, and replaceable backends",
     capabilities: ["Game Terrain", "Path", "Route Field", "Backend Provider", "Obstacles"],
-    defaultRenderMode: "2d",
-    accentRgba: [0.32, 0.82, 0.72, 1]
+    defaultRenderMode: "2d"
   },
   {
     id: "multiplayer-projectile-lab",
@@ -108,8 +100,7 @@ export const SANDBOX_NSH_SCENES: readonly SandboxSceneShellMeta[] = [
       "Authority",
       "Remote Playback"
     ],
-    defaultRenderMode: "2d",
-    accentRgba: [0.96, 0.56, 0.32, 1]
+    defaultRenderMode: "2d"
   }
 ];
 

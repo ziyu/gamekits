@@ -25,12 +25,12 @@
     "clipboard": true
   },
   "assets": "./assets.mjs",
-  "declarations": ["./src/nsh/ai-art.d.ts", "./src/nsh/audio-content.d.ts"],
-  "testEntry": "./src/nsh/sandbox-shell.test.tsx",
-  "testDomainEntry": "./src/nsh/test-domain.ts",
+  "declarations": ["./src/scenes/ai-lab/ai-art.d.ts", "./src/scenes/audio-lab/audio-content.d.ts"],
+  "testEntry": "./test/sandbox-shell.test.tsx",
+  "testDomainEntry": "./test/test-domain.ts",
   "probeEntries": [
-    "./src/nsh/W1ParityProbe.tsx",
-    "./src/nsh/W2ParityProbe.tsx",
-    "./src/nsh/W3ParityProbe.tsx"
+    "./test/W1ParityProbe.tsx",
+    "./test/W2ParityProbe.tsx",
+    "./test/W3ParityProbe.tsx"
   ]
 }

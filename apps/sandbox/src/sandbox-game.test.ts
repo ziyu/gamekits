@@ -12,8 +12,8 @@ import {
   Selectable,
   SANDBOX_SAVE_CONTRIBUTOR_ID,
   SANDBOX_SAVE_SLOT_ID
-} from "./sandbox-game";
-import type { SandboxSaveData } from "./sandbox-game";
+} from "./scenes/tiny-camp/game";
+import type { SandboxSaveData } from "./scenes/tiny-camp/game";
 
 type TestSandboxRuntimeOptions = Omit<
   Parameters<typeof createSandboxRuntime>[0],

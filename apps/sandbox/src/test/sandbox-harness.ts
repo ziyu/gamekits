@@ -17,7 +17,7 @@ import {
   type SandboxRuntime,
   type SandboxSnapshot,
   type SandboxSnapshotOptions
-} from "../sandbox-game";
+} from "../scenes/tiny-camp/game";
 
 export type SandboxTestHarnessOptions = {
   seed?: string;

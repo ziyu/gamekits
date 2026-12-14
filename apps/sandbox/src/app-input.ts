@@ -1,6 +1,6 @@
 import { clientToViewportPoint } from "@gamekits/camera-core";
 import type { InputBinding, InputRouter, NormalizedInputEvent } from "@gamekits/input-core";
-import { SANDBOX_RENDER_SIZE, type SandboxRuntime } from "./game";
+import { SANDBOX_RENDER_SIZE, type SandboxRuntime } from "./scenes/tiny-camp/game";
 import type { UiRuntime } from "@gamekits/ui-core";
 
 export const SANDBOX_SCENE_CLICK_ACTION_ID = "scene.click";

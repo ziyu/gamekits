@@ -7,7 +7,15 @@
   },
   "files": ["src/nsh/scene-catalog.ts"],
   "include": ["src"],
-  "exclude": ["src/nsh"],
+  "exclude": [
+    "src/nsh",
+    "src/scenes/*/*View.tsx",
+    "src/scenes/*/session*.ts",
+    "src/scenes/tiny-camp/drawing.ts",
+    "src/scenes/tiny-camp/preview.ts",
+    "src/scenes/character-controller-lab/render.ts",
+    "src/scenes/ai-lab/ai-habitat.ts"
+  ],
   "references": [
     { "path": "../../packages/camera-core" },
     { "path": "../../packages/character-controller" },

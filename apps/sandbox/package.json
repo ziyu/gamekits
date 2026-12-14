@@ -6,7 +6,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json --noEmit && cd ../.. && node scripts/nsh/build.mjs sandbox web build",
     "dev": "cd ../.. && node scripts/nsh/build.mjs sandbox web dev --host 127.0.0.1 --port 5173",
-    "test": "vitest run --root ../.. --config vitest.config.ts apps/sandbox/src --passWithNoTests",
+    "test": "vitest run --root ../.. --config vitest.config.ts apps/sandbox/src apps/sandbox/test --passWithNoTests",
     "lint": "oxlint ."
   },
   "dependencies": {
