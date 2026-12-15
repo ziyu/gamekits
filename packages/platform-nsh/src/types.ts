@@ -6,7 +6,6 @@ import type {
   PlatformRuntime,
   PlatformStorage
 } from "@gamekits/platform-core";
-import type { PlatformFileSaveStoreDiagnostic } from "@gamekits/save";
 
 export type NshOsId = "ios" | "android" | "macos" | "windows" | "linux" | "web" | (string & {});
 
@@ -117,12 +116,4 @@ export type NshPlatformRuntime = PlatformRuntime & {
   emitEvent(event: NshPlatformEvent): void;
   subscribe(listener: NshPlatformEventListener): () => void;
   dispose(): void;
-};
-
-export type NshSlotStoreOptions = {
-  fs: NshFsPromisesLike;
-  path?: NshPathLike | undefined;
-  replaceFile?: ((source: string, destination: string) => void | Promise<void>) | undefined;
-  directory: string;
-  onDiagnostic?: ((event: PlatformFileSaveStoreDiagnostic) => void) | undefined;
 };

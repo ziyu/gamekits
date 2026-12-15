@@ -1,5 +1,4 @@
-import { signal, Text, View } from "nsh";
-import { Dialog, Input } from "nsh/base";
+import { Dialog, Input, signal, Text, View } from "@gamekits/ui-kit";
 import type { FieldControls } from "./types";
 function Key(p: { id: string; label: string; act: () => void }) {
   return (

@@ -17,11 +17,61 @@ for (const target of ["web", "linux"]) {
     ].join("\n");
     assert.doesNotMatch(
       inputs,
-      /\.test\.|\/probes\/|\/test\/|[Pp]arity[Pp]robe|test-domain|w[1-4]-/
+      /\.test\.|\/probes?\/|\/tests?\/|Probe\.[jt]sx?\b|test-domain|w[1-4]-/i
     );
     if (app !== "sandbox") assert.doesNotMatch(inputs, /apps\/sandbox|sandbox-audio|sandbox-ai/);
     else assert.doesNotMatch(inputs, /fixtures\/nsh-conformance/);
-    if (app !== "window-only" && app !== "physics-2d") continue;
+    assert.doesNotMatch(inputs, /packages\/app-kit\//);
+    if (app !== "window-only" && app !== "physics-2d") {
+      const sandbox = app === "sandbox";
+      const features = sandbox
+        ? [
+            "viewport-wgpu",
+            "physics-rapier2d",
+            "physics-rapier3d",
+            "slot-files",
+            "pcm-output",
+            "navigation-detour"
+          ]
+        : ["viewport-shader", "physics-rapier2d", "physics-rapier3d", "slot-files", "pcm-output"];
+      const capabilities = {
+        application: true,
+        windows: true,
+        audio: true,
+        ...(sandbox ? { clipboard: true } : {})
+      };
+      if (target === "linux") {
+        const directory = "${dataDir}/" + (sandbox ? "sandbox" : "field-instrument");
+        assert.deepEqual(manifest.capabilities, {
+          ...capabilities,
+          fs: { read: [directory], write: [directory] }
+        });
+        assert.deepEqual(manifest.dependencies["gamekits-nsh"].features, features);
+        assert.deepEqual(Object.keys(manifest.dependencies), ["gamekits-nsh"]);
+      } else {
+        const channels = sandbox
+          ? [
+              "open",
+              "close",
+              "frame",
+              "draw2d",
+              "poses",
+              "lighting",
+              "preset",
+              "texture.decode",
+              "texture.load",
+              "texture.unload",
+              "status",
+              "stats"
+            ].map((k) => "wgpu." + k)
+          : ["viewport.open", "viewport.frame", "viewport.close"];
+        assert.deepEqual(manifest.capabilities, { ...capabilities, host: channels });
+        assert.equal(manifest.dependencies, undefined);
+      }
+      if (!sandbox)
+        assert.doesNotMatch(inputs, /driver-wgpu|recast|devtools-ui|text-export|wgpu-bridge/);
+      continue;
+    }
     assert.deepEqual(manifest.capabilities, { windows: true });
     assert.equal(host, undefined);
     assert.doesNotMatch(

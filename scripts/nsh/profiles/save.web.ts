@@ -18,7 +18,7 @@ export function createNshSaveStore(options: NshSaveProfileOptions): NshSaveProfi
   if (typeof globalThis.indexedDB !== "undefined") {
     const store = createIndexedDbSaveStore({
       databaseName: `gamekits.nsh.${options.namespace}.saves.v1`,
-      maxSaveBytes: 2 << 20,
+      maxSaveBytes: options.maxSaveBytes ?? 2 << 20,
       ...(options.onDiagnostic ? { onDiagnostic: options.onDiagnostic } : {})
     });
     return {

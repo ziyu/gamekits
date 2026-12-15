@@ -1,4 +1,5 @@
 declare module "sandbox-ai-art" {
+  import type { ImageAsset } from "@gamekits/ui-kit";
   type TextureName =
     | "berries"
     | "clover"
@@ -17,5 +18,5 @@ declare module "sandbox-ai-art" {
     | "terrain-day"
     | "terrain-dusk"
     | "terrain-night";
-  export const textures: Record<TextureName, import("nsh").ImageAsset>;
+  export const textures: Record<TextureName, ImageAsset>;
 }

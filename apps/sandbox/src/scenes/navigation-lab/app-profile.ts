@@ -4,7 +4,6 @@ import { createEventBus } from "@gamekits/event-bus";
 import { createGame } from "@gamekits/game-runtime";
 import { createNavigationHandle } from "@gamekits/navigation-core";
 import type { PlatformRuntime } from "@gamekits/platform-core";
-import { createWebPlatform } from "@gamekits/platform-web";
 import type { UiRuntime } from "@gamekits/ui-core";
 import type { GameWorld } from "@gamekits/world";
 import type { NavigationLabBackendProvider } from "./backends";
@@ -32,13 +31,13 @@ export type NavigationLabAppContext = {
 export function createNavigationLabWebProfile(options: {
   world: GameWorld;
   uiRuntime: UiRuntime;
-  platform?: PlatformRuntime | undefined;
+  platform: PlatformRuntime;
   scenario?: NavigationLabScenarioDefinition | undefined;
   backend: NavigationLabBackendProvider;
 }): AppProfile<NavigationLabAppContext> {
   const { backend } = options;
   const scenario = options.scenario ?? NAVIGATION_LAB_SCENARIO;
-  const platform = options.platform ?? createWebPlatform({ appName: "GameKits Navigation Lab" });
+  const { platform } = options;
   const dataRegistry = backend.createDataRegistry();
   const { world } = options;
   const eventBus = createEventBus({ clock: () => Math.round(performance.now()) });
@@ -49,7 +48,7 @@ export function createNavigationLabWebProfile(options: {
   const refs: { scene?: NavigationLabController } = {};
 
   return createStandardAppProfile({
-    id: `sandbox.navigation-lab.${scenario.id}.${backend.id}.web`,
+    id: `sandbox.navigation-lab.${scenario.id}.${backend.id}`,
     adapters: { platform },
     expose({ context, state }) {
       context.platform = state.platform;

@@ -14,7 +14,7 @@ Sandbox 的演示设计必须优先易懂：基础概念应该像普通小型游
 
 ## 多场景验证台
 
-Sandbox 外壳只负责场景发现、选择、懒加载、启动状态和错误边界，不持有 gameplay world、模块 handle 或第三方 runtime。场景通过独立入口装配自己的 App Host、profile、DataRegistry、World、GameRuntime、UI 和 dispose 生命周期；切换场景等价于退出当前小型应用并启动另一个应用，不能复用上一场景的可变运行态。
+Sandbox 外壳负责场景发现、选择、懒加载、启动状态和错误边界。场景工厂提供未启动的 App Host、业务状态和资源释放回调。窗口会话驱动器完成启动与切换，等待旧会话的服务和独占 World 释放后再创建新会话。场景之间不共享可变玩法状态。
 
 这一结构用于隔离验证条件，避免为了测试一个模块而被另一个大型演示的业务状态干扰。它也约束后续扩展：
 
@@ -22,7 +22,7 @@ Sandbox 外壳只负责场景发现、选择、懒加载、启动状态和错误
 - 场景目录可以包含自己的 DataPack、组件、game module、表现和测试，但游戏特有概念不能上推到通用 package。
 - 场景必须通过 package 公共协议和标准 GameModule/App Host 装配能力，不能复制底层 runtime 或绕开 core。
 - 原始 trace、服务状态和性能细节进入 GameKits DevTools；场景 UI 只展示玩家或测试者完成操作所需的目标、状态和结果。
-- Web 与 Native 共享 `apps/sandbox/src/nsh/App.tsx` 及八个场景的 TSX。切换时销毁旧会话并装配选中的场景。
+- Web 与 Native 共享清单指定的应用根组件与八个场景的 TSX。场景目录和挂载表独立于宿主生成的窗口入口。
 - 场景选择可由外壳导航和稳定的 `scene` URL 参数表达，便于自动化测试、问题复现和直接分享。
 
 `corepack pnpm dev:sandbox` 启动 NSH Web 开发表面，端口为 5173。`corepack pnpm --filter sandbox build` 将静态站点生成至 `apps/sandbox/dist`。原 Web 对照从固定提交构建，宿主、资源及 profile 装配边界见 [ADR 0073](../adr/0073-shared-nsh-sandbox-entry.md)。

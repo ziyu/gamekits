@@ -1,12 +1,7 @@
-import type { JSX } from "nsh";
-import { WgpuSurface } from "@gamekits/nsh-profile/wgpu";
-import {
-  openCombatLab,
-  SANDBOX_NSH_SCENES,
-  type SandboxShellController,
-  type SandboxNshSceneId
-} from "sandbox-domain";
-import { SessionView } from "@gamekits/nsh-ui";
+import type { JSX } from "@gamekits/ui-kit";
+import { SessionView } from "@gamekits/ui-kit/controls";
+import { openCombatLab, type SandboxShellController } from "@app/domain";
+import { sandboxSceneCatalog, type SandboxSceneId } from "../scenes/catalog";
 import { TinyCampView } from "../scenes/tiny-camp/TinyCampView";
 import { CombatRangeView } from "../scenes/combat/CombatRangeView";
 import { AudioLabView } from "../scenes/audio-lab/AudioLabView";
@@ -20,7 +15,7 @@ type SceneMount = {
   shellTools: boolean;
   mount(controller: SandboxShellController, revision: () => number): JSX.Element;
 };
-const mounts: Record<SandboxNshSceneId, SceneMount> = {
+const mounts: Record<SandboxSceneId, SceneMount> = {
   "tiny-camp": {
     shellTools: true,
     mount: (controller, revision) => (
@@ -29,7 +24,6 @@ const mounts: Record<SandboxNshSceneId, SceneMount> = {
         render={(session) => (
           <TinyCampView
             session={session}
-            surface={WgpuSurface}
             uiRuntime={controller.uiRuntime}
             revision={revision}
             devtoolsSummary={() => {
@@ -55,7 +49,6 @@ const mounts: Record<SandboxNshSceneId, SceneMount> = {
         render={(session) => (
           <CharacterControllerLabView
             session={session}
-            surface={WgpuSurface}
             uiRuntime={controller.uiRuntime}
             revision={revision}
           />
@@ -94,4 +87,4 @@ const mounts: Record<SandboxNshSceneId, SceneMount> = {
     )
   }
 };
-export const scenes = SANDBOX_NSH_SCENES.map((meta) => ({ ...meta, ...mounts[meta.id] }));
+export const scenes = sandboxSceneCatalog.map((meta) => ({ ...meta, ...mounts[meta.id] }));

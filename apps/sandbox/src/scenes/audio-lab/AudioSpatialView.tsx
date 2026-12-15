@@ -1,5 +1,5 @@
-import { Canvas, computed, signal, Text, type ViewRef } from "nsh";
-import { Button, Metric, Panel, Slider, Stack } from "@gamekits/nsh-ui";
+import { Canvas, computed, signal, Text, type ViewRef } from "@gamekits/ui-kit";
+import { Button, Metric, Panel, Slider, Stack } from "@gamekits/ui-kit/controls";
 import {
   AUDIO_LAB_DISTANCE_CALIBRATION_POINTS,
   AUDIO_LAB_DISTANCE_OWNER_ID,
@@ -10,10 +10,10 @@ import {
   audioGainToDecibels,
   audioLabDistanceGain,
   audioLabSpatialMetrics,
-  clampAudioLabSpatialPoint
-} from "sandbox-domain";
+  clampAudioLabSpatialPoint,
+  type AudioLabSpatialPoint
+} from "./spatial-calibration";
 import type { AudioLabActions, AudioLabUiState } from "./console-state";
-import type { AudioLabSpatialPoint } from "./spatial-calibration";
 
 const SPATIAL_LAYOUT = 0.42 / AUDIO_LAB_FIELD_EXTENT_METERS;
 const DIRECTIONS = [

@@ -10,13 +10,12 @@ Physics 是统一物理 facade 和 GameModule toolkit。它负责把刚体、碰
 - `@gamekits/physics-rapier2d`
 - `@gamekits/physics-rapier3d`
 - `@gamekits/physics-rapier-native`（私有，消费注入的原生 solver port；非 WASM 替身）。
-- `@gamekits/physics-matter`
 - Driver 暴露的 physics backend，例如 `@gamekits/driver-phaser` 中绑定 Phaser Scene 的 Arcade / Matter physics adapter
 
 包归属：
 
 - `@gamekits/physics-core`：Game Module toolkit + facade，定义物理协议、标准组件、DataType、GameModule helper、trace 和 conformance helper。
-- `@gamekits/physics-rapier2d` / `@gamekits/physics-rapier3d` / `@gamekits/physics-matter`：backend adapter，只把 `physics-core` 协议映射到底层库，不承载玩法规则。Rapier adapter 按物理维度分包，避免 2D 游戏默认安装 3D WASM/runtime。
+- `@gamekits/physics-rapier2d`、`@gamekits/physics-rapier3d` 和 `@gamekits/physics-rapier-native` 实现同一物理协议。目标按运行环境与维度选择后端，二维游戏无需加载三维求解器。玩法代码通过 `PhysicsBackendAdapter` 和 `PhysicsScene` 使用它们。
 - Phaser 这类把 physics 绑定在完整 scene runtime 内的后端，优先由 Driver 持有外部 runtime，再暴露 Physics backend adapter。
 
 Physics 不是 App Host 默认标准服务。物理模拟需要 world、tick、entity binding、gameplay filter、save contributor 和 session lifecycle，应通过 `createPhysicsModule(...)` 这类标准 GameModule helper 安装。App Host 或 profile 可以提供 backend factory、driver adapter、DataRegistry、DevTools 和 SaveManager，但不直接拥有 gameplay physics scene。

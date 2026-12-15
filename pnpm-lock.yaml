@@ -528,18 +528,12 @@ importers:
       '@gamekits/devtools':
         specifier: workspace:*
         version: link:../../packages/devtools
-      '@gamekits/devtools-ui':
-        specifier: workspace:*
-        version: link:../../packages/devtools-ui
       '@gamekits/driver-core':
         specifier: workspace:*
         version: link:../../packages/driver-core
       '@gamekits/driver-three':
         specifier: workspace:*
         version: link:../../packages/driver-three
-      '@gamekits/driver-wgpu':
-        specifier: workspace:*
-        version: link:../../packages/driver-wgpu
       '@gamekits/event-bus':
         specifier: workspace:*
         version: link:../../packages/event-bus
@@ -573,9 +567,6 @@ importers:
       '@gamekits/navigation-recast':
         specifier: workspace:*
         version: link:../../packages/navigation-recast
-      '@gamekits/nsh-ui':
-        specifier: workspace:*
-        version: link:../../packages/nsh-ui
       '@gamekits/physics-core':
         specifier: workspace:*
         version: link:../../packages/physics-core
@@ -588,12 +579,6 @@ importers:
       '@gamekits/platform-core':
         specifier: workspace:*
         version: link:../../packages/platform-core
-      '@gamekits/platform-nsh':
-        specifier: workspace:*
-        version: link:../../packages/platform-nsh
-      '@gamekits/platform-web':
-        specifier: workspace:*
-        version: link:../../packages/platform-web
       '@gamekits/renderer-core':
         specifier: workspace:*
         version: link:../../packages/renderer-core
@@ -606,6 +591,9 @@ importers:
       '@gamekits/ui-core':
         specifier: workspace:*
         version: link:../../packages/ui-core
+      '@gamekits/ui-kit':
+        specifier: workspace:*
+        version: link:../../packages/ui-kit
       '@gamekits/world':
         specifier: workspace:*
         version: link:../../packages/world
@@ -616,6 +604,15 @@ importers:
         specifier: ^0.181.2
         version: 0.181.2
     devDependencies:
+      '@gamekits/driver-wgpu':
+        specifier: workspace:*
+        version: link:../../packages/driver-wgpu
+      '@gamekits/nsh-ui':
+        specifier: workspace:*
+        version: link:../../packages/nsh-ui
+      '@gamekits/platform-web':
+        specifier: workspace:*
+        version: link:../../packages/platform-web
       '@gamekits/test-utils':
         specifier: workspace:*
         version: link:../../packages/test-utils
@@ -1211,12 +1208,16 @@ importers:
       '@gamekits/input-core':
         specifier: workspace:*
         version: link:../input-core
-      '@gamekits/platform-nsh':
-        specifier: workspace:*
-        version: link:../platform-nsh
       '@gamekits/ui-core':
         specifier: workspace:*
         version: link:../ui-core
+      '@gamekits/ui-kit':
+        specifier: workspace:*
+        version: link:../ui-kit
+    devDependencies:
+      '@gamekits/platform-nsh':
+        specifier: workspace:*
+        version: link:../platform-nsh
 
   packages/physics-core:
     dependencies:
@@ -1285,9 +1286,6 @@ importers:
       '@gamekits/platform-core':
         specifier: workspace:*
         version: link:../platform-core
-      '@gamekits/save':
-        specifier: workspace:*
-        version: link:../save
 
   packages/platform-tauri:
     dependencies:
@@ -1439,6 +1437,21 @@ importers:
       '@gamekits/core':
         specifier: workspace:*
         version: link:../core
+
+  packages/ui-kit:
+    dependencies:
+      '@gamekits/app-host':
+        specifier: workspace:*
+        version: link:../app-host
+      '@gamekits/devtools':
+        specifier: workspace:*
+        version: link:../devtools
+      '@gamekits/input-core':
+        specifier: workspace:*
+        version: link:../input-core
+      '@gamekits/ui-core':
+        specifier: workspace:*
+        version: link:../ui-core
 
   packages/workspace:
     dependencies:
@@ -2826,6 +2839,7 @@ packages:
   dts-resolver@3.0.0:
     resolution: {integrity: sha512-1T1f+z+4tl9XD+m+0HBgWoL/nm0bOIffyWaUuUSBlFg/86IWvfx+wjNaO/ybU0AJzG9/Mi5hBUgGV6zCmWEN7Q==}
     engines: {node: ^22.18.0 || >=24.0.0}
+    deprecated: 'Deprecated: oxc-resolver now has a built-in .d.ts resolver. Use ResolverFactory#resolveDtsSync from oxc-resolver >= 11.25.0 instead. See https://github.com/sxzz/dts-resolver#migration'
     peerDependencies:
       oxc-resolver: '>=11.0.0'
     peerDependenciesMeta:

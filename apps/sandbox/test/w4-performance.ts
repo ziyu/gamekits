@@ -1,3 +1,4 @@
+import { createMemoryPlatform } from "@gamekits/platform-web";
 import { startSession } from "./running-session";
 import { createUiRuntime } from "@gamekits/ui-core";
 import { createAiLabAppSession } from "../src/scenes/ai-lab/app-session";
@@ -34,6 +35,7 @@ export async function measureBlackglass(): Promise<BlackglassTiming> {
   const prepared = performance.now();
   const session = await startSession(
     createNavigationLabAppSession({
+      platform: createMemoryPlatform(),
       uiRuntime: createUiRuntime(),
       scenario: BLACKGLASS_BASIN_SCENARIO,
       backend: {

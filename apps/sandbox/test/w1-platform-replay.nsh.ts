@@ -5,9 +5,7 @@ import { replayW1PlatformRides } from "./w1-platform-replay";
 
 export async function replayW1NshPlatformRides() {
   const { three } = await loadPhysics3d();
-  const lab = createCharacterControllerLab(
-    three as Parameters<typeof createCharacterControllerLab>[0]
-  );
+  const lab = createCharacterControllerLab(three);
   try {
     return replayW1PlatformRides({
       prepare() {

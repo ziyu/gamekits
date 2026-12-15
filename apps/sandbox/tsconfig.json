@@ -5,15 +5,16 @@
     "rootDir": "src",
     "noEmit": true
   },
-  "files": ["src/nsh/scene-catalog.ts"],
   "include": ["src"],
   "exclude": [
-    "src/nsh",
+    "src/app",
+    "src/scenes/graphics.ts",
     "src/scenes/*/*View.tsx",
     "src/scenes/*/session*.ts",
     "src/scenes/tiny-camp/drawing.ts",
     "src/scenes/tiny-camp/preview.ts",
     "src/scenes/character-controller-lab/render.ts",
+    "src/scenes/ai-lab/ai-art.d.ts",
     "src/scenes/ai-lab/ai-habitat.ts"
   ],
   "references": [
@@ -25,7 +26,6 @@
     { "path": "../../packages/core" },
     { "path": "../../packages/data" },
     { "path": "../../packages/devtools" },
-    { "path": "../../packages/devtools-ui" },
     { "path": "../../packages/driver-core" },
     { "path": "../../packages/driver-three" },
     { "path": "../../packages/event-bus" },

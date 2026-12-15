@@ -8,9 +8,9 @@ Input 是独立系统，不属于 Renderer。它负责把物理输入归一化�
 
 - `@gamekits/input-core`
 - `@gamekits/input-dom`
-- `@gamekits/input-tauri`
+- `@gamekits/nsh-ui/input` 提供 NSH 视口输入源和坐标映射。
 - `@gamekits/driver-phaser`
-- `@gamekits/driver-three`
+- `@gamekits/driver-wgpu` 提供宿主桥接的输入源。
 
 ## 为什么独立
 

@@ -1,6 +1,8 @@
 export { AppSessions, SessionView, useAppSession, SessionObserverContext } from "./AppSessions";
 export type { AppSession, SessionObserver } from "./app-session";
-export { GameViewport, type ViewportRendererStatus, type ViewportSession } from "./GameViewport";
+export { GameViewport } from "./GameViewport";
+export type { ViewportRendererStatus, ViewportSession } from "@gamekits/ui-kit/contract";
+export { WindowContext, ViewportImage } from "./window";
 export {
   Badge,
   Button,

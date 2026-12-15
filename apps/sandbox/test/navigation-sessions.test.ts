@@ -1,3 +1,4 @@
+import { createMemoryPlatform } from "@gamekits/platform-web";
 import { createConfiguredAppHost } from "@gamekits/app-host";
 import { createUiRuntime } from "@gamekits/ui-core";
 import { createKootaWorld } from "@gamekits/world-koota";
@@ -23,6 +24,7 @@ describe("Navigation Lab App Host integration", () => {
     const configured = createConfiguredAppHost({
       app: navigationLabAppDefinition,
       profile: createNavigationLabWebProfile({
+        platform: createMemoryPlatform(),
         world,
         uiRuntime,
         backend: GRAPH_NAVIGATION_LAB_BACKEND
@@ -61,6 +63,7 @@ describe("Navigation Lab App Host integration", () => {
     const uiRuntime = createUiRuntime();
     const first = await startSession(
       createNavigationLabAppSession({
+        platform: createMemoryPlatform(),
         uiRuntime,
         backend: GRAPH_NAVIGATION_LAB_BACKEND
       })
@@ -77,6 +80,7 @@ describe("Navigation Lab App Host integration", () => {
 
     const second = await startSession(
       createNavigationLabAppSession({
+        platform: createMemoryPlatform(),
         uiRuntime,
         scenario: BLACKGLASS_BASIN_SCENARIO,
         backend: BLACKGLASS_GRID_NAVIGATION_LAB_BACKEND

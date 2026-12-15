@@ -1,5 +1,5 @@
 import { mount, signal, Text, View } from "nsh";
-import { loadPhysics, recordReplay, type Transfer } from "physics-replay";
+import { loadPhysics, recordReplay, type Transfer } from "@app/domain";
 import portable from "replay-data";
 function App() {
   const message = signal("running"),

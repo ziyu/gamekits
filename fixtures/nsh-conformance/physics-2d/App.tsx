@@ -1,5 +1,5 @@
-import { Text, View, signal } from "nsh";
-import { drop } from "drop-domain";
+import { Text, View, signal } from "@gamekits/ui-kit";
+import { drop } from "@app/domain";
 
 export default function App() {
   const height = signal("Release");

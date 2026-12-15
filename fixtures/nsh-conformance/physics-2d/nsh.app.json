@@ -13,8 +13,7 @@
     "windows": true
   },
   "testEntry": "./controls.test.tsx",
-  "domain": "drop-domain",
-  "domainEntry": "./drop.ts",
+  "domain": "./drop.ts",
   "runtime": {
     "physics": ["2d"]
   }

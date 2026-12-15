@@ -1,19 +1,27 @@
-import { Canvas, cleanup, signal, Text, View } from "nsh";
-import { Badge, Button, Metric, Panel, ScrollList, Slider, Stack } from "@gamekits/nsh-ui";
-import { DevToolsOverlayNsh } from "@gamekits/devtools-ui/nsh";
-import type { UiRuntime } from "@gamekits/ui-core";
+import { Canvas, cleanup, signal, Text, View } from "@gamekits/ui-kit";
 import {
-  AUDIO_LAB_MUSIC_PROGRAMS,
+  Badge,
+  Button,
+  Metric,
+  Panel,
+  ScrollList,
+  Slider,
+  Stack,
+  useAppSession
+} from "@gamekits/ui-kit/controls";
+import { DevToolsOverlay } from "@gamekits/ui-kit/devtools";
+import type { UiRuntime } from "@gamekits/ui-core";
+import { openAudioLab } from "@app/domain";
+import { AUDIO_LAB_MUSIC_PROGRAMS } from "./audio-catalog";
+import {
   createAudioLabUiStore,
   diagnosticDetail,
-  openAudioLab,
   shortTrackName,
   speakerName,
-  subtitleFor
-} from "sandbox-domain";
-import type { AudioLabActions } from "./console-state";
+  subtitleFor,
+  type AudioLabActions
+} from "./console-state";
 import { AudioSpatialView } from "./AudioSpatialView";
-import { useAppSession } from "@gamekits/nsh-ui";
 
 const TEXT = { color: "#d8eee6", fontSize: 12 };
 const BUSES = ["master", "music", "sfx", "dialogue"] as const;
@@ -364,7 +372,7 @@ export function AudioLabView(props: { uiRuntime: UiRuntime }) {
         </Stack>
       </ScrollList>
       <If when={session.ready() && session.current()?.devtools !== undefined}>
-        <DevToolsOverlayNsh runtime={session.current()!.devtools!} uiRuntime={props.uiRuntime} />
+        <DevToolsOverlay runtime={session.current()!.devtools!} uiRuntime={props.uiRuntime} />
       </If>
     </View>
   );

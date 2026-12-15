@@ -12,6 +12,8 @@ import {
 } from "node:fs";
 import { basename, relative, resolve } from "node:path";
 import pins from "./pins.json" with { type: "json" };
+import { stageAudio } from "./audio-content.mjs";
+import { assembleProfile } from "./assembly.mjs";
 import { isolatedKoota } from "./isolated-koota.mjs";
 import { writeTypeConfig } from "./type-config.mjs";
 import { pathToFileURL } from "node:url";
@@ -86,27 +88,15 @@ const detour = nativeFeatures.includes("navigation-detour")
   : undefined;
 if (detour) env.GAMEKITS_DETOUR_SOURCE = detour.source;
 const assets = plan.assets
-  ? await (await import(pathToFileURL(plan.assets))).stageAssets(stage, source)
+  ? await (
+      await import(pathToFileURL(plan.assets))
+    ).stageAssets(stage, {
+      source,
+      stageAudio,
+      baselineCommit: pins.gamekits
+    })
   : {};
-writeFileSync(resolve(stage, "target.ts"), plan.targetSource);
-const profiles = {
-  "@gamekits/nsh-profile/target": resolve(stage, "target.ts"),
-  "@gamekits/nsh-profile/platform": resolve("scripts/nsh/profiles/platform.ts"),
-  "@gamekits/nsh-profile/launch": resolve("scripts/nsh/profiles/launch.ts")
-};
-const enable = (name) => {
-  profiles["@gamekits/nsh-profile/" + name] = resolve(
-    "scripts/nsh/profiles/" + name + (web ? ".web.ts" : ".native.ts")
-  );
-};
-if (runtime.viewport) enable(runtime.viewport);
-for (const dimension of runtime.physics ?? []) enable("physics" + dimension);
-if (runtime.physics?.includes("2d") && runtime.physics.includes("3d")) {
-  profiles["@gamekits/nsh-profile/physics"] = resolve("scripts/nsh/profiles/physics.ts");
-}
-if (runtime.storage) enable("save");
-if (runtime.textExport) enable("text-export");
-if (manifest.capabilities.audio && runtime.storage) enable("services");
+const profiles = assembleProfile(stage, plan, web);
 const requiredProfiles = {
   name: "declared-nsh-capabilities",
   setup(builder) {
@@ -116,6 +106,10 @@ const requiredProfiles = {
           `${app} (${target}) requires ${path}. Check runtime and capabilities in nsh.app.json`
         );
       }
+    });
+    builder.onResolve({ filter: /^@gamekits\/ui-kit\// }, ({ path }) => {
+      if (!profiles[path] && path !== "@gamekits/ui-kit/contract")
+        throw Error(app + " (" + target + ") has no binding for " + path);
     });
     builder.onResolve({ filter: /^@gamekits\/devtools-ui\/nsh$/ }, () => {
       if (!manifest.capabilities.clipboard) {
@@ -155,7 +149,7 @@ if (domainEntry) {
 const alias = {
   ...assets,
   ...Object.fromEntries(Object.entries(profiles).map(([key, path]) => [key, rel(path)])),
-  ...(domainEntry ? { [plan.domain]: "./domain.js" } : {}),
+  ...(domainEntry ? { "@app/domain": "./domain.js" } : {}),
   "@gamekits/nsh-ui": rel("packages/nsh-ui/src/index.ts"),
   "@gamekits/nsh-ui/input": rel("packages/nsh-ui/src/input/nsh-input-source.ts"),
   "@gamekits/devtools-ui/nsh": rel("packages/devtools-ui/src/nsh/index.ts"),
@@ -184,11 +178,16 @@ writeFileSync(
         'import { mount } from "nsh";',
         'import { Window } from "nsh/desktop";',
         "import App from " + appImport + ";",
+        ...(runtime.sessions ? ['import { WindowRoot } from "@gamekits/nsh-profile/window";'] : []),
         'mount(() => <Window id="main" title={' +
           JSON.stringify(windowSpec.title) +
           "} defaultSize={" +
           JSON.stringify({ width: windowSpec.width, height: windowSpec.height }) +
-          "}><App /></Window>);"
+          "}>" +
+          (runtime.sessions
+            ? "<WindowRoot render={context => <App {...context} />} />"
+            : "<App />") +
+          "</Window>);"
       ].join("\n")
     : "import " + appImport + ";\n"
 );
@@ -209,14 +208,6 @@ const ui = await build({
 const uiMeta = ui.metafile;
 const forbidden =
   /(?:^|\/)(react(-dom)?|egui|wgpu-native-demo|react-ui|driver-phaser|driver-three)(?:\/|$)/;
-for (const inputPath of [
-  ...Object.keys(domainMeta?.inputs ?? {}),
-  ...Object.keys(uiMeta.inputs ?? {})
-]) {
-  if (forbidden.test(inputPath)) {
-    throw Error(`Forbidden UI/legacy dependency in NSH app '${app}': ${inputPath}`);
-  }
-}
 const viewport = runtime.viewport;
 const nativeConfig =
   web || !nativeFeatures.length
@@ -248,6 +239,20 @@ if (web && viewport) {
       outfile: resolve(stage, "web-host.js")
     })
   ).metafile;
+}
+for (const graph of [domainMeta, uiMeta, host]) {
+  for (const path of Object.keys(graph?.inputs ?? {})) {
+    if (forbidden.test(path)) {
+      throw Error(`Forbidden UI/legacy dependency in NSH app '${app}': ${path}`);
+    }
+    if (
+      windowSpec &&
+      !testEntry &&
+      /(?:^|\/)(?:tests?|probes?)\/|\.test\.|test-domain|Probe\.[jt]sx?$/i.test(path)
+    ) {
+      throw Error(`Test input in production app '${app}': ${path}`);
+    }
+  }
 }
 write("graph.json", { domain: domainMeta, ui: uiMeta, host });
 writeTypeConfig(stage, plan, profiles, assets);

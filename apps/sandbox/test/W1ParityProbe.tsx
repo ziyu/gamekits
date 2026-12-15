@@ -1,18 +1,18 @@
 import { mount, signal, Text, View, type JSX } from "nsh";
-import { subscribeViewportStatus, ViewportApi } from "@gamekits/nsh-profile/wgpu";
+import { createWindowContext } from "@gamekits/nsh-profile/window";
 import type { SessionObserver } from "@gamekits/nsh-ui";
 import {
+  ViewportApi,
   createSandboxShellController,
   replayW1NshPlatformRides,
   startSession
-} from "sandbox-domain";
+} from "@app/domain";
 
 function W1ParityProbe(): JSX.Element {
   const status = signal("running");
   const payload = signal("");
   const controller = createSandboxShellController({
-    viewportApi: ViewportApi,
-    subscribeStatus: subscribeViewportStatus,
+    ...createWindowContext(),
     onChange: () => {}
   });
   const hosts = new Set<object>();

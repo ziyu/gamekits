@@ -8,8 +8,7 @@
   },
   "capabilities": {},
   "entry": "../../../../fixtures/nsh-conformance/probes/Replay.tsx",
-  "domain": "physics-replay",
-  "domainEntry": "./entry.ts",
+  "domain": "./entry.ts",
   "testEntry": "../../../../fixtures/nsh-conformance/probes/replay.test.tsx",
   "assets": "../../../../fixtures/nsh-conformance/probes/incoming.mjs"
 }

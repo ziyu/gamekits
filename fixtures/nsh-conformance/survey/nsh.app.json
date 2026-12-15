@@ -14,13 +14,13 @@
     "audio": true
   },
   "runtime": {
+    "sessions": true,
     "viewport": "shader",
     "physics": ["2d", "3d"],
     "storage": "field-instrument"
   },
   "entry": "./App.tsx",
-  "domainEntry": "../scene/game.ts",
-  "domain": "survey-domain",
+  "domain": "../scene/game.ts",
   "assets": "../services/assets.mjs",
   "declarations": ["../shaders.d.ts", "../services/content.d.ts"],
   "testEntry": "../scene/controls.test.tsx"

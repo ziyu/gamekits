@@ -1,8 +1,7 @@
 import type { AppHost } from "@gamekits/app-host";
 import type { UiRuntime } from "@gamekits/ui-core";
 import type { DevToolsRuntime } from "@gamekits/devtools";
-import type { NshWgpuViewportApi, WgpuRendererStatus } from "@gamekits/driver-wgpu";
-import type { NshInputSource } from "@gamekits/nsh-ui/input";
+import type { ViewportSession } from "@gamekits/ui-kit/contract";
 import type {
   CharacterControllerLabCameraPose,
   CharacterControllerLabCameraInput
@@ -86,16 +85,8 @@ export type CharacterControllerLabParityState = {
   traceCount: number;
 };
 
-export type CharacterControllerLabViewportHandle = {
-  readonly slot: number;
+export type CharacterControllerLabViewportHandle = ViewportSession & {
   readonly uiRuntime: UiRuntime;
-  readonly inputSink: NshInputSource["sink"];
-  readonly logicalSize: { width: number; height: number };
-  focus(scope: "none" | "game"): void;
-  key(key: string, down: boolean): void;
-  pick(x: number, y: number): void;
-  resize(width: number, height: number): void;
-  subscribeStatus(slot: number, listener: (status: WgpuRendererStatus) => void): () => void;
 };
 
 export type CharacterControllerLabSession = {
@@ -122,8 +113,6 @@ export type CharacterControllerLabSession = {
   advanceFixedTicks(count: number): CharacterControllerLabParityState;
 };
 export type CharacterSessionOptions = {
-  viewportApi: NshWgpuViewportApi;
-  subscribeStatus: (slot: number, listener: (status: WgpuRendererStatus) => void) => () => void;
   uiRuntime: UiRuntime;
   devtools: DevToolsRuntime;
   onChange: () => void;

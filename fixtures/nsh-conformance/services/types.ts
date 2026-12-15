@@ -1,4 +1,9 @@
-export type { ServicePorts } from "../../../scripts/nsh/profiles/service-ports";
+import type { profile } from "@app/profile";
+import type { SaveStore } from "@gamekits/save";
+export type ServicePorts = ReturnType<typeof profile.adapters.createAudio> & {
+  store: SaveStore;
+  closeStore(): Promise<void>;
+};
 export type SoundAction =
   | "unlock"
   | "music"

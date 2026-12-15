@@ -1,4 +1,4 @@
-export type SandboxNshSceneId =
+export type SandboxSceneId =
   | "tiny-camp"
   | "combat"
   | "audio-lab"
@@ -9,7 +9,7 @@ export type SandboxNshSceneId =
   | "multiplayer-projectile-lab";
 
 export type SandboxSceneShellMeta = {
-  readonly id: SandboxNshSceneId;
+  readonly id: SandboxSceneId;
   readonly shortLabel: string;
   readonly title: string;
   readonly description: string;
@@ -17,9 +17,9 @@ export type SandboxSceneShellMeta = {
   readonly defaultRenderMode: "2d" | "3d";
 };
 
-export const DEFAULT_SANDBOX_NSH_SCENE_ID: SandboxNshSceneId = "tiny-camp";
+export const DEFAULT_SANDBOX_SCENE_ID: SandboxSceneId = "tiny-camp";
 
-export const SANDBOX_NSH_SCENES: readonly SandboxSceneShellMeta[] = [
+export const sandboxSceneCatalog: readonly SandboxSceneShellMeta[] = [
   {
     id: "tiny-camp",
     shortLabel: "TC",
@@ -107,13 +107,13 @@ export const SANDBOX_NSH_SCENES: readonly SandboxSceneShellMeta[] = [
 export function resolveSandboxScene(search: string): SandboxSceneShellMeta {
   const requested = search ? new URLSearchParams(search).get("scene") : undefined;
   return (
-    SANDBOX_NSH_SCENES.find(({ id }) => id === requested) ??
-    requireSandboxNshScene(DEFAULT_SANDBOX_NSH_SCENE_ID)
+    sandboxSceneCatalog.find(({ id }) => id === requested) ??
+    requireSandboxScene(DEFAULT_SANDBOX_SCENE_ID)
   );
 }
 
-export function requireSandboxNshScene(id: SandboxNshSceneId): SandboxSceneShellMeta {
-  const found = SANDBOX_NSH_SCENES.find((scene) => scene.id === id);
+export function requireSandboxScene(id: SandboxSceneId): SandboxSceneShellMeta {
+  const found = sandboxSceneCatalog.find((scene) => scene.id === id);
   if (!found) throw new Error(`Unknown sandbox scene: ${id}`);
   return found;
 }

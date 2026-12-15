@@ -1,39 +1,39 @@
-import { signal, Text, View, type JSX } from "nsh";
+import { signal, Text, View, type JSX } from "@gamekits/ui-kit";
 import {
   AppSessions,
   Badge,
   GAMEKITS_DARK_THEME,
-  NshThemeContext,
+  ThemeContext,
   ScrollList
-} from "@gamekits/nsh-ui";
-import { DevToolsOverlayNsh } from "@gamekits/devtools-ui/nsh";
-import { subscribeViewportStatus, ViewportApi } from "@gamekits/nsh-profile/wgpu";
-import {
-  createSandboxShellController,
-  prepareScene,
-  readLaunchSearch,
-  resolveSandboxScene
-} from "sandbox-domain";
+} from "@gamekits/ui-kit/controls";
+import { DevToolsOverlay } from "@gamekits/ui-kit/devtools";
+import type { PlatformRuntime } from "@gamekits/platform-core";
+import { createSandboxShellController, prepareScene } from "@app/domain";
+import { resolveSandboxScene } from "../scenes/catalog";
 import { scenes } from "./scene-registry";
 
-export function SandboxShell(): JSX.Element {
+export default function SandboxShell(props: {
+  platform: PlatformRuntime;
+  launchSearch: string;
+  platformDiagnostics(): Record<string, unknown>;
+}): JSX.Element {
   const theme = GAMEKITS_DARK_THEME;
   const revision = signal(0);
   const bump = () => revision.update((n) => n + 1);
 
   const controller = createSandboxShellController({
-    viewportApi: ViewportApi,
-    subscribeStatus: subscribeViewportStatus,
+    platform: props.platform,
+    platformDiagnostics: props.platformDiagnostics,
     onChange: bump
   });
 
-  const initial = resolveSandboxScene(readLaunchSearch());
+  const initial = resolveSandboxScene(props.launchSearch);
   const activeScene = signal(scenes.find((scene) => scene.id === initial.id)!);
 
   controller.selectScene(initial.id);
   return (
-    <NshThemeContext.Provider value={theme}>
-      <AppSessions platform={controller.platform} uiRuntime={controller.uiRuntime}>
+    <ThemeContext.Provider value={theme}>
+      <AppSessions uiRuntime={controller.uiRuntime}>
         <View
           testID="sandbox-shell-root"
           style={{
@@ -163,10 +163,10 @@ export function SandboxShell(): JSX.Element {
             </Each>
           </View>
           <If when={activeScene().shellTools}>
-            <DevToolsOverlayNsh runtime={controller.devtools} uiRuntime={controller.uiRuntime} />
+            <DevToolsOverlay runtime={controller.devtools} uiRuntime={controller.uiRuntime} />
           </If>
         </View>
       </AppSessions>
-    </NshThemeContext.Provider>
+    </ThemeContext.Provider>
   );
 }

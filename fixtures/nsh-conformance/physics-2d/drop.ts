@@ -1,7 +1,7 @@
-import { loadPhysics2d } from "@gamekits/nsh-profile/physics2d";
+import { profile } from "@app/profile";
 
 export async function drop() {
-  const { two } = await loadPhysics2d();
+  const { two } = await profile.adapters.loadPhysics2d();
   const scene = two.createScene({ id: "drop", gravity: { x: 0, y: -10 } });
   try {
     scene.createBody({ id: "ball", kind: "dynamic", position: { x: 0, y: 2 } });

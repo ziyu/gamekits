@@ -1,8 +1,6 @@
-import { signal, Text, View } from "nsh";
-import { Dialog, Input } from "nsh/base";
-import { AppSessions, GameViewport, SessionView } from "@gamekits/nsh-ui";
-import { Frames, Surface } from "@gamekits/nsh-profile/shader";
-import { createSurvey, createTargetPlatform, loadPhysics, type SurveyPhysics } from "survey-domain";
+import { Dialog, Input, signal, Text, View } from "@gamekits/ui-kit";
+import { AppSessions, GameViewport, SessionView } from "@gamekits/ui-kit/controls";
+import { createSurvey, loadPhysics, type PhysicsBackends } from "@app/domain";
 import { FieldPanel } from "../services/FieldPanel";
 
 function Control(props: { id: string; label: string; run: () => void }) {
@@ -26,15 +24,14 @@ function Control(props: { id: string; label: string; run: () => void }) {
 }
 export function Survey(props: { name: string; id: string }) {
   const mounted = signal(true);
-  const platform = createTargetPlatform();
-  const ready = signal<SurveyPhysics | undefined>(undefined),
+  const ready = signal<PhysicsBackends | undefined>(undefined),
     error = signal("");
   void loadPhysics().then(
     (p) => ready.set(p),
     (e) => error.set(String(e))
   );
   return (
-    <AppSessions platform={platform}>
+    <AppSessions>
       <If
         when={mounted()}
         else={
@@ -61,7 +58,7 @@ export function Survey(props: { name: string; id: string }) {
 function Instrument(props: {
   name: string;
   id: string;
-  physics: SurveyPhysics;
+  physics: PhysicsBackends;
   disconnect: () => void;
 }) {
   const revision = signal(0),
@@ -69,9 +66,7 @@ function Instrument(props: {
     modal = signal(false);
   return (
     <SessionView
-      open={() =>
-        createSurvey(props.id, Frames, props.physics, () => revision.update((n) => n + 1))
-      }
+      open={() => createSurvey(props.id, props.physics, () => revision.update((n) => n + 1))}
       render={(session) => {
         const state = () => {
           revision();
@@ -103,12 +98,7 @@ function Instrument(props: {
                 backgroundColor: "#10252d"
               }}
             >
-              <GameViewport
-                session={session}
-                surface={Surface}
-                label="选择航标"
-                captureKeys={["right"]}
-              />
+              <GameViewport session={session} label="选择航标" captureKeys={["right"]} />
               <View
                 style={{ position: "absolute", top: 12, left: 12, flexDirection: "row", gap: 8 }}
               >

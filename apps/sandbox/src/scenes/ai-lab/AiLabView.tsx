@@ -1,25 +1,32 @@
-import { Canvas, Image, signal, Text, View } from "nsh";
-import { Badge, Button, Collapsible, Metric, Panel, ScrollList, Stack } from "@gamekits/nsh-ui";
-import { DevToolsOverlayNsh } from "@gamekits/devtools-ui/nsh";
-import type { UiRuntime } from "@gamekits/ui-core";
+import { Canvas, Image, signal, Text, View } from "@gamekits/ui-kit";
 import {
-  AI_LAB_STRESS_MAX_OPTIONS,
+  Badge,
+  Button,
+  Collapsible,
+  Metric,
+  Panel,
+  ScrollList,
+  Stack,
+  useAppSession
+} from "@gamekits/ui-kit/controls";
+import { DevToolsOverlay } from "@gamekits/ui-kit/devtools";
+import type { UiRuntime } from "@gamekits/ui-core";
+import { exportTextFile, createAiLabAppSession } from "@app/domain";
+import { AI_LAB_STRESS_MAX_OPTIONS } from "./stress-test";
+import {
   behaviorPhaseLabel,
   behaviorStatusLabel,
-  createAiLabAppSession,
   decisionExplanation,
-  exportTextFile,
   formatClock,
   formatEventTime,
   formatFact,
   friendlyFact,
   speciesLabel,
   stressStatusLabel
-} from "sandbox-domain";
+} from "./presentation";
 import type { AiLabController } from "./runtime";
 import type { AiLabSnapshot } from "./types";
 import { animalArt, drawHabitat, pickHabitat } from "./ai-habitat";
-import { useAppSession } from "@gamekits/nsh-ui";
 
 const text = { color: "#e1e6c7", fontSize: 12 };
 const percent = (value: number) => `${Math.round(value * 100)}%`;
@@ -271,7 +278,7 @@ export function AiLabView(props: { uiRuntime: UiRuntime }) {
         </View>
       </Stack>
       <If when={session.ready() && session.current()?.devtools}>
-        <DevToolsOverlayNsh runtime={session.current()!.devtools!} uiRuntime={props.uiRuntime} />
+        <DevToolsOverlay runtime={session.current()!.devtools!} uiRuntime={props.uiRuntime} />
       </If>
     </View>
   );

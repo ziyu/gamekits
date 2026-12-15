@@ -14,7 +14,7 @@ export function writeTypeConfig(stage, plan, profiles, assets) {
     "@gamekits/nsh-ui": ["packages/nsh-ui/src/index.ts"],
     "@gamekits/devtools-ui/nsh": ["packages/devtools-ui/src/nsh/index.ts"],
     ...Object.fromEntries(Object.entries(profiles).map(([key, path]) => [key, [path]])),
-    ...(plan.domainEntry ? { [plan.domain]: [plan.domainEntry] } : {}),
+    ...(plan.domainEntry ? { "@app/domain": [plan.domainEntry] } : {}),
     ...Object.fromEntries(
       Object.entries(assets)
         .filter(([, path]) => path.endsWith(".json"))
@@ -36,7 +36,7 @@ export function writeTypeConfig(stage, plan, profiles, assets) {
         extends: base,
         compilerOptions: {
           jsx: "preserve",
-          jsxImportSource: "nsh",
+          jsxImportSource: "@gamekits/ui-kit",
           composite: false,
           allowImportingTsExtensions: true,
           noEmit: true,

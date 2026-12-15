@@ -1,0 +1,16 @@
+{
+  "name": "@gamekits/ui-kit",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./contract": "./src/contract.ts",
+    "./bindings": "./bindings.json"
+  },
+  "dependencies": {
+    "@gamekits/app-host": "workspace:*",
+    "@gamekits/devtools": "workspace:*",
+    "@gamekits/input-core": "workspace:*",
+    "@gamekits/ui-core": "workspace:*"
+  }
+}

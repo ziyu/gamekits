@@ -1,9 +1,9 @@
+import { createNshPlatformSaveStore } from "../../../scripts/nsh/profiles/file-store";
 import { describe, expect, it } from "vitest";
 import {
   createNshFileSystem,
   createNshPlatform,
   createNshWindowObserver,
-  createNshPlatformSaveStore,
   defaultNshBaseDirs,
   type NshFsPromisesLike,
   type NshPlatformEvent

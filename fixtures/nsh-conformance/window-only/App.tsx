@@ -1,4 +1,4 @@
-import { Text, View, signal } from "nsh";
+import { Text, View, signal } from "@gamekits/ui-kit";
 
 export default function App() {
   const count = signal(0);

@@ -1,4 +1,4 @@
-import { computed, signal, Text, View, type JSX } from "nsh";
+import { computed, signal, Text, View, type JSX } from "@gamekits/ui-kit";
 import {
   Badge,
   Button,
@@ -11,11 +11,15 @@ import {
   Stack,
   Tabs,
   TextField,
-  useNshTheme,
+  useTheme,
   type DockPosition
-} from "@gamekits/nsh-ui";
+} from "@gamekits/ui-kit/controls";
 import type { UiRuntime } from "@gamekits/ui-core";
-import type { TinyCampInspectorTab, TinyCampSession, TinyCampTimelineFilter } from "sandbox-domain";
+import type {
+  TinyCampInspectorTab,
+  TinyCampSession,
+  TinyCampTimelineFilter
+} from "./session-types";
 const INSPECTOR_TABS: ReadonlyArray<{ id: TinyCampInspectorTab; label: string }> = [
   { id: "actor", label: "Actor" },
   { id: "runtime", label: "Runtime" },
@@ -48,7 +52,6 @@ const TINY_CAMP_KEYS = [
 
 export function TinyCampView(props: {
   session: TinyCampSession;
-  surface: (props: { slot: number; style: { flex: number } }) => JSX.Element;
   uiRuntime: UiRuntime;
   revision: () => number;
   devtoolsSummary: () => {
@@ -59,7 +62,7 @@ export function TinyCampView(props: {
     profiler: number;
   };
 }): JSX.Element {
-  const theme = useNshTheme();
+  const theme = useTheme();
   const inspectorOpen = signal(true);
   const dockPosition = signal<DockPosition>("right");
   const briefingOpen = signal(false);
@@ -235,7 +238,6 @@ export function TinyCampView(props: {
           <GameViewport
             testID="tiny-camp-stage"
             session={props.session.mainViewport}
-            surface={props.surface}
             uiRuntime={props.uiRuntime}
             label="Tiny Camp 2D Stage"
             captureKeys={TINY_CAMP_KEYS}
@@ -355,7 +357,6 @@ export function TinyCampView(props: {
               <GameViewport
                 testID="tiny-camp-3d-preview"
                 session={props.session.previewViewport}
-                surface={props.surface}
                 label="Tiny Camp 3D Preview"
                 captureKeys={[]}
                 interactive={false}

@@ -4,7 +4,7 @@ export {
   createUnavailableNshFileSystem,
   defaultNshBaseDirs
 } from "./file-system";
-export { createNshPlatform, createNshPlatformSaveStore, createNshStorage } from "./platform";
+export { createNshPlatform, createNshStorage } from "./platform";
 export { createNshWindowObserver } from "./window";
 export type {
   NshAppInfoLike,
@@ -21,6 +21,5 @@ export type {
   NshPlatformOptions,
   NshPlatformRuntime,
   NshWindowState,
-  NshSlotStoreOptions,
   NshStorageLike
 } from "./types";

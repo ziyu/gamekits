@@ -1,3 +1,4 @@
+import { createMemoryPlatform } from "@gamekits/platform-web";
 import { createNavigationRuntime } from "@gamekits/navigation-core";
 import { NAVIGATION_NAVMESH_SOURCE_TYPE } from "@gamekits/navigation-navmesh";
 import {
@@ -25,6 +26,7 @@ export default async function runBlackglass() {
     const openedAt = performance.now();
     const session = await startSession(
       createNavigationLabAppSession({
+        platform: createMemoryPlatform(),
         uiRuntime: createUiRuntime(),
         scenario: BLACKGLASS_BASIN_SCENARIO,
         backend

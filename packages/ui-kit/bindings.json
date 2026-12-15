@@ -1,0 +1,29 @@
+{
+  "containers": ["View", "Text", "Image"],
+  "elements": ["Canvas", "cleanup", "computed", "effect", "keymap", "signal"],
+  "types": ["CanvasRenderingContext2D", "CanvasSize", "ImageAsset", "JSX", "ViewRef"],
+  "inputs": ["Dialog", "Input"],
+  "controls": [
+    "AppSessions",
+    "Badge",
+    "Button",
+    "Checkbox",
+    "Collapsible",
+    "DockPanel",
+    "GAMEKITS_DARK_THEME",
+    "GameViewport",
+    "Metric",
+    "Modal",
+    "Panel",
+    "ScrollList",
+    "SessionView",
+    "Slider",
+    "Stack",
+    "Tabs",
+    "TextField",
+    "ViewportImage",
+    "useAppSession",
+    "useUiFocusScope"
+  ],
+  "controlTypes": ["DockPosition"]
+}

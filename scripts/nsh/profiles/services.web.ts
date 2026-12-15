@@ -1,12 +1,7 @@
 import { createWebAudioBackend } from "@gamekits/audio-core/backend";
-import { createIndexedDbSaveStore } from "@gamekits/save-indexeddb";
 import type { ServicesProfile } from "./service-ports";
 
-export const servicesProfile: ServicesProfile = (id) => {
-  const store = createIndexedDbSaveStore({
-    databaseName: `gamekits.nsh.${id}.saves.v1`,
-    maxSaveBytes: 1 << 20
-  });
+export const servicesProfile: ServicesProfile = () => {
   // NSH runs app ES modules in a hidden same-origin iframe; gestures belong to the page that draws the controls.
   const page = (window.frameElement?.tagName === "IFRAME" ? window.parent : window) as Window &
     typeof globalThis;
@@ -72,7 +67,6 @@ export const servicesProfile: ServicesProfile = (id) => {
 
   return {
     backend,
-    store,
     async prepare(assetId, bytes) {
       const audio = ensureContext();
       const copy = new Uint8Array(bytes.byteLength);
@@ -111,7 +105,6 @@ export const servicesProfile: ServicesProfile = (id) => {
       };
       if (reset) peak = [0, 0];
       return out;
-    },
-    closeStore: () => store.dispose()
+    }
   };
 };

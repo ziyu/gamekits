@@ -1,14 +1,9 @@
+import { profile } from "@app/profile";
+import type { SceneViewport } from "../graphics";
 import { createAppHost } from "@gamekits/app-host";
 import { createAssetManager, type AssetManager } from "@gamekits/asset";
 import type { CameraController } from "@gamekits/camera-core";
 import type { DataRegistry } from "@gamekits/data";
-import {
-  createNshWgpuHostBridge,
-  createWgpu2DSceneRenderer,
-  createWgpuDriver,
-  type Wgpu2DSceneRenderer,
-  type WgpuGameDriver
-} from "@gamekits/driver-wgpu";
 import { createEventBus } from "@gamekits/event-bus";
 import {
   createGasModule,
@@ -21,9 +16,6 @@ import { createSaveManager, type SaveManager } from "@gamekits/save";
 import { createTcaModule, createTcaTraceStore, mergeTcaDefinitionSets } from "@gamekits/tca";
 import type { GameWorld } from "@gamekits/world";
 import { createWorldSession } from "../world-session";
-import { createNshInputSource } from "@gamekits/nsh-ui/input";
-import { createNshSaveStore, type NshSaveProfileStore } from "@gamekits/nsh-profile/save";
-import { prepareWgpuImageAsset } from "@gamekits/nsh-profile/wgpu";
 import { createSandboxCameraController } from "../../camera";
 import {
   createSandboxDataRegistry,
@@ -64,7 +56,7 @@ function createCamp(
     .snapshot()
     .documents.slice(0, 10)
     .map((d) => ({ type: d.type, id: d.id, tags: [...d.tags] }));
-  const sceneRenderer: Wgpu2DSceneRenderer = createWgpu2DSceneRenderer("sandbox.wgpu.2d");
+  const sceneRenderer = profile.adapters.graphics.createScene2D("sandbox.wgpu.2d");
   const camera: CameraController = createSandboxCameraController(SANDBOX_RENDER_SIZE);
   const initialCameraState = camera.getState();
   const tcaTraceStore = createTcaTraceStore({ limit: 20 });
@@ -73,13 +65,12 @@ function createCamp(
 
   let gasRuntime: GasRuntime | undefined;
   let sandbox: SandboxRuntime | undefined;
-  let saveProfile: NshSaveProfileStore | undefined;
+
   let saveManager: SaveManager | undefined;
-  let mainDriver: WgpuGameDriver | undefined;
+  let mainDriver: SceneViewport | undefined;
   let assets: AssetManager | undefined;
   const loadedTextures = new Set<string>();
   let assetCounts = { assetsLoaded: 0, assetsFailed: 0 };
-  let mainSlotId = 0;
   let mainWidth: number = SANDBOX_RENDER_SIZE.width;
   let mainHeight: number = SANDBOX_RENDER_SIZE.height;
 
@@ -124,7 +115,7 @@ function createCamp(
 
   sandbox = createSandboxRuntime({
     seed: "tiny-camp-dev-seed",
-    renderer: sceneRenderer,
+    renderer: sceneRenderer.renderer,
     renderSize: SANDBOX_RENDER_SIZE,
     world,
     eventBus,
@@ -136,9 +127,9 @@ function createCamp(
     gasRuntime: () => gasRuntime
   });
 
-  saveProfile = createNshSaveStore({
-    namespace: options.saveNamespace ?? "sandbox",
-    legacyStoragePrefix: options.saveNamespace === undefined ? "sandbox.tiny-camp.save" : undefined,
+  const saveProfile = profile.adapters.createSaveStore({
+    namespace: "sandbox",
+    legacyStoragePrefix: "sandbox.tiny-camp.save",
     onDiagnostic(diag: { code: string; slotId?: string; message: string }) {
       saveDiagnostics.push(`${diag.code}${diag.slotId ? `:${diag.slotId}` : ""}: ${diag.message}`);
       if (saveDiagnostics.length > 20) saveDiagnostics.shift();
@@ -225,7 +216,7 @@ function createCamp(
         id: "sandbox.tiny-camp.driver",
         label: "Tiny Camp wgpu Driver",
         kind: "driver",
-        snapshot: () => mainDriver?.snapshot()
+        snapshot: () => mainDriver?.driver.snapshot()
       }),
       options.devtools.registerDataSource({
         id: "sandbox.tiny-camp.assets",
@@ -298,7 +289,7 @@ function createCamp(
     if (!mainDriver) return;
     const camState = camera.getState();
     const snap = readSnapshot();
-    const list = sceneRenderer.native().buildDrawList2D(
+    const list = sceneRenderer.buildDrawList2D(
       {
         x: camState.x,
         y: camState.y,
@@ -312,7 +303,7 @@ function createCamp(
         afterCommands: buildSelectionReticleCommands(snap, selectedId(snap))
       }
     );
-    mainDriver.adapters().renderer.native().submitDrawList2d(list);
+    mainDriver.submitDrawList2d(list);
   };
 
   const clickLogicalPoint = (x: number, y: number) => {
@@ -335,7 +326,7 @@ function createCamp(
       {
         actionId: "scene.click",
         phase: "pressed",
-        source: "nsh.viewport",
+        source: "game.viewport",
         input: { x, y }
       },
       "sandbox.input"
@@ -364,7 +355,7 @@ function createCamp(
     options.onChange();
   };
 
-  const inputSource = createNshInputSource({
+  const inputSource = profile.adapters.createInputSource({
     scope: "game",
     viewportTransform: {
       viewWidth: SANDBOX_RENDER_SIZE.width,
@@ -414,7 +405,7 @@ function createCamp(
           dependencies: [preview.service.lifecycle.id],
           async boot() {
             registerDevToolsSources();
-            await sceneRenderer.boot({
+            await sceneRenderer.renderer.boot({
               width: SANDBOX_RENDER_SIZE.width,
               height: SANDBOX_RENDER_SIZE.height,
               onDiagnostic(event: {
@@ -429,11 +420,9 @@ function createCamp(
                 );
               }
             });
-            const bridge = createNshWgpuHostBridge(options.viewportApi);
-            mainSlotId = bridge.slot;
-            mainDriver = createWgpuDriver({ id: "wgpu.tiny-camp", bridge });
-            await mainDriver.boot({ width: mainWidth, height: mainHeight });
-            const loader = mainDriver.adapters().assetLoader;
+            mainDriver = profile.adapters.graphics.openViewport("wgpu.tiny-camp");
+            await mainDriver.driver.boot({ width: mainWidth, height: mainHeight });
+            const loader = mainDriver.assetLoader;
             assets = createAssetManager({
               adapter: {
                 id: loader.id,
@@ -446,7 +435,10 @@ function createCamp(
                   );
                 },
                 async load(asset, loadOptions) {
-                  await loader.load(await prepareWgpuImageAsset(asset), loadOptions);
+                  await loader.load(
+                    await profile.adapters.graphics.prepareImage(asset),
+                    loadOptions
+                  );
                 },
                 unload: (asset) => loader.unload?.(asset)
               },
@@ -467,7 +459,7 @@ function createCamp(
             options.onChange();
           },
           start() {
-            mainDriver?.start?.();
+            mainDriver?.driver.start?.();
             sandbox?.runtime.start();
             if (!paused && tickCount === 0) stepOneTick(FIXED_TICK_MS);
             options.onChange();
@@ -489,7 +481,7 @@ function createCamp(
           },
           stop() {
             sandbox?.runtime.stop();
-            mainDriver?.stop?.();
+            mainDriver?.driver.stop?.();
           },
           async dispose() {
             unregisterDevToolsSources();
@@ -499,14 +491,14 @@ function createCamp(
               sandbox?.runtime.dispose();
             } finally {
               try {
-                sceneRenderer.destroy();
+                sceneRenderer.renderer.destroy();
                 await assets?.dispose();
                 loadedTextures.clear();
               } finally {
                 try {
-                  mainDriver?.dispose();
+                  mainDriver?.driver.dispose();
                 } finally {
-                  await saveProfile?.close();
+                  await saveProfile.close();
                 }
               }
             }
@@ -517,18 +509,15 @@ function createCamp(
   });
 
   const mainViewport: TinyCampViewportHandle = {
-    get slot() {
-      return mainSlotId;
+    get surface() {
+      return mainDriver!.surface;
     },
     uiRuntime: options.uiRuntime,
-    inputSink: inputSource.sink,
+    input: inputSource,
     logicalSize: { width: SANDBOX_RENDER_SIZE.width, height: SANDBOX_RENDER_SIZE.height },
-    subscribeStatus(slot, listener) {
-      return options.subscribeStatus(slot, (status) => {
-        gpuFormat = status.state === "ready" ? (status.format ?? status.backend) : status.backend;
-        options.onFormatChange(gpuFormat);
-        listener(status);
-      });
+    onStatus(status) {
+      gpuFormat = status.state === "ready" ? (status.format ?? status.backend) : status.backend;
+      options.onFormatChange(gpuFormat);
     },
     focus(scope: "none" | "game") {
       inputScope = scope;
@@ -550,7 +539,7 @@ function createCamp(
     resize(width: number, height: number) {
       mainWidth = Math.max(1, Math.round(width));
       mainHeight = Math.max(1, Math.round(height));
-      mainDriver?.adapters().renderer.resize(mainWidth, mainHeight);
+      mainDriver?.renderer.resize(mainWidth, mainHeight);
     }
   };
 
@@ -566,7 +555,6 @@ function createCamp(
         .map((e) => e.renderObjectId!)
     );
     const workerBodyTints = sceneRenderer
-      .native()
       .inspectNodes()
       .filter(
         (n: { objectId: string; path: string }) =>
@@ -585,12 +573,12 @@ function createCamp(
       cameraX: Math.round(camState.x * 100) / 100,
       cameraY: Math.round(camState.y * 100) / 100,
       cameraZoom: Math.round(camState.zoom * 1000) / 1000,
-      nodes: sceneRenderer.native().nodeCount(),
+      nodes: sceneRenderer.nodeCount(),
       preview: preview.active(),
       tab: inspectorTab,
       filter: timelineFilter,
       saveStatus,
-      saveStoreKind: saveProfile?.kind ?? "none",
+      saveStoreKind: saveProfile.kind,
       objectiveProgress: Math.round(snap.objective.progress),
       tcaTraceCount: snap.tcaTraces.length,
       gasTraceCount: snap.gasTraces.length,
@@ -616,7 +604,7 @@ function createCamp(
       systemCount: sandbox?.runtime.systems.values().length ?? 0,
       entityCount: snap.entities.length,
       actorCount: snap.gasActors.length,
-      nodeCount: sceneRenderer.native().nodeCount(),
+      nodeCount: sceneRenderer.nodeCount(),
       inputAction,
       inputScope,
       camera: {
@@ -633,7 +621,7 @@ function createCamp(
       inspectorTab,
       timelineFilter,
       saveStatus,
-      saveStoreKind: saveProfile?.kind ?? "none",
+      saveStoreKind: saveProfile.kind,
       saveDiagnostics: [...saveDiagnostics],
       previewActive: preview.active(),
       snapshot: snap,
@@ -744,7 +732,7 @@ function createCamp(
         const wasRunning = sandbox.runtime.isRunning();
         const useLegacy =
           legacySaveManager &&
-          !(await saveProfile?.store.exists(SANDBOX_SAVE_SLOT_ID)) &&
+          !(await saveProfile.store.exists(SANDBOX_SAVE_SLOT_ID)) &&
           (await legacyStore?.exists(SANDBOX_SAVE_SLOT_ID));
         const result = await (useLegacy ? legacySaveManager : saveManager).load(
           SANDBOX_SAVE_SLOT_ID

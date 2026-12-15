@@ -1,8 +1,8 @@
 import type { PhysicsScene, PhysicsQuaternion } from "@gamekits/physics-core";
-import type { SurveyPhysics } from "@gamekits/nsh-profile/physics";
+import type { PhysicsBackends } from "./game";
 
 export const FIXED_MS = 1000 / 60;
-export function instrumentPhysics(physics: SurveyPhysics) {
+export function instrumentPhysics(physics: PhysicsBackends) {
   const space = physics.three.createScene({ id: "turntable", gravity: { x: 0, y: 0, z: 0 } });
   let drop: PhysicsScene | undefined;
   try {

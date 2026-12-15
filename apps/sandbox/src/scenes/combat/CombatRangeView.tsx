@@ -1,11 +1,11 @@
-import { Canvas, computed, signal, Text, View } from "nsh";
-import { Badge, Button, Metric, Panel, Stack } from "@gamekits/nsh-ui";
-import { DevToolsOverlayNsh } from "@gamekits/devtools-ui/nsh";
+import { Canvas, computed, signal, Text, View } from "@gamekits/ui-kit";
+import { Badge, Button, Metric, Panel, Stack, useAppSession } from "@gamekits/ui-kit/controls";
+import { DevToolsOverlay } from "@gamekits/ui-kit/devtools";
 import type { UiRuntime } from "@gamekits/ui-core";
-import { ACTIONS, ACTOR_ROWS, describeCombatRangeResult, drawCombatRange } from "sandbox-domain";
+import { ACTIONS, ACTOR_ROWS, describeResult as describeCombatRangeResult } from "./presentation";
+import { drawRange as drawCombatRange } from "./drawing";
 import type { CombatLabSession } from "./session";
 import type { CombatRangeSnapshot } from "./runtime";
-import { useAppSession } from "@gamekits/nsh-ui";
 
 export function CombatRangeView(props: {
   open: () => Promise<CombatLabSession>;
@@ -130,7 +130,7 @@ export function CombatRangeView(props: {
         </Panel>
       </Stack>
       <If when={session.ready()}>
-        <DevToolsOverlayNsh runtime={session.current()!.devtools!} uiRuntime={props.uiRuntime} />
+        <DevToolsOverlay runtime={session.current()!.devtools!} uiRuntime={props.uiRuntime} />
       </If>
     </View>
   );

@@ -128,7 +128,18 @@ try {
     const pos = await until(
       () =>
         ev(
-          `(()=>{for(const e of document.querySelectorAll('[role=button],button')){if(e.getAttribute('aria-label')!==${JSON.stringify(label)}&&e.textContent.trim()!==${JSON.stringify(label)})continue;const r=e.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;if(r.width&&r.height&&e.contains(document.elementFromPoint(x,y)))return {x,y};}})()`
+          `(() => {
+            const label = ${JSON.stringify(label)};
+            for (const e of document.querySelectorAll('[role=button],button')) {
+              if (e.getAttribute('aria-label') !== label && e.textContent.trim() !== label) continue;
+              // A dialog can pass hit testing while it is still sliding into place.
+              for (let node = e; node; node = node.parentElement) {
+                if (node.getAnimations().some(a => a.playState === 'running')) return;
+              }
+              const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+              if (r.width && r.height && e.contains(document.elementFromPoint(x, y))) return { x, y };
+            }
+          })()`
         ),
       label,
       3500

@@ -1,21 +1,23 @@
-import { Canvas, signal, Text, View } from "nsh";
-import { Badge, Button, Metric, Panel, ScrollList, Stack } from "@gamekits/nsh-ui";
-import { DevToolsOverlayNsh } from "@gamekits/devtools-ui/nsh";
+import { Canvas, signal, Text, View } from "@gamekits/ui-kit";
+import {
+  Badge,
+  Button,
+  Metric,
+  Panel,
+  ScrollList,
+  Stack,
+  useAppSession
+} from "@gamekits/ui-kit/controls";
+import { DevToolsOverlay } from "@gamekits/ui-kit/devtools";
 import type { PlatformRuntime } from "@gamekits/platform-core";
 import type { UiRuntime } from "@gamekits/ui-core";
-import {
-  createNavigationLabAppSession,
-  drawNavigationMap,
-  listNavigationLabScenarioProviders,
-  navigationLabMapPoint,
-  NAVIGATION_LAB_DEBUG_LAYERS,
-  NAVIGATION_LAB_UNITS
-} from "sandbox-domain";
+import { createNavigationLabAppSession, listNavigationLabScenarioProviders } from "@app/domain";
+import { drawNavigationMap, navigationLabMapPoint } from "./canvas";
+import { NAVIGATION_LAB_UNITS } from "./scenario";
 import type { NavigationLabBackendProvider } from "./backends";
-import type { NavigationLabDebugLayerId } from "./backends/debug-view";
+import { NAVIGATION_LAB_DEBUG_LAYERS, type NavigationLabDebugLayerId } from "./backends/debug-view";
 import type { NavigationLabScenarioProvider } from "./scenarios";
 import type { NavigationLabController, NavigationLabSnapshot } from "./types";
-import { useAppSession } from "@gamekits/nsh-ui";
 
 type Selection = { scenario: NavigationLabScenarioProvider; backend: NavigationLabBackendProvider };
 type LabProps = { uiRuntime: UiRuntime; platform: PlatformRuntime };
@@ -338,7 +340,7 @@ function NavigationField(props: LabProps & { selection: Selection }) {
         </ScrollList>
       </View>
       <If when={session.ready() && session.current()?.devtools}>
-        <DevToolsOverlayNsh runtime={session.current()!.devtools!} uiRuntime={props.uiRuntime} />
+        <DevToolsOverlay runtime={session.current()!.devtools!} uiRuntime={props.uiRuntime} />
       </If>
     </Stack>
   );

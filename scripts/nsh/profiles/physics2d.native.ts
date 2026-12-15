@@ -1,6 +1,6 @@
 import type { Physics2d } from "./physics-types";
 import { RapierScene } from "gamekits-nsh";
-import { createNativeRapierBackend } from "../../../packages/physics-rapier-native/src";
+import { createNativeRapierBackend } from "@gamekits/physics-rapier-native";
 
 export async function loadPhysics2d(groups?: Record<string, number>): Promise<Physics2d> {
   return {

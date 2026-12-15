@@ -1,11 +1,11 @@
 import { worldToScreen, type CameraController } from "@gamekits/camera-core";
-import type { WgpuDraw2DCommand } from "@gamekits/driver-wgpu";
+import type { DrawCommand } from "../graphics";
 import { SANDBOX_RENDER_SIZE, type SandboxRuntime, type SandboxSnapshot } from "./game";
 import type { TinyCampSelectionCardState } from "./session-types";
 
 type EntityId = string | number | undefined;
-export const campBackdrop = ((): WgpuDraw2DCommand[] => {
-  const cmds: WgpuDraw2DCommand[] = [
+export const campBackdrop = ((): DrawCommand[] => {
+  const cmds: DrawCommand[] = [
     {
       op: "rect",
       x: 16,
@@ -45,7 +45,7 @@ export const campBackdrop = ((): WgpuDraw2DCommand[] => {
 export function buildSelectionReticleCommands(
   snap: SandboxSnapshot,
   selId: EntityId
-): WgpuDraw2DCommand[] {
+): DrawCommand[] {
   const entity = snap.entities.find((e) => e.id === selId);
   if (!entity) return [];
   const wx = (entity.x / 100) * SANDBOX_RENDER_SIZE.width;

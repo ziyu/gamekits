@@ -1,4 +1,4 @@
-import { computed, signal, Text, View, type JSX } from "nsh";
+import { computed, signal, Text, View, type JSX } from "@gamekits/ui-kit";
 import {
   Badge,
   Button,
@@ -9,16 +9,14 @@ import {
   Panel,
   ScrollList,
   Stack,
-  useNshTheme,
+  useTheme,
   type DockPosition
-} from "@gamekits/nsh-ui";
+} from "@gamekits/ui-kit/controls";
 import type { UiRuntime } from "@gamekits/ui-core";
-import {
-  CHARACTER_CONTROLLER_LAB_STATIONS,
-  type CharacterControllerLabSession
-} from "sandbox-domain";
+import { CHARACTER_CONTROLLER_LAB_STATIONS } from "@app/domain";
+import type { CharacterControllerLabSession } from "./session-types";
 function TimerRow(props: { label: string; valueMs: () => number; maxMs: number }): JSX.Element {
-  const theme = useNshTheme();
+  const theme = useTheme();
   const pct = () => Math.max(0, Math.min(100, Math.round((props.valueMs() / props.maxMs) * 100)));
   return (
     <View style={{ gap: 3 }}>
@@ -67,11 +65,10 @@ function TimerRow(props: { label: string; valueMs: () => number; maxMs: number }
 
 export function CharacterControllerLabView(props: {
   session: CharacterControllerLabSession;
-  surface: (props: { slot: number; style: { flex: number } }) => JSX.Element;
   uiRuntime: UiRuntime;
   revision: () => number;
 }): JSX.Element {
-  const theme = useNshTheme();
+  const theme = useTheme();
   const inspectorOpen = signal(true);
   const inspectorDock = signal<DockPosition>("right");
   const ui = computed(() => {
@@ -150,7 +147,6 @@ export function CharacterControllerLabView(props: {
           <GameViewport
             testID="cc-stage"
             session={props.session.viewport}
-            surface={props.surface}
             uiRuntime={props.uiRuntime}
             label="Character Controller Lab 3D game viewport"
             captureKeys={["w", "a", "s", "d", "up", "down", "left", "right", "space"]}

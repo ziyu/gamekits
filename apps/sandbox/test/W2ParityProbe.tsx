@@ -1,11 +1,12 @@
 import { mount, signal, Text, View } from "nsh";
-import { ViewportApi } from "@gamekits/nsh-profile/wgpu";
+import { createWindowContext } from "@gamekits/nsh-profile/window";
 import {
+  ViewportApi,
   createSandboxShellController,
   openAnimatorLab,
   openCombatLab,
   startSession
-} from "sandbox-domain";
+} from "@app/domain";
 
 const STEP_MS = 1000 / 60;
 
@@ -13,8 +14,7 @@ function W2ParityProbe() {
   const status = signal("running");
   const payload = signal("");
   const shell = createSandboxShellController({
-    viewportApi: ViewportApi,
-    subscribeStatus: () => () => {},
+    ...createWindowContext(),
     onChange: () => {}
   });
   void (async () => {
@@ -54,7 +54,7 @@ function W2ParityProbe() {
       } finally {
         await combat.dispose();
       }
-      const animator = await startSession(openAnimatorLab(ViewportApi, shell.uiRuntime));
+      const animator = await startSession(openAnimatorLab(shell.uiRuntime));
       const animation: Array<{
         label: string;
         frames: Readonly<Record<string, readonly number[] | undefined>>;

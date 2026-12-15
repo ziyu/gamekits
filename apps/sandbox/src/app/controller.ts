@@ -1,18 +1,28 @@
 import { createStandardDevToolsPanels } from "@gamekits/app-host";
 import { createDevToolsRuntime, type DevToolsRuntime } from "@gamekits/devtools";
-import type { NshWgpuViewportApi, WgpuRendererStatus } from "@gamekits/driver-wgpu";
-import type { NshPlatformRuntime } from "@gamekits/platform-nsh";
-import { createTargetPlatform } from "@gamekits/nsh-profile/platform";
+import type { PlatformRuntime } from "@gamekits/platform-core";
+import { profile } from "@app/profile";
 import { createUiRuntime, type UiRuntime } from "@gamekits/ui-core";
 import {
-  DEFAULT_SANDBOX_NSH_SCENE_ID,
-  requireSandboxNshScene,
-  type SandboxNshSceneId
-} from "./scene-catalog";
+  DEFAULT_SANDBOX_SCENE_ID,
+  requireSandboxScene,
+  type SandboxSceneId
+} from "../scenes/catalog";
 import { createTinyCampSession } from "../scenes/tiny-camp/session";
 import { createCharacterControllerLabSession } from "../scenes/character-controller-lab/session";
 import type { TinyCampSession } from "../scenes/tiny-camp/session-types";
 import type { CharacterControllerLabSession } from "../scenes/character-controller-lab/session-types";
+
+export const { exportTextFile } = profile.adapters;
+export { prepareScene } from "./prepare";
+export { createAiLabAppSession } from "../scenes/ai-lab/app-session";
+export { openAnimatorLab } from "../scenes/animator-lab/session";
+export { openAudioLab } from "../scenes/audio-lab/session";
+export { CHARACTER_CONTROLLER_LAB_STATIONS } from "../scenes/character-controller-lab/session";
+export { openCombatLab } from "../scenes/combat/session";
+export { openProjectileLab } from "../scenes/multiplayer-projectile-lab/session";
+export { createNavigationLabAppSession } from "../scenes/navigation-lab/app-session";
+export { listNavigationLabScenarioProviders } from "../scenes/navigation-lab/scenarios";
 
 type SceneCommands = { paused(): boolean; setPaused(value: boolean): void; reset(): void };
 export type SandboxShellController = {
@@ -20,13 +30,13 @@ export type SandboxShellController = {
   readonly devtools: DevToolsRuntime;
   openTinyCamp(): TinyCampSession;
   openCharacterLab(): CharacterControllerLabSession;
-  readonly platform: NshPlatformRuntime;
-  selectScene(id: SandboxNshSceneId): void;
+  readonly platform: PlatformRuntime;
+  selectScene(id: SandboxSceneId): void;
 };
 
 export function createSandboxShellController(options: {
-  viewportApi: NshWgpuViewportApi;
-  subscribeStatus: (slot: number, listener: (status: WgpuRendererStatus) => void) => () => void;
+  platform: PlatformRuntime;
+  platformDiagnostics: () => Record<string, unknown>;
   onChange: () => void;
 }): SandboxShellController {
   const uiRuntime = createUiRuntime();
@@ -34,14 +44,14 @@ export function createSandboxShellController(options: {
     profilerBudgetMs: 16.7,
     traceLimit: 120
   });
-  const platform = createTargetPlatform();
+  const { platform } = options;
 
   for (const panel of createStandardDevToolsPanels({})) {
     devtools.registerPanel(panel);
   }
 
   let gpuFormat = "pending";
-  let activeSceneId: SandboxNshSceneId = DEFAULT_SANDBOX_NSH_SCENE_ID;
+  let activeSceneId: SandboxSceneId = DEFAULT_SANDBOX_SCENE_ID;
   let commands: SceneCommands | undefined;
   devtools.registerDataSource({
     id: "sandbox.shell",
@@ -49,7 +59,7 @@ export function createSandboxShellController(options: {
     kind: "runtime",
     snapshot: () => ({
       activeSceneId,
-      renderMode: requireSandboxNshScene(activeSceneId).defaultRenderMode,
+      renderMode: requireSandboxScene(activeSceneId).defaultRenderMode,
       paused: commands?.paused()
     }),
     actions: [
@@ -85,13 +95,10 @@ export function createSandboxShellController(options: {
 
   devtools.registerDataSource({
     id: "sandbox.platform",
-    label: "Platform NSH",
+    label: "Platform",
     kind: "platform",
     snapshot: () => ({
-      id: platform.id,
-      os: platform.os,
-      lifecycle: platform.lifecycleState(),
-      window: platform.windowSnapshot(),
+      ...options.platformDiagnostics(),
       gpuFormat
     })
   });

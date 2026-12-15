@@ -1,8 +1,7 @@
-import { host, nativeComponent } from "nsh";
+import { host } from "nsh";
 import type { AssetDefinition } from "@gamekits/asset";
-import type { NshWgpuViewportApi, WgpuFrameStats, WgpuRendererStatus } from "@gamekits/driver-wgpu";
-
-export const WgpuSurface = nativeComponent<{ slot: number }>("gamekits.wgpu", { props: ["slot"] });
+import type { NshWgpuViewportApi } from "./wgpu-bridge";
+import type { WgpuFrameStats, WgpuRendererStatus } from "@gamekits/driver-wgpu";
 
 let nextSlot = 0;
 const liveSlots = new Set<number>();

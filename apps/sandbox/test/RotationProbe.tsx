@@ -1,9 +1,9 @@
 import { mount, signal, Text, View } from "nsh";
 import { Window } from "nsh/desktop";
 import { AppSessions, SessionObserverContext, type SessionObserver } from "@gamekits/nsh-ui";
-import { subscribeViewportStatus, ViewportApi } from "@gamekits/nsh-profile/wgpu";
-import { createSandboxShellController, liveWorlds } from "sandbox-domain";
-import { scenes } from "../src/nsh/scene-registry";
+import { WindowRoot } from "@gamekits/nsh-profile/window";
+import { ViewportApi, createSandboxShellController, liveWorlds } from "@app/domain";
+import { scenes } from "../src/app/scene-registry";
 
 const cycle = ["tiny-camp", "combat", "animator-lab"] as const;
 const visits = [
@@ -12,11 +12,10 @@ const visits = [
   "navigation-lab"
 ] as const;
 
-function RotationProbe() {
+function RotationProbe(context: Parameters<Parameters<typeof WindowRoot>[0]["render"]>[0]) {
   const revision = signal(0);
   const controller = createSandboxShellController({
-    viewportApi: ViewportApi,
-    subscribeStatus: subscribeViewportStatus,
+    ...context,
     onChange: () => revision.update((n) => n + 1)
   });
   const current = signal(scenes.find((scene) => scene.id === visits[0])!);
@@ -65,7 +64,7 @@ function RotationProbe() {
   return (
     <SessionObserverContext.Provider value={observe}>
       <If when={mounted()}>
-        <AppSessions platform={controller.platform} uiRuntime={controller.uiRuntime}>
+        <AppSessions uiRuntime={controller.uiRuntime}>
           <Each of={[current()]} key={(scene) => scene.id}>
             {(scene) => scene().mount(controller, revision)}
           </Each>
@@ -86,6 +85,6 @@ function RotationProbe() {
 
 mount(() => (
   <Window id="main" title="Rotations" defaultSize={{ width: 1280, height: 800 }}>
-    <RotationProbe />
+    <WindowRoot render={(context) => <RotationProbe {...context} />} />
   </Window>
 ));

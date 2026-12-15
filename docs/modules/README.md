@@ -55,20 +55,22 @@
 - `driver.md`：外部运行时统一集成层、Driver lifecycle、adapter map 和 native boundary。
 - `world.md`：World facade、ECS adapter、系统边界。
 - `renderer.md`：RenderObject、RenderNode、RenderCommand、Renderer Adapter。
-- `input.md`：Input Core、DOM/Phaser/Tauri input adapter、Action Mapping。
+- `input.md` 说明 Input Core、DOM 与视口输入源、Action Mapping 和 Scope。
 - `camera.md`：Camera Core、Camera Rig、Renderer Camera Adapter。
 - `physics.md`：Physics Core、body/collider/query/contact、Backend Adapter。
+- `character-controller.md` 说明角色意图、运动控制与物理查询边界。
 - `combat.md`：Effect delivery、target relationship、hit resolution、projectile executor。
 - `ai.md`：Perception、Utility goal、Task lifecycle、budget scheduler。
 - `navigation.md`：Path/route query、agent profile、dynamic blocker、backend adapter。
 - `animator.md`：Semantic Animator graph、controller、layer、marker、playback adapter。
 - `audio.md`：GameAudio 的 Music/SFX/Dialogue 领域 API、Playback、Mix、Spatial 和 Backend 边界。
-- `platform.md`：Platform Core、Web/Tauri adapter、权限与文件系统。
+- `platform.md` 说明 Platform Core、Web、Tauri、NSH、权限与文件系统。
 - `data.md`：DataType、DataPack、DataRef、自由游戏数据模型、数据校验。
+- `workspace.md` 说明创作目录、文件修订、冲突与 provider 边界。
 - `assets.md`：AssetRef、AssetDefinition、AssetManager、资源来源和加载状态。
 - `tca.md`：Trigger / Condition / Action 规则系统。
 - `gas.md`：Actor、Ability、Effect、Cue、Clue。
-- `multiplayer.md`：成熟多人 backend adapter、GameKits facade、authority、命令同步与状态摘要。
-- `ui.md`：UI Core、React UI、游戏样式、组件库、窗口与交互层。
+- `multiplayer.md` 说明多人协议、权威、复制、进程内回环与联网后端。
+- `ui.md` 说明 UI Core、React 与 NSH 实现、共享视图、自定义组件和交互边界。
 - `save.md`：Save / Load / Migration、slot、store、codec、contributor。
 - `devtools.md`：Trace、Inspector、Profiler。

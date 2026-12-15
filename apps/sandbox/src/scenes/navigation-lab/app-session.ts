@@ -20,7 +20,7 @@ export type NavigationLabAppSession = {
 
 export function createNavigationLabAppSession(options: {
   uiRuntime: UiRuntime;
-  platform?: PlatformRuntime | undefined;
+  platform: PlatformRuntime;
   scenario?: NavigationLabScenarioDefinition | undefined;
   backend: NavigationLabBackendProvider;
 }): NavigationLabAppSession {

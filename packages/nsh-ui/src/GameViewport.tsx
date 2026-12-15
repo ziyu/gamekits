@@ -11,31 +11,14 @@ import {
   type ViewStyle
 } from "nsh";
 import type { UiRuntime } from "@gamekits/ui-core";
-import type { NshInputSink } from "./input/nsh-input-source";
+import type { ViewportRendererStatus, ViewportSession } from "@gamekits/ui-kit/contract";
+import type { NshInputSource } from "./input/nsh-input-source";
+import { ViewportImage } from "./window";
 import { useWindowFocus } from "./AppSessions";
 import { useUiFocusScope } from "./ui-runtime";
 
-export type ViewportRendererStatus =
-  | { state: "ready"; backend: string; format?: string }
-  | { state: "unavailable"; backend: "none"; reason: string };
-
-export interface ViewportSession {
-  readonly slot: number;
-  focus(scope: "none" | "game"): void;
-  key(key: string, down: boolean): void;
-  pick(x: number, y: number): void;
-  resize?(width: number, height: number): void;
-  inputSink?: NshInputSink | undefined;
-  logicalSize?: { width: number; height: number } | undefined;
-  subscribeStatus?:
-    | ((slot: number, listener: (status: ViewportRendererStatus) => void) => () => void)
-    | undefined;
-}
-
-/** The driver owns the slot. This view only binds its surface, layout and input. */
 export function GameViewport(props: {
   session: ViewportSession;
-  surface: (props: { slot: number; style: { flex: number } }) => JSX.Element;
   label: string;
   captureKeys: readonly string[];
   interactive?: boolean;
@@ -45,12 +28,13 @@ export function GameViewport(props: {
   children?: JSX.Element;
 }) {
   const interactive = props.interactive !== false;
-  const Surface = props.surface;
   const session = props.session;
-  const slot = session.slot;
+  const input = session.input as NshInputSource | undefined;
+  const sink = input?.sink;
   const focused = useWindowFocus();
   const rendererStatus = signal<ViewportRendererStatus | undefined>(undefined);
-  const unsubStatus = session.subscribeStatus?.(slot, (status) => {
+  const unsubStatus = session.surface.subscribeStatus?.((status) => {
+    session.onStatus?.(status);
     rendererStatus.set(status);
   });
 
@@ -65,7 +49,7 @@ export function GameViewport(props: {
   };
 
   function clearInput() {
-    session.inputSink?.cancelAll();
+    sink?.cancelAll();
     session.focus("none");
   }
 
@@ -79,7 +63,7 @@ export function GameViewport(props: {
 
   return (
     <View style={[{ flex: 1, overflow: "hidden", position: "relative" }, props.style]}>
-      <Surface slot={slot} style={{ flex: 1 }} />
+      <ViewportImage surface={session.surface} />
       <View
         ref={(node) => {
           view = node;
@@ -92,7 +76,7 @@ export function GameViewport(props: {
         onLayout={({ bounds }) => {
           w = bounds.size.width;
           h = bounds.size.height;
-          session.inputSink?.setViewportTransform({
+          sink?.setViewportTransform({
             viewWidth: w,
             viewHeight: h,
             logicalWidth: session.logicalSize?.width,
@@ -105,7 +89,7 @@ export function GameViewport(props: {
         onFocus={() => {
           if (interactive && !isGameInputBlocked()) {
             session.focus("game");
-            session.inputSink?.setScope("game");
+            sink?.setScope("game");
           }
         }}
         onBlur={clearInput}
@@ -120,37 +104,37 @@ export function GameViewport(props: {
         }}
         onMouseMove={(e) => {
           if (!interactive || isGameInputBlocked() || e.pressedButton) return;
-          session.inputSink?.mouseMove(e);
+          sink?.mouseMove(e);
         }}
         onWheel={(e) => {
           if (!interactive || isGameInputBlocked()) return;
-          session.inputSink?.wheel(e);
+          sink?.wheel(e);
         }}
         {...(interactive && {
           onTouchStart: (e: GestureResponderEvent) => {
             if (isGameInputBlocked()) return;
             view?.focus();
             session.focus("game");
-            session.inputSink?.setScope("game");
-            session.inputSink?.pointer("pressed", e);
+            sink?.setScope("game");
+            sink?.pointer("pressed", e);
           },
           onTouchMove: (e: GestureResponderEvent) => {
-            if (!isGameInputBlocked()) session.inputSink?.pointer("moved", e);
+            if (!isGameInputBlocked()) sink?.pointer("moved", e);
           },
-          onTouchEnd: (e: GestureResponderEvent) => session.inputSink?.pointer("released", e),
-          onTouchCancel: (e: GestureResponderEvent) => session.inputSink?.pointer("cancelled", e)
+          onTouchEnd: (e: GestureResponderEvent) => sink?.pointer("released", e),
+          onTouchCancel: (e: GestureResponderEvent) => sink?.pointer("cancelled", e)
         })}
         captureKeys={props.captureKeys}
         onKeyDown={(e) => {
           if (isGameInputBlocked()) return;
           if (!e.repeat) {
             session.key(e.key, true);
-            session.inputSink?.keyDown(e);
+            sink?.keyDown(e);
           }
         }}
         onKeyUp={(e) => {
           session.key(e.key, false);
-          session.inputSink?.keyUp(e);
+          sink?.keyUp(e);
         }}
       />
       <If when={rendererStatus()?.state === "unavailable"}>

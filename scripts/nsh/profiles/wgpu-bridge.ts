@@ -13,7 +13,7 @@ import {
   type WgpuSceneLighting,
   type WgpuSurfaceHandle,
   type WgpuTextureRegistration
-} from "./types";
+} from "@gamekits/driver-wgpu";
 
 /**
  * Low-level NSH viewport port implemented by either:

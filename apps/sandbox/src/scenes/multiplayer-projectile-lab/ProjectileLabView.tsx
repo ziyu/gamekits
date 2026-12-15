@@ -1,4 +1,13 @@
-import { Canvas, cleanup, effect, keymap, signal, Text, View, type ViewRef } from "nsh";
+import {
+  Canvas,
+  cleanup,
+  effect,
+  keymap,
+  signal,
+  Text,
+  View,
+  type ViewRef
+} from "@gamekits/ui-kit";
 import {
   Badge,
   Button,
@@ -10,18 +19,17 @@ import {
   Stack,
   useAppSession,
   useUiFocusScope
-} from "@gamekits/nsh-ui";
+} from "@gamekits/ui-kit/controls";
 import type { DevToolsRuntime } from "@gamekits/devtools";
 import type { UiRuntime } from "@gamekits/ui-core";
+import { exportTextFile, openProjectileLab } from "@app/domain";
+import { MULTIPLAYER_PROJECTILE_WEAPONS } from "./arsenal";
 import {
   describeCorrection,
   drawProjectileBattlefield,
-  exportTextFile,
   formatBytes,
-  MULTIPLAYER_PROJECTILE_WEAPONS,
-  openProjectileLab,
   projectileBattlefieldPoint
-} from "sandbox-domain";
+} from "./drawing";
 import type { MultiplayerProjectileLabSnapshot } from "./runtime";
 
 const text = { color: "#cfdecf", fontSize: 12 };

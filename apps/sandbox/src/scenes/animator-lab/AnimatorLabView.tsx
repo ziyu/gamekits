@@ -1,24 +1,32 @@
-import { Canvas, cleanup, effect, signal, Text, View } from "nsh";
-import { Badge, Button, Metric, Panel, ScrollList, Slider, Stack } from "@gamekits/nsh-ui";
-import { DevToolsOverlayNsh } from "@gamekits/devtools-ui/nsh";
-import { ViewportApi, WgpuSurface, subscribeViewportStatus } from "@gamekits/nsh-profile/wgpu";
+import { Canvas, cleanup, effect, signal, Text, View } from "@gamekits/ui-kit";
+import {
+  Badge,
+  Button,
+  Metric,
+  Panel,
+  ScrollList,
+  Slider,
+  Stack,
+  useAppSession,
+  ViewportImage
+} from "@gamekits/ui-kit/controls";
+import { DevToolsOverlay } from "@gamekits/ui-kit/devtools";
 import type { UiRuntime } from "@gamekits/ui-core";
-import { openAnimatorLab } from "sandbox-domain";
+import { openAnimatorLab } from "@app/domain";
 import type { AnimatorLabController, AnimatorLabSnapshot } from "./runtime";
-import { useAppSession } from "@gamekits/nsh-ui";
 
 export function AnimatorLabView(props: { uiRuntime: UiRuntime }) {
   const snapshot = signal<AnimatorLabSnapshot | undefined>(undefined);
   const rendererStatus = signal("");
   const session = useAppSession(
-    () => openAnimatorLab(ViewportApi, props.uiRuntime),
+    () => openAnimatorLab(props.uiRuntime),
     ({ scene }) => snapshot.set(scene.snapshot())
   );
   effect(() => {
     const current = session.current();
     if (!current) return;
     cleanup(
-      subscribeViewportStatus(current.slot, (status) =>
+      current.surface.subscribeStatus((status) =>
         rendererStatus.set(status.state === "ready" ? status.backend : status.reason)
       )
     );
@@ -71,7 +79,7 @@ export function AnimatorLabView(props: { uiRuntime: UiRuntime }) {
             style={{ flex: 1, minHeight: 240, position: "relative", backgroundColor: "#071115" }}
           >
             <If when={session.current()}>
-              {(current) => <WgpuSurface slot={current().slot} style={{ flex: 1 }} />}
+              {(current) => <ViewportImage surface={current().surface} />}
             </If>
             <Canvas
               style={{
@@ -249,7 +257,7 @@ export function AnimatorLabView(props: { uiRuntime: UiRuntime }) {
         </ScrollList>
       </Stack>
       <If when={session.ready()}>
-        <DevToolsOverlayNsh runtime={session.current()!.devtools!} uiRuntime={props.uiRuntime} />
+        <DevToolsOverlay runtime={session.current()!.devtools!} uiRuntime={props.uiRuntime} />
       </If>
     </View>
   );

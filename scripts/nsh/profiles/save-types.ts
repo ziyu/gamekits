@@ -2,6 +2,7 @@ import type { SaveStore } from "@gamekits/save";
 
 export type NshSaveProfileOptions = {
   namespace: string;
+  maxSaveBytes?: number;
   legacyStoragePrefix?: string | undefined;
   onDiagnostic?: (event: {
     code: string;

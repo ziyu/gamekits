@@ -1,5 +1,5 @@
-import type { CanvasRenderingContext2D, CanvasSize } from "nsh";
-import { activityBubbleLabel, periodKey, resourceLabel } from "sandbox-domain";
+import type { CanvasRenderingContext2D, CanvasSize } from "@gamekits/ui-kit";
+import { activityBubbleLabel, periodKey, resourceLabel } from "./presentation";
 import type { AiLabSnapshot } from "./types";
 import { textures } from "sandbox-ai-art";
 

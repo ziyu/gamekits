@@ -58,7 +58,6 @@ export function resolveTarget({ source, operation, target }) {
     version,
     entry,
     domain,
-    domainEntry,
     testDomainEntry,
     window,
     runtime = {},
@@ -82,11 +81,23 @@ export function resolveTarget({ source, operation, target }) {
   check(id && name && version && entry, "id, name, version and entry are required");
   for (const key of Object.keys(runtime)) {
     check(
-      ["viewport", "physics", "storage", "navigation", "textExport"].includes(key),
+      [
+        "viewport",
+        "physics",
+        "storage",
+        "navigation",
+        "textExport",
+        "sessions",
+        "devtools"
+      ].includes(key),
       `unknown required runtime capability '${key}'`
     );
   }
-  for (const key of ["application", "windows", "audio", "clipboard"]) {
+  for (const key of Object.keys(capabilities)) {
+    check(
+      ["application", "windows", "audio", "clipboard"].includes(key),
+      "unsupported capability '" + key + "'"
+    );
     check(
       capabilities[key] === undefined || typeof capabilities[key] === "boolean",
       `capabilities.${key} must be a boolean`
@@ -95,6 +106,16 @@ export function resolveTarget({ source, operation, target }) {
   check(
     !window || (capabilities.windows === true && window.width > 0 && window.height > 0),
     "a window requires capabilities.windows and positive width and height"
+  );
+  for (const key of ["sessions", "devtools", "textExport"])
+    check(
+      runtime[key] === undefined || typeof runtime[key] === "boolean",
+      "runtime." + key + " must be a boolean"
+    );
+  check(!runtime.sessions || window, "runtime.sessions requires a window");
+  check(
+    !runtime.devtools || (runtime.sessions && capabilities.clipboard),
+    "runtime.devtools requires runtime.sessions and capabilities.clipboard"
   );
   check(!viewport || Object.hasOwn(posts, viewport), "unsupported runtime.viewport");
   check(
@@ -112,9 +133,9 @@ export function resolveTarget({ source, operation, target }) {
     "invalid runtime.storage namespace"
   );
   check(!textExport || storage, "runtime.textExport requires runtime.storage");
-  check(!domainEntry || domain, "domainEntry requires a domain module name");
+  const domainEntry = testing && testDomainEntry ? testDomainEntry : domain;
   check(
-    !rest.nativeFeatures && !rest.dependencies,
+    !rest.nativeFeatures && !rest.dependencies && !rest.features && !rest.web?.host,
     "declare optional host features through runtime"
   );
   const dataDirectory = storage ? "${dataDir}/" + storage : undefined;
@@ -131,8 +152,7 @@ export function resolveTarget({ source, operation, target }) {
   return {
     manifest: { id, name, version, ...rest, capabilities: permissions },
     entry: file(entry),
-    domain,
-    domainEntry: domainEntry && file((testing && testDomainEntry) || domainEntry),
+    domainEntry: domainEntry && file(domainEntry),
     testEntry: testing ? file(testEntry) : undefined,
     probes: testing ? probeEntries.map(file) : [],
     assets: assets && file(assets),

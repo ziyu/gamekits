@@ -15,7 +15,7 @@ import {
   VisualBinding,
   type OrbitalMotionData,
   type Transform3DData
-} from "./components";
+} from "../../src/components";
 
 export const MONUMENT_ASSET_ID = "model.beacon-monument";
 export const DRONE_ASSET_ID = "model.orbital-drone";

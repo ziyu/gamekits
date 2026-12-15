@@ -11,7 +11,7 @@ import {
   replayNavigationLabOnNsh,
   replayProjectileLabOnNsh,
   runBlackglass
-} from "sandbox-domain";
+} from "@app/domain";
 
 const replays = {
   AI: replayAiLabOnNsh,

@@ -2,19 +2,10 @@ import type { AnimatorBindingDefinition } from "@gamekits/animator-core";
 import type { AnimationPlaybackAdapter } from "@gamekits/animator-core/playback";
 import { createConfiguredAppHost, type AppHost } from "@gamekits/app-host";
 import type { GameWorld } from "@gamekits/world";
-import type { NshWgpuHostBridge } from "@gamekits/driver-wgpu";
+import { profile } from "@app/profile";
+import type { SceneViewport, SceneNode, SpriteSheet } from "../graphics";
 import { createWorldSession } from "../world-session";
 import type { AssetDefinition } from "@gamekits/asset";
-import {
-  compileWgpuSpritesheet,
-  createNshWgpuHostBridge,
-  createWgpu2DSceneRenderer,
-  createWgpuDriver,
-  type NshWgpuViewportApi,
-  type Wgpu2DSceneNodeRecord,
-  type WgpuSpritesheet
-} from "@gamekits/driver-wgpu";
-import { prepareWgpuImageAsset } from "@gamekits/nsh-profile/wgpu";
 import type { RenderObjectId } from "@gamekits/renderer-core";
 import type { UiRuntime } from "@gamekits/ui-core";
 import { ANIMATOR_LAB_RENDER_SIZE, animatorLabAppDefinition } from "./app-definition";
@@ -23,7 +14,7 @@ import type { AnimatorLabController } from "./runtime";
 import type { DevToolsRuntime } from "@gamekits/devtools";
 
 type SpritePlayback = {
-  sheet: WgpuSpritesheet;
+  sheet: SpriteSheet;
   clip: string;
   startTime: number;
   clipTime: number;
@@ -32,27 +23,24 @@ type SpritePlayback = {
   revision: number;
 };
 
-export type AnimatorLabNshSession = {
+export type AnimatorLabSession = {
   scene: AnimatorLabController;
   devtools: DevToolsRuntime | undefined;
   host: AppHost;
-  slot: number;
+  surface: SceneViewport["surface"];
   beforeTick(delta: number): void;
   afterTick(): void;
   frames(): Readonly<Record<string, readonly number[] | undefined>>;
   release(): void;
 };
 
-export function openAnimatorLab(
-  viewportApi: NshWgpuViewportApi,
-  uiRuntime: UiRuntime
-): AnimatorLabNshSession {
+export function openAnimatorLab(uiRuntime: UiRuntime): AnimatorLabSession {
   return createWorldSession((world) => {
-    const bridge = createNshWgpuHostBridge(viewportApi);
+    const viewport = profile.adapters.graphics.openViewport("sandbox.animator-lab.wgpu");
     try {
-      return createMotionSession(world, bridge, uiRuntime);
+      return createMotionSession(world, viewport, uiRuntime);
     } catch (error) {
-      bridge.dispose?.();
+      viewport.driver.dispose();
       throw error;
     }
   });
@@ -60,20 +48,19 @@ export function openAnimatorLab(
 
 function createMotionSession(
   world: GameWorld,
-  bridge: NshWgpuHostBridge,
+  viewport: SceneViewport,
   uiRuntime: UiRuntime
-): Omit<AnimatorLabNshSession, "release"> {
-  const driver = createWgpuDriver({ id: "sandbox.animator-lab.wgpu", bridge });
-  const renderer = createWgpu2DSceneRenderer("sandbox.animator-lab.renderer");
-  const native = renderer.native();
-  const assets = driver.adapters().assetLoader;
-  const atlas = new Map<string, WgpuSpritesheet>();
+): Omit<AnimatorLabSession, "release"> {
+  const { driver, assetLoader: assets } = viewport;
+  const native = profile.adapters.graphics.createScene2D("sandbox.animator-lab.renderer");
+  const { renderer } = native;
+  const atlas = new Map<string, SpriteSheet>();
   const bound = new Map<
     string,
     {
       binding: AnimatorBindingDefinition;
       id: RenderObjectId;
-      nodes: Map<Wgpu2DSceneNodeRecord, SpritePlayback>;
+      nodes: Map<SceneNode, SpritePlayback>;
     }
   >();
   let time = 0;
@@ -151,9 +138,9 @@ function createMotionSession(
         id: assets.id,
         supports: (asset) => asset.type === "spritesheet",
         async load(asset, options) {
-          const prepared = await prepareWgpuImageAsset(asset);
+          const prepared = await profile.adapters.graphics.prepareImage(asset);
           const metadata = prepared.metadata;
-          const sheet = compileWgpuSpritesheet(
+          const sheet = profile.adapters.graphics.compileSpritesheet(
             prepared,
             Number(metadata?.width),
             Number(metadata?.height)
@@ -182,10 +169,10 @@ function createMotionSession(
     }
   });
   const camera = { x: width / 2, y: height / 2, zoom: 1, viewport: ANIMATOR_LAB_RENDER_SIZE };
-  const submit = driver.adapters().renderer.native().submitDrawList2d;
+  const submit = viewport.submitDrawList2d;
   return {
     host,
-    slot: bridge.slot,
+    surface: viewport.surface,
     scene,
     devtools: context.devtools,
     beforeTick(delta) {

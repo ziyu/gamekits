@@ -1,3 +1,4 @@
+import { createMemoryPlatform } from "@gamekits/platform-web";
 import { createUiRuntime } from "@gamekits/ui-core";
 import { loadPhysics2d } from "@gamekits/nsh-profile/physics2d";
 import { createAiLabAppSession } from "../src/scenes/ai-lab/app-session";
@@ -27,6 +28,7 @@ export async function replayNavigationLabOnNsh() {
       const prepareMs = performance.now() - start;
       const session = await startSession(
         createNavigationLabAppSession({
+          platform: createMemoryPlatform(),
           uiRuntime: createUiRuntime(),
           scenario: scenario.definition,
           backend

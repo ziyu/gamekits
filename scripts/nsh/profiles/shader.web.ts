@@ -1,5 +1,4 @@
-import { host, nativeComponent } from "nsh";
-export const Surface = nativeComponent<{ slot: number }>("gamekits.viewport", { props: ["slot"] });
+import { host } from "nsh";
 let next = 0;
 export const Frames = {
   open: (shader: string, vertices: number) => {

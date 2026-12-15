@@ -1,6 +1,6 @@
 import { cleanup, context, signal, Text, type JSX } from "nsh";
-import type { NshPlatformRuntime } from "@gamekits/platform-nsh";
-import type { UiRuntime } from "@gamekits/ui-core";
+import type { AppSessionsProps, SessionViewProps } from "@gamekits/ui-kit/contract";
+import { useWindowBindings } from "./window";
 import {
   createSessionDriver,
   type AppSession,
@@ -12,12 +12,8 @@ const Sessions = context<SessionDriver | undefined>(undefined);
 const Focused = context<() => boolean>(() => true);
 export const SessionObserverContext = context<SessionObserver | undefined>(undefined);
 
-export function AppSessions(props: {
-  platform: NshPlatformRuntime;
-  uiRuntime?: UiRuntime;
-  children?: JSX.Element;
-}) {
-  const platform = props.platform;
+export function AppSessions(props: AppSessionsProps<JSX.Element>) {
+  const { platform } = useWindowBindings();
   const driver = createSessionDriver(
     platform,
     { request: (frame) => requestAnimationFrame(frame), cancel: (id) => cancelAnimationFrame(id) },
@@ -68,10 +64,7 @@ export function useAppSession<T extends AppSession>(
   return { current, error, ready: () => current() !== undefined };
 }
 
-export function SessionView<T extends AppSession>(props: {
-  open: () => T | Promise<T>;
-  render: (session: T) => JSX.Element;
-}) {
+export function SessionView<T extends AppSession>(props: SessionViewProps<T, JSX.Element>) {
   const session = useAppSession(props.open);
   return (
     <If when={session.current()} else={<Text>{session.error()}</Text>}>

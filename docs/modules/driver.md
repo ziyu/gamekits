@@ -11,6 +11,7 @@ Driver 解决的是“一个外部运行时横跨多个 GameKits 协议时如何
 - `@gamekits/driver-core`
 - `@gamekits/driver-phaser`
 - `@gamekits/driver-three`
+- `@gamekits/driver-wgpu`
 
 ## 核心原则
 
@@ -225,6 +226,12 @@ GLTF 模型通过骨骼感知的克隆产生实例：geometry 和纹理仍由资
 Driver 管理的动画采样、播放推进以及 stop/reset/unbind 恢复 pose 后，会更新所属 render object 的世界矩阵，并使受影响 SkinnedMesh 的实例 bounding sphere/box 失效，交由 Three 的视锥、raycast 或 bounds 查询按需重算。骨骼关联会覆盖 `target` 是 Rig/Bone、mesh 位于同模型兄弟分支的情况；不会清除共享 geometry 的 bounds 或无关模型实例的缓存。直接修改 native 骨骼/层级的表现代码仍负责对应的 bounds 更新，保守包围体等专属优化也由该层明确处理。
 
 显式 RenderNode 的 id 路径保持不变。模型内部节点也进入索引，例如根模型的 `Rig/Hand`，或显式 `body` 模型下的 `body/Rig/Hand`，可以用于挂点、动画 target 与 `native.node()`。原生名称中的 `~` 和 `/` 分别编码为 `~0`、`~1`；无名子节点使用 `~2<childIndex>`，同父节点下的同名节点使用 `<escapedName>~3<childIndex>`，避免静默选中错误节点。`native.nodePaths(objectId)` 返回该实例实际可寻址的路径副本。显式节点与导入节点路径冲突会使整个对象构造失败并清理已创建的子树，不留下半成品 scene object。
+
+## WGPU Driver
+
+`WgpuNativeHostBridge` 描述驱动器需要的绘制目标、资源传输与提交操作。目标集成代码把浏览器消息通道、原生插件或独立宿主映射到这份协议。Driver 通过同一桥接向渲染、镜头、资源和输入适配器提供能力。目标可以选择不同传输方式，`driver-core` 与 `renderer-core` 无需理解具体的窗口或字节格式。
+
+创建绘制槽的一方负责在初始化失败或释放时关闭它。视图只借用表面并报告尺寸和输入，多个视口不重复推进同一会话。专属表现可以使用有类型的 WGPU 绘制能力，宿主消息、槽分配和释放逻辑留在集成侧。见 [ADR 0068](../adr/0068-optional-nsh-viewport.md)。
 
 ## 与 App Host 的关系
 

@@ -1,5 +1,8 @@
 import { runPhysicsBodyCommandConformance } from "@gamekits/physics-core/testing";
-import { loadPhysics as load, type SurveyPhysics } from "@gamekits/nsh-profile/physics";
+import {
+  loadPhysics as load,
+  type SurveyPhysics as PhysicsBackends
+} from "@gamekits/nsh-profile/physics";
 import { observed } from "../../../../fixtures/nsh-conformance/probes/observe";
 import { traverseCourse } from "./character";
 import { projectileField } from "./projectile";
@@ -11,7 +14,7 @@ import {
 export const loadPhysics = () =>
   load({ actor: 1, cover: 2, projectile: 4, runner: 1, course: 2, dynamic: 4 });
 export type Transfer = Record<string, unknown>;
-export async function recordReplay(p: SurveyPhysics, _portable?: Transfer) {
+export async function recordReplay(p: PhysicsBackends, _portable?: Transfer) {
   const native = !!p.live;
   const results: Record<string, unknown> = {},
     measurements: Record<string, unknown> = {};

@@ -1,4 +1,3 @@
-import { stageAudio } from "../../../scripts/nsh/audio-content.mjs";
 import { clips } from "./audio.ts";
 
 // Fixed duration and channel layout are part of the device calibration contract.
@@ -43,7 +42,7 @@ export function fieldWave(id) {
   }
   return bytes;
 }
-export function stageAssets(stage) {
+export function stageAssets(stage, { stageAudio }) {
   stageAudio(stage, clips, fieldWave);
   return { "survey-content": "./audio-content.ts" };
 }

@@ -1,10 +1,10 @@
 import { createAppHost } from "@gamekits/app-host";
 import type { DevToolsRuntime } from "@gamekits/devtools";
-import { loadPhysics2d } from "@gamekits/nsh-profile/physics2d";
+import { profile } from "@app/profile";
 import { createMultiplayerProjectileLabRuntime } from "./runtime";
 
 export async function openProjectileLab(devtools?: DevToolsRuntime) {
-  const { two: physicsBackend } = await loadPhysics2d();
+  const { two: physicsBackend } = await profile.adapters.loadPhysics2d();
   const scene = await createMultiplayerProjectileLabRuntime({ physicsBackend, latencyMs: 240 });
   let unregister: (() => void) | undefined;
   const id = "sandbox.projectile-field";

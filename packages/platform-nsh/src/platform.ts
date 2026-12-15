@@ -16,14 +16,12 @@ import {
   type PlatformPermissionState,
   type PlatformStorage
 } from "@gamekits/platform-core";
-import { createPlatformFileSaveStore, type SaveStore } from "@gamekits/save";
 import { createNshFileSystem, createNshPath, createUnavailableNshFileSystem } from "./file-system";
 import type {
   NshLifecycleState,
   NshPlatformEventListener,
   NshPlatformOptions,
   NshPlatformRuntime,
-  NshSlotStoreOptions,
   NshStorageLike
 } from "./types";
 
@@ -97,21 +95,6 @@ export function createNshStorage(delegate?: NshStorageLike | PlatformStorage): P
       trackedKeys.clear();
     }
   };
-}
-
-export function createNshPlatformSaveStore(options: NshSlotStoreOptions): SaveStore {
-  const path = createNshPath(options.path);
-  const fs = createNshFileSystem({
-    fs: options.fs,
-    path,
-    replaceFile: options.replaceFile
-  });
-  return createPlatformFileSaveStore({
-    fs,
-    path,
-    directory: options.directory,
-    onDiagnostic: options.onDiagnostic
-  });
 }
 
 export function createNshPlatform(options: NshPlatformOptions = {}): NshPlatformRuntime {

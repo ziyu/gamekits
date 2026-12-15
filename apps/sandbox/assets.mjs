@@ -2,16 +2,14 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import manifest from "./src/scenes/ai-lab/art/manifest.json" with { type: "json" };
-import pins from "../../scripts/nsh/pins.json" with { type: "json" };
-import { stageAudio } from "../../scripts/nsh/audio-content.mjs";
 import {
   AUDIO_LAB_ASSET_IDS,
   createAudioLabWaveBytes
 } from "./src/scenes/audio-lab/audio-assets.ts";
 
-export function stageAssets(stage, source) {
+export function stageAssets(stage, { source, stageAudio, baselineCommit }) {
   stageAudio(stage, AUDIO_LAB_ASSET_IDS, createAudioLabWaveBytes);
-  if (manifest.source !== pins.gamekits)
+  if (manifest.source !== baselineCommit)
     throw new Error("AI Lab art source differs from the frozen Web pin");
   const directory = resolve(stage, "ai-art");
   mkdirSync(directory, { recursive: true });

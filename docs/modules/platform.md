@@ -9,6 +9,7 @@ Platform 隔离 Web、Tauri、Electron、移动端等平台差异。业务代码
 - `@gamekits/platform-core`
 - `@gamekits/platform-web`
 - `@gamekits/platform-tauri`
+- `@gamekits/platform-nsh`
 
 ## PlatformRuntime
 
@@ -168,7 +169,7 @@ export type AssetSource =
 
 ## 与 Save 的关系
 
-SaveSystem 通过 PlatformStorage / PlatformFileSystem 读写，不直接调用 localStorage 或 Tauri FS。
+平台提供 `PlatformStorage`、`PlatformFileSystem`、路径及原子替换能力。目标装配代码选择存储实现，例如将平台文件系统和路径传给 `save` 的 `createPlatformFileSaveStore()`。槽位、兼容读取和迁移归存档层。选择音频输出不应要求创建存档或申请持久化权限。
 
 ## 与 Input 的关系
 

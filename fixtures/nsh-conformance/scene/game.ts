@@ -7,24 +7,13 @@ import { createInputRouter } from "@gamekits/input-core";
 import { createUiRuntime, type UiFocusScope } from "@gamekits/ui-core";
 import shader from "./mesh.wgsl";
 import { instrumentPhysics, FIXED_MS } from "./physics";
-import type { SurveyPhysics } from "@gamekits/nsh-profile/physics";
-import { servicesProfile } from "@gamekits/nsh-profile/services";
+import { profile } from "@app/profile";
 import { createFieldServices } from "../services/field-services";
-export { createTargetPlatform } from "@gamekits/nsh-profile/platform";
-export { loadPhysics } from "@gamekits/nsh-profile/physics";
-export type { SurveyPhysics } from "@gamekits/nsh-profile/physics";
+export const { loadPhysics } = profile.adapters;
+export type PhysicsBackends = Awaited<ReturnType<typeof loadPhysics>>;
 
 const Pose = defineComponent({ id: "survey.pose", create: () => ({ angle: 0.4 }) });
-export function createSurvey(
-  id: string,
-  frames: {
-    open(code: string, count: number): number;
-    submit(slot: number, angle: number, flags: number): void;
-    close(slot: number): void;
-  },
-  physics: SurveyPhysics,
-  changed: () => void
-) {
+export function createSurvey(id: string, physics: PhysicsBackends, changed: () => void) {
   const world = createKootaWorld(),
     entity = world.spawn(),
     ui = createUiRuntime();
@@ -88,45 +77,40 @@ export function createSurvey(
       }
     ]
   });
-  const field =
-    servicesProfile &&
-    createFieldServices(
-      id,
-      servicesProfile(id),
-      state,
-      () => game.clock.snapshot(),
-      (s) => game.clock.restore(s),
-      changed
-    );
+  const saves = profile.adapters.createSaveStore({ namespace: id, maxSaveBytes: 1 << 20 });
+  const field = createFieldServices(
+    id,
+    { ...profile.adapters.createAudio(), store: saves.store, closeStore: saves.close },
+    state,
+    () => game.clock.snapshot(),
+    (s) => game.clock.restore(s),
+    changed
+  );
   const host = createAppHost({
     id,
     services: [
-      ...(field
-        ? [
-            {
-              key: { id: "asset" },
-              service: field.assets,
-              lifecycle: { id: "asset", dispose: field.releaseAssets }
-            },
-            {
-              key: { id: "save" },
-              service: field.save,
-              lifecycle: { id: "save", dispose: field.closeStore }
-            },
-            {
-              key: { id: "audio" },
-              service: field.audio,
-              lifecycle: {
-                id: "audio",
-                dependencies: ["asset"],
-                start: field.start,
-                stop: field.stop,
-                tick: (_ctx: unknown, f: { delta: number }) => field.tick(f.delta),
-                dispose: field.dispose
-              }
-            }
-          ]
-        : []),
+      {
+        key: { id: "asset" },
+        service: field.assets,
+        lifecycle: { id: "asset", dispose: field.releaseAssets }
+      },
+      {
+        key: { id: "save" },
+        service: field.save,
+        lifecycle: { id: "save", dispose: field.closeStore }
+      },
+      {
+        key: { id: "audio" },
+        service: field.audio,
+        lifecycle: {
+          id: "audio",
+          dependencies: ["asset"],
+          start: field.start,
+          stop: field.stop,
+          tick: (_ctx: unknown, f: { delta: number }) => field.tick(f.delta),
+          dispose: field.dispose
+        }
+      },
       {
         key: { id: "input" },
         service: input,
@@ -145,8 +129,8 @@ export function createSurvey(
           id: "game",
           dependencies: ["input"],
           boot() {
-            activeSlot = frames.open(shader, 42);
-            present(activeSlot);
+            viewport = profile.adapters.openShader(shader, 42);
+            present();
           },
           start() {
             game.start();
@@ -154,7 +138,7 @@ export function createSurvey(
           },
           tick(_, frame) {
             game.tick(frame.delta);
-            if (activeSlot !== undefined) present(activeSlot);
+            present();
           },
           stop() {
             game.stop();
@@ -166,8 +150,8 @@ export function createSurvey(
               instrument.dispose();
             } finally {
               world.dispose();
-              if (activeSlot !== undefined) frames.close(activeSlot);
-              activeSlot = undefined;
+              viewport?.dispose();
+              viewport = undefined;
             }
             ui.clear();
             console.info("survey.disposed", world.isDisposed());
@@ -177,9 +161,9 @@ export function createSurvey(
     ]
   });
   let seq = 0;
-  let activeSlot: number | undefined;
-  function present(slot: number) {
-    frames.submit(slot, world.get(entity, Pose)!.angle, +state.coral + 2 * +state.selected);
+  let viewport: ReturnType<typeof profile.adapters.openShader> | undefined;
+  function present() {
+    viewport?.submit(world.get(entity, Pose)!.angle, +state.coral + 2 * +state.selected);
   }
   function focus(scope: UiFocusScope) {
     if (ui.focus().scope === scope) return;
@@ -192,13 +176,13 @@ export function createSurvey(
     if (type === "pause") state.paused = !state.paused;
     else if (type === "drop") instrument.launch();
     else state.coral = !state.coral;
-    if (activeSlot !== undefined) present(activeSlot);
+    present();
     changed();
   }
   function select(x: number, y: number) {
     state.selected = instrument.pick(x, y);
     state.picks++;
-    if (activeSlot !== undefined) present(activeSlot);
+    present();
     changed();
     console.info("viewport.pick", state.picks, state.selected);
   }
@@ -209,9 +193,9 @@ export function createSurvey(
     focus,
     action,
     readPhysics: instrument.read,
-    get slot() {
-      if (activeSlot === undefined) throw Error("Survey surface is not available");
-      return activeSlot;
+    get surface() {
+      if (!viewport) throw Error("Survey surface is not available");
+      return viewport.surface;
     },
     pick(x: number, y: number) {
       if (ui.focus().scope === "game")

@@ -1,5 +1,5 @@
 import { worldToScreen3D, type CameraState3D } from "@gamekits/camera-core";
-import type { WgpuGameDriver } from "@gamekits/driver-wgpu";
+import type { SceneViewport } from "../graphics";
 import type { PhysicsRotation } from "@gamekits/physics-core";
 import {
   characterControllerLabCourseOcclusionDistance,
@@ -103,9 +103,9 @@ export function createCharacterRenderer(
     probe?: string;
   } = {};
 
-  const ensureAvatarMeshes = (driver: WgpuGameDriver) => {
+  const ensureAvatarMeshes = (driver: SceneViewport) => {
     if (avatarPartIds.torso) return;
-    const renderer = driver.adapters().renderer;
+    const renderer = driver.renderer;
     avatarPartIds.torso = renderer.createObject({
       id: "cc.runner.torso",
       type: "capsule",
@@ -171,14 +171,14 @@ export function createCharacterRenderer(
   };
 
   const renderSnapshot = (
-    driver: WgpuGameDriver,
+    driver: SceneViewport,
     snap: CharacterControllerLabSnapshot,
     deltaMs: number,
     viewWidth: number,
     viewHeight: number
   ) => {
-    const renderer = driver.adapters().renderer;
-    const native = renderer.native();
+    const renderer = driver.renderer;
+    const native = driver;
 
     for (const obj of snap.course) {
       const existingId = courseRenderIds.get(obj.id);
@@ -296,7 +296,7 @@ export function createCharacterRenderer(
       zoom: 1,
       viewport: { width: viewWidth, height: viewHeight }
     };
-    driver.adapters().camera3D.applyCameraState(renderCamera);
+    driver.camera3D.applyCameraState(renderCamera);
     native.flush();
   };
 

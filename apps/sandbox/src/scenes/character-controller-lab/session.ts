@@ -1,12 +1,7 @@
+import { profile } from "@app/profile";
+import type { SceneViewport } from "../graphics";
 import { createAppHost } from "@gamekits/app-host";
-import {
-  createNshWgpuHostBridge,
-  createWgpuDriver,
-  type WgpuGameDriver
-} from "@gamekits/driver-wgpu";
 import { createInputRouter, type NormalizedInputEvent } from "@gamekits/input-core";
-import { createNshInputSource } from "@gamekits/nsh-ui/input";
-import { loadPhysics3d } from "@gamekits/nsh-profile/physics3d";
 import { createCharacterControllerLabCameraController } from "./camera-math";
 import type { CharacterControllerLabStationId } from "./course";
 import { characterControllerLabIntent } from "./motor";
@@ -83,8 +78,7 @@ export function createCharacterControllerLabSession(
 
   let lab: CharacterControllerLabController | undefined;
   let snapshot: CharacterControllerLabSnapshot | undefined;
-  let driver: WgpuGameDriver | undefined;
-  let slotId = 0;
+  let driver: SceneViewport | undefined;
   let viewWidth: number = LOGICAL_SIZE.width;
   let viewHeight: number = LOGICAL_SIZE.height;
   const renderer = createCharacterRenderer(cameraController);
@@ -175,7 +169,7 @@ export function createCharacterControllerLabSession(
     );
   };
 
-  const inputSource = createNshInputSource({
+  const inputSource = profile.adapters.createInputSource({
     scope: "game",
     viewportTransform: {
       viewWidth: LOGICAL_SIZE.width,
@@ -224,31 +218,24 @@ export function createCharacterControllerLabSession(
             loadingDetail = "Loading Rapier3D physics backend";
             options.onChange();
 
-            const bridge = createNshWgpuHostBridge(options.viewportApi);
-            slotId = bridge.slot;
-            driver = createWgpuDriver({ id: "wgpu.character-controller-lab", bridge });
-            await driver.boot({ width: viewWidth, height: viewHeight });
+            driver = profile.adapters.graphics.openViewport("wgpu.character-controller-lab");
+            await driver.driver.boot({ width: viewWidth, height: viewHeight });
 
-            driver
-              .adapters()
-              .renderer.native()
-              .setLighting({
-                clear: [0.663, 0.843, 0.816, 1.0],
-                keyDirection: [0.48, 0.72, 0.5, 0],
-                fillDirection: [-0.55, 0.35, -0.45, 0],
-                keyColor: [1.0, 0.97, 0.9, 2.2],
-                fillColor: [0.62, 0.86, 0.82, 0.95],
-                sky: [0.85, 0.94, 0.92, 1.0],
-                ground: [0.22, 0.3, 0.25, 1.0],
-                fog: [0.663, 0.843, 0.816, 1.0],
-                fogRange: [45, 110, 0, 0]
-              });
+            driver.setLighting({
+              clear: [0.663, 0.843, 0.816, 1.0],
+              keyDirection: [0.48, 0.72, 0.5, 0],
+              fillDirection: [-0.55, 0.35, -0.45, 0],
+              keyColor: [1.0, 0.97, 0.9, 2.2],
+              fillColor: [0.62, 0.86, 0.82, 0.95],
+              sky: [0.85, 0.94, 0.92, 1.0],
+              ground: [0.22, 0.3, 0.25, 1.0],
+              fog: [0.663, 0.843, 0.816, 1.0],
+              fogRange: [45, 110, 0, 0]
+            });
 
-            const physics = await loadPhysics3d(GROUPS);
+            const physics = await profile.adapters.loadPhysics3d(GROUPS);
             physicsImpl = physics.implementation;
-            lab = createCharacterControllerLab(
-              physics.three as Parameters<typeof createCharacterControllerLab>[0]
-            );
+            lab = createCharacterControllerLab(physics.three);
             snapshot = lab.snapshot();
             loading = false;
             loadingDetail = `Rapier3D (${physicsImpl}) ready`;
@@ -257,7 +244,7 @@ export function createCharacterControllerLabSession(
             options.onChange();
           },
           start() {
-            driver?.start?.();
+            driver?.driver.start?.();
             options.onChange();
           },
           tick(_ctx: unknown, frame: { delta: number }) {
@@ -278,7 +265,7 @@ export function createCharacterControllerLabSession(
             }
           },
           stop() {
-            driver?.stop?.();
+            driver?.driver.stop?.();
           },
           dispose() {
             unregisterDevToolsSources();
@@ -292,7 +279,7 @@ export function createCharacterControllerLabSession(
               lab = undefined;
               renderer.clear();
             } finally {
-              driver?.dispose();
+              driver?.driver.dispose();
             }
           }
         }
@@ -301,18 +288,15 @@ export function createCharacterControllerLabSession(
   });
 
   const viewport: CharacterControllerLabViewportHandle = {
-    get slot() {
-      return slotId;
+    get surface() {
+      return driver!.surface;
     },
     uiRuntime: options.uiRuntime,
-    inputSink: inputSource.sink,
+    input: inputSource,
     logicalSize: { width: LOGICAL_SIZE.width, height: LOGICAL_SIZE.height },
-    subscribeStatus(slot, listener) {
-      return options.subscribeStatus(slot, (status) => {
-        gpuFormat = status.state === "ready" ? (status.format ?? status.backend) : status.backend;
-        options.onFormatChange(gpuFormat);
-        listener(status);
-      });
+    onStatus(status) {
+      gpuFormat = status.state === "ready" ? (status.format ?? status.backend) : status.backend;
+      options.onFormatChange(gpuFormat);
     },
     focus(scope: "none" | "game") {
       inputScope = scope;
@@ -333,7 +317,7 @@ export function createCharacterControllerLabSession(
     resize(width: number, height: number) {
       viewWidth = Math.max(1, Math.round(width));
       viewHeight = Math.max(1, Math.round(height));
-      driver?.adapters().renderer.resize(viewWidth, viewHeight);
+      driver?.renderer.resize(viewWidth, viewHeight);
       if (snapshot) renderSnapshot(snapshot, 0);
     }
   };

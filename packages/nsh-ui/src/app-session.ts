@@ -1,13 +1,11 @@
 import type { AppHost } from "@gamekits/app-host";
-import type { NshPlatformRuntime } from "@gamekits/platform-nsh";
+import type { AppSession } from "@gamekits/ui-kit/contract";
+export type { AppSession } from "@gamekits/ui-kit/contract";
 
-export type AppSession = {
-  host: AppHost;
-  beforeTick?(deltaMs: number): void;
-  advance?(deltaMs: number, elapsedMs: number): { deltaMs: number; elapsedMs: number } | undefined;
-  afterTick?(deltaMs: number): void;
-  release?: (() => void | Promise<void>) | undefined;
-};
+export interface WindowEvents {
+  lifecycleState(): "active" | "inactive" | "background";
+  subscribe(listener: (event: { type: string }) => void): () => void;
+}
 
 export type SessionObserver = (event: "started" | "disposed", host: AppHost) => void;
 
@@ -53,7 +51,7 @@ export async function disposeSession(session: AppSession) {
 
 /** One serial handoff and one presentation clock per window. AppHost owns service phases. */
 export function createSessionDriver(
-  platform: NshPlatformRuntime,
+  platform: WindowEvents,
   clock: FrameClock,
   observe?: SessionObserver
 ): SessionDriver {

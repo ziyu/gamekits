@@ -2,8 +2,8 @@ import { createAssetManager } from "@gamekits/asset";
 import { createCameraController3D } from "@gamekits/camera-core";
 import { createInputRouter } from "@gamekits/input-core";
 import { describe, expect, it } from "vitest";
+import { createNshWgpuHostBridge } from "../../../scripts/nsh/profiles/wgpu-bridge";
 import {
-  createNshWgpuHostBridge,
   createWgpuDriver,
   WGPU_BATCH_STRIDE,
   WGPU_BUILTIN_MESH_ID,
@@ -563,6 +563,7 @@ describe("@gamekits/driver-wgpu", () => {
     let lastPoses = "";
     let lastLighting = "";
     const bridge = createNshWgpuHostBridge({
+      backendName: "wgpu-test",
       jsEngine: "quickjs",
       open: () => 7,
       close: (slot) => {

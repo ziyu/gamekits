@@ -15,7 +15,6 @@ import type {
   PhysicsSceneSnapshot,
   PhysicsVector
 } from "@gamekits/physics-core";
-import type { Rapier3dPhysicsNative } from "@gamekits/physics-rapier3d";
 import {
   characterControllerLabSpawnPoint,
   characterControllerLabStationSpawn,
@@ -70,7 +69,7 @@ export type CharacterControllerLabController = {
 };
 
 export function createCharacterControllerLab(
-  backend: PhysicsBackendAdapter<Rapier3dPhysicsNative>
+  backend: PhysicsBackendAdapter
 ): CharacterControllerLabController {
   let scene = createScene(backend);
   let course = createCharacterControllerLabCourse(scene);
@@ -240,7 +239,7 @@ export function createCharacterControllerLab(
   };
 }
 
-function createScene(backend: PhysicsBackendAdapter<Rapier3dPhysicsNative>): PhysicsScene {
+function createScene(backend: PhysicsBackendAdapter): PhysicsScene {
   return backend.createScene({
     id: "sandbox.character-controller-lab.scene",
     dimension: "3d",

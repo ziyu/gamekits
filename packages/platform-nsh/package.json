@@ -17,8 +17,7 @@
     "lint": "oxlint ."
   },
   "dependencies": {
-    "@gamekits/platform-core": "workspace:*",
-    "@gamekits/save": "workspace:*"
+    "@gamekits/platform-core": "workspace:*"
   },
   "files": [
     "dist"

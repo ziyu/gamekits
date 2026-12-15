@@ -3,15 +3,16 @@
   "name": "GameKitsSandbox",
   "version": "0.1.0",
   "build": 1,
-  "entry": "./src/nsh/App.tsx",
-  "domainEntry": "./src/nsh/domain.ts",
-  "domain": "sandbox-domain",
+  "entry": "./src/app/AppShell.tsx",
+  "domain": "./src/app/controller.ts",
   "window": {
     "title": "GameKits Sandbox",
     "width": 1280,
     "height": 800
   },
   "runtime": {
+    "sessions": true,
+    "devtools": true,
     "viewport": "wgpu",
     "physics": ["2d", "3d"],
     "navigation": "recast",

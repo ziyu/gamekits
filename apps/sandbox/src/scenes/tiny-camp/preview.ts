@@ -1,10 +1,6 @@
 import type { AppServiceBinding } from "@gamekits/app-host";
-import {
-  createNshWgpuHostBridge,
-  createWgpuDriver,
-  type WgpuGameDriver
-} from "@gamekits/driver-wgpu";
-import { createNshInputSource } from "@gamekits/nsh-ui/input";
+import { profile } from "@app/profile";
+import type { SceneViewport } from "../graphics";
 import type { TinyCampSessionOptions, TinyCampViewportHandle } from "./session-types";
 import { CAMP_PREVIEW, sampleCampPreview } from "./game/camp-preview";
 const PREVIEW_LOGICAL = CAMP_PREVIEW.viewport;
@@ -17,8 +13,7 @@ const PREVIEW_CUBE_RGB = [
 ] as const;
 
 export function createCampPreview(options: TinyCampSessionOptions) {
-  let previewDriver: WgpuGameDriver | undefined;
-  let previewSlotId = 0;
+  let previewDriver: SceneViewport | undefined;
   let previewWidth: number = PREVIEW_LOGICAL.width;
   let previewHeight: number = PREVIEW_LOGICAL.height;
   let previewFloorId: string | undefined;
@@ -30,7 +25,7 @@ export function createCampPreview(options: TinyCampSessionOptions) {
     if (!previewDriver || !previewCubeId || !previewSignalId) return;
     previewElapsed += deltaMs;
     const frame = sampleCampPreview(previewElapsed);
-    const native = previewDriver.adapters().renderer.native();
+    const native = previewDriver;
     native.applyObjectState(previewCubeId, {
       rotation: frame.cubeRotation,
       color: [...PREVIEW_CUBE_RGB, frame.cubeOpacity]
@@ -43,7 +38,7 @@ export function createCampPreview(options: TinyCampSessionOptions) {
       },
       rotation: frame.signalRotation
     });
-    previewDriver.adapters().camera3D.applyCameraState({
+    previewDriver.camera3D.applyCameraState({
       mode: "free",
       position: { x: 0, y: 1.4, z: 6.4 },
       target: { x: 0.4, y: 0.2, z: 0 },
@@ -61,12 +56,10 @@ export function createCampPreview(options: TinyCampSessionOptions) {
     lifecycle: {
       id: "sandbox.tiny-camp.preview-service",
       async boot() {
-        const bridge = createNshWgpuHostBridge(options.viewportApi);
-        previewSlotId = bridge.slot;
-        previewDriver = createWgpuDriver({ id: "wgpu.tiny-camp.preview", bridge });
-        await previewDriver.boot({ width: previewWidth, height: previewHeight });
-        const renderer = previewDriver.adapters().renderer;
-        renderer.native().setLighting({
+        previewDriver = profile.adapters.graphics.openViewport("wgpu.tiny-camp.preview");
+        await previewDriver.driver.boot({ width: previewWidth, height: previewHeight });
+        const renderer = previewDriver.renderer;
+        previewDriver.setLighting({
           clear: [0.067, 0.082, 0.075, 1.0],
           keyDirection: [0.42, 0.55, 0.72, 0],
           fillDirection: [-0.45, 0.35, -0.5, 0],
@@ -127,42 +120,39 @@ export function createCampPreview(options: TinyCampSessionOptions) {
         options.onChange();
       },
       start() {
-        previewDriver?.start?.();
+        previewDriver?.driver.start?.();
       },
       stop() {
-        previewDriver?.stop?.();
+        previewDriver?.driver.stop?.();
       },
       dispose() {
         previewActive = false;
         try {
           if (previewFloorId && previewDriver) {
-            previewDriver.adapters().renderer.destroyObject(previewFloorId);
+            previewDriver.renderer.destroyObject(previewFloorId);
             previewFloorId = undefined;
           }
           if (previewCubeId && previewDriver) {
-            previewDriver.adapters().renderer.destroyObject(previewCubeId);
+            previewDriver.renderer.destroyObject(previewCubeId);
             previewCubeId = undefined;
           }
           if (previewSignalId && previewDriver) {
-            previewDriver.adapters().renderer.destroyObject(previewSignalId);
+            previewDriver.renderer.destroyObject(previewSignalId);
             previewSignalId = undefined;
           }
         } finally {
-          previewDriver?.dispose();
+          previewDriver?.driver.dispose();
           previewDriver = undefined;
         }
       }
     }
   };
 
-  const noopInputSink = createNshInputSource({ scope: "none", onInput: () => {} }).sink;
-
   const previewViewport: TinyCampViewportHandle = {
-    get slot() {
-      return previewSlotId;
+    get surface() {
+      return previewDriver!.surface;
     },
     uiRuntime: options.uiRuntime,
-    inputSink: noopInputSink,
     logicalSize: { width: PREVIEW_LOGICAL.width, height: PREVIEW_LOGICAL.height },
     focus() {},
     key() {},
@@ -170,9 +160,8 @@ export function createCampPreview(options: TinyCampSessionOptions) {
     resize(width: number, height: number) {
       previewWidth = Math.max(1, Math.round(width));
       previewHeight = Math.max(1, Math.round(height));
-      previewDriver?.adapters().renderer.resize(previewWidth, previewHeight);
-    },
-    subscribeStatus: options.subscribeStatus
+      previewDriver?.renderer.resize(previewWidth, previewHeight);
+    }
   };
   return { service, viewport: previewViewport, submitPreviewFrame, active: () => previewActive };
 }

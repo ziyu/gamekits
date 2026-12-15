@@ -1,8 +1,7 @@
 import type { AppHost } from "@gamekits/app-host";
 import type { UiRuntime } from "@gamekits/ui-core";
 import type { DevToolsRuntime } from "@gamekits/devtools";
-import type { NshWgpuViewportApi, WgpuRendererStatus } from "@gamekits/driver-wgpu";
-import type { NshInputSource } from "@gamekits/nsh-ui/input";
+import type { ViewportSession } from "@gamekits/ui-kit/contract";
 import type { CameraState2D } from "@gamekits/camera-core";
 import type { SandboxSnapshot, SandboxTimelineEntry } from "./game";
 export type TinyCampInspectorTab = "actor" | "runtime" | "content" | "rules" | "host";
@@ -74,17 +73,7 @@ export type TinyCampParityState = {
   workerBodyTints: number[];
 };
 
-export type TinyCampViewportHandle = {
-  readonly slot: number;
-  readonly uiRuntime: UiRuntime;
-  readonly inputSink: NshInputSource["sink"];
-  readonly logicalSize: { width: number; height: number };
-  focus(scope: "none" | "game"): void;
-  key(key: string, down: boolean): void;
-  pick(x: number, y: number): void;
-  resize(width: number, height: number): void;
-  subscribeStatus(slot: number, listener: (status: WgpuRendererStatus) => void): () => void;
-};
+export type TinyCampViewportHandle = ViewportSession & { readonly uiRuntime: UiRuntime };
 
 export type TinyCampSession = {
   readonly mainViewport: TinyCampViewportHandle;
@@ -110,11 +99,8 @@ export type TinyCampSession = {
   release(): void;
 };
 export type TinyCampSessionOptions = {
-  viewportApi: NshWgpuViewportApi;
-  subscribeStatus: (slot: number, listener: (status: WgpuRendererStatus) => void) => () => void;
   uiRuntime: UiRuntime;
   devtools: DevToolsRuntime;
   onChange: () => void;
   onFormatChange: (format: string) => void;
-  saveNamespace?: string;
 };

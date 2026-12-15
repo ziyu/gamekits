@@ -1,7 +1,7 @@
 type Gradient = { addColorStop(offset: number, color: string): void };
 
-// The DOM and NSH canvases share these drawing operations. Their gradient and
-// animated property types differ, but the scene only writes numbers and colors.
+// Canvas implementations differ in gradient and animated property types.
+// Scenes only write numbers and colors.
 export type SceneCanvasContext = Pick<
   CanvasRenderingContext2D,
   | "arc"

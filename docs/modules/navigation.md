@@ -11,7 +11,7 @@ Navigation 是路径、共享路线场与可通行空间的 facade / Game Module
 - `@gamekits/navigation-core/testing`：conformance、Memory/Deferred Backend 和 fixture。
 - `@gamekits/navigation-graph`：authored graph Backend 与 layout factory。
 - `@gamekits/navigation-grid`：规则格网 Backend、`navigation.grid` DataType 与 layout factory。
-- `@gamekits/navigation-navmesh`：Backend-neutral triangle/build source、area metadata 与 DataType。
+- `@gamekits/navigation-navmesh` 属于具体实现层，提供 NavMesh 专属的源数据格式、DataType 和校验。
 - `@gamekits/navigation-recast`：Recast/Detour WebAssembly adapter、NavMesh generator/query runtime 与 tooling boundary。
 - 可选 Backend：navcat、原生/远程 baker、Worker-backed adapter 等。
 
@@ -44,9 +44,8 @@ game / AI / Editor
        ↓
 NavigationHandle / NavigationQueries
 
-Graph/Grid/Navmesh adapter
-       ↓
-@gamekits/navigation-core/backend
+navigation-graph / navigation-grid / navigation-recast → navigation-core/backend
+navigation-recast → navigation-navmesh → navigation-core (NavigationPoint) / data
 ```
 
 业务代码不 import Backend subpath。Adapter 不 import App Host、AI、Physics Backend、Renderer 或具体游戏。
@@ -200,7 +199,9 @@ Grid origin 表示 `(0, 0)` cell center，未声明的 cell 是不可通行空�
 
 ## NavMesh 与 Recast Backend
 
-NavMesh source package 使用普通可序列化数据表达 triangle geometry、agent build profile、area 标注和 off-mesh connection authoring。它不导出 Recast poly ref、WASM handle、query filter 或 native tile。
+`navigation-navmesh` 实现 `navigation.navmesh-source` 内容类型。`NavigationNavMeshSource` 保存顶点、三角形、区域标注、构建参数和元数据。`createNavigationNavMeshDataType()` 检查坐标、顶点索引、退化或重复的三角形及构建参数。内容工具可独立校验这些数据，无需加载求解器。Graph、Grid 和共享查询 API 都无需认识这种格式。
+
+组合层注册源数据类型和 Recast 工厂。`navigation-core` 的 layout 通过 `DataRef` 指向源数据，并定义跨后端通用的区域和 portal。`navigation-recast` 的工厂解析引用，将 portal 映射为 off-mesh connection。多边形引用、查询过滤器、WASM 句柄和原生 tile 只在适配器内使用。详见 [ADR 0039](../adr/0039-recast-navmesh-backend-and-authored-graph-boundary.md)。
 
 Recast adapter 负责显式异步初始化、single/tiled NavMesh generation、projection、polygon corridor path、共享 polygon route field、area filter/cost、off-mesh connection、tiled rebuild 和 native dispose。静态关卡优先离线/Editor 烘焙；程序化地图和测试可以 runtime generation，浏览器中的昂贵 generation 应放入 Worker。没有显式 portal cost 时，point path 可以直接使用 Detour corridor query；存在已启用且带显式 cost 的 portal 时，adapter 必须先用 GameKits cost 语义选择准确的 native polygon corridor，再把该 corridor 交给 Detour straight-path/funnel 生成几何，不能让 Detour 以 endpoint 物理距离替代 authored traversal cost。
 

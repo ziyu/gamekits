@@ -1,9 +1,9 @@
-import { gpuView, platform } from "nsh";
+import { platform } from "nsh";
 import { ViewportHost } from "gamekits-nsh";
 import type { AssetDefinition } from "@gamekits/asset";
-import type { NshWgpuViewportApi, WgpuRendererStatus } from "@gamekits/driver-wgpu";
+import type { NshWgpuViewportApi } from "./wgpu-bridge";
+import type { WgpuRendererStatus } from "@gamekits/driver-wgpu";
 
-export const WgpuSurface = gpuView<{ slot: number }>("gamekits.wgpu", { props: ["slot"] });
 const backendName =
   platform.os === "macos" || platform.os === "ios" ? "wgpu-metal" : `wgpu-${platform.os}`;
 

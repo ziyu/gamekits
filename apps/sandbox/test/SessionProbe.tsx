@@ -1,9 +1,9 @@
 import { mount, signal, Text, View } from "nsh";
 import { Window } from "nsh/desktop";
 import { SessionObserverContext, type SessionObserver } from "@gamekits/nsh-ui";
-import { ViewportApi } from "@gamekits/nsh-profile/wgpu";
-import { liveWorlds } from "sandbox-domain";
-import App from "../src/nsh/App";
+import { ViewportApi, liveWorlds } from "@app/domain";
+import { WindowRoot } from "@gamekits/nsh-profile/window";
+import App from "../src/app/AppShell";
 
 function SessionProbe() {
   const mounted = signal(true);
@@ -27,7 +27,7 @@ function SessionProbe() {
     <Window id="main" title="GameKits Sandbox" defaultSize={{ width: 1280, height: 800 }}>
       <SessionObserverContext.Provider value={observe}>
         <If when={mounted()}>
-          <App />
+          <WindowRoot render={(props) => <App {...props} />} />
         </If>
       </SessionObserverContext.Provider>
       <View style={{ position: "absolute", bottom: 0, left: 0 }}>
