@@ -31,13 +31,13 @@ export type AudioLabConnection = {
 
 export type AudioLabConsoleSession = {
   actions: AudioLabActions;
-  tick(delta: number, now: number): void;
-  dispose(): Promise<void>;
+  host: AppHost;
+  release?: (() => void | Promise<void>) | undefined;
 };
 
-export async function openAudioLabConsole(
+export function openAudioLabConsole(
   connect: (actions: AudioLabActions) => AudioLabConnection
-): Promise<AudioLabConsoleSession> {
+): AudioLabConsoleSession {
   let panLoop: PlaybackHandle | undefined;
   let distanceLoop: PlaybackHandle | undefined;
   let fieldLoop: PlaybackHandle | undefined;
@@ -331,62 +331,53 @@ export async function openAudioLabConsole(
 
   const { host, audio, assets, ui, dispose: release } = connect(actions);
   const unsubscribe = audio.subscribe(ui.pushEvent);
-  const dispose = async () => {
-    if (disposed) return;
-    disposed = true;
-    pendingTimers.clear();
-    unsubscribe();
-    panLoop?.stop();
-    distanceLoop?.stop();
-    fieldLoop?.stop();
-    try {
-      await host.dispose();
-    } finally {
-      await release?.();
-    }
-  };
-
-  try {
-    refreshUi();
-    await host.boot();
-    setListenerPosition(fieldListener);
-    updateDistance(distanceMeters);
-    audio.spatial.setEmitter({
-      id: AUDIO_LAB_FIELD_EMITTER_ID,
-      transform: { position: fieldEmitter }
-    });
-    await host.start();
-    ui.setNotice("Ready. Any sound control can unlock the audio device.");
-    refreshUi();
-  } catch (error) {
-    await dispose();
-    throw error;
-  }
-
-  return {
-    actions,
-    tick(delta, now) {
-      time += delta;
-      host.tick(delta, now);
-      for (const timer of pendingTimers) {
-        if (timer.at > time) continue;
-        pendingTimers.delete(timer);
-        timer.action();
-      }
-      if (autoPan) updateStereoPan(Math.sin(time / 1_250));
-      if (time - lastUiUpdate >= 1000 / 12) {
-        lastUiUpdate = time;
+  host.services.register({
+    key: { id: "audio-lab.console" },
+    service: actions,
+    lifecycle: {
+      id: "audio-lab.console",
+      dependencies: ["audio"],
+      dispose() {
+        disposed = true;
+        pendingTimers.clear();
+        unsubscribe();
+        panLoop?.stop();
+        distanceLoop?.stop();
+        fieldLoop?.stop();
+      },
+      boot() {
+        setListenerPosition(fieldListener);
+        updateDistance(distanceMeters);
+        audio.spatial.setEmitter({
+          id: AUDIO_LAB_FIELD_EMITTER_ID,
+          transform: { position: fieldEmitter }
+        });
+      },
+      start() {
+        ui.setNotice("Ready. Any sound control can unlock the audio device.");
         refreshUi();
+      },
+      tick(_, { delta }) {
+        time += delta;
+        for (const timer of pendingTimers) {
+          if (timer.at > time) continue;
+          pendingTimers.delete(timer);
+          timer.action();
+        }
+        if (autoPan) updateStereoPan(Math.sin(time / 1_250));
+        if (time - lastUiUpdate >= 1000 / 12) {
+          lastUiUpdate = time;
+          refreshUi();
+        }
       }
-    },
-    dispose
-  };
+    }
+  });
+  return { host, actions, release };
 
   function refreshUi(): void {
     const instance = audio;
     const states = assets?.states() ?? [];
     ui.update({
-      hostPhase: host.snapshot().phase,
       assetLoaded: states.filter((state) => state.status === "loaded").length,
       assetTotal: states.length,
       snapshot: instance.snapshot(),

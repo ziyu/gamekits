@@ -1,26 +1,28 @@
-import { Canvas, cleanup, signal, Text, View } from "nsh";
+import { Canvas, cleanup, effect, signal, Text, View } from "nsh";
 import { Badge, Button, Metric, Panel, ScrollList, Slider, Stack } from "@gamekits/nsh-ui";
 import { DevToolsOverlayNsh } from "@gamekits/devtools-ui/nsh";
 import { ViewportApi, WgpuSurface, subscribeViewportStatus } from "@gamekits/nsh-profile/wgpu";
 import type { UiRuntime } from "@gamekits/ui-core";
 import { openAnimatorLab } from "sandbox-domain";
 import type { AnimatorLabController, AnimatorLabSnapshot } from "./runtime";
-import { useLabSession, type LabLifecycle } from "../../nsh/use-lab-session";
+import { useAppSession } from "@gamekits/nsh-ui";
 
-export function AnimatorLabView(props: { uiRuntime: UiRuntime; onLifecycle: LabLifecycle }) {
+export function AnimatorLabView(props: { uiRuntime: UiRuntime }) {
   const snapshot = signal<AnimatorLabSnapshot | undefined>(undefined);
-  const slot = ViewportApi.open();
   const rendererStatus = signal("");
-  cleanup(
-    subscribeViewportStatus(slot, (status) =>
-      rendererStatus.set(status.state === "ready" ? status.backend : status.reason)
-    )
+  const session = useAppSession(
+    () => openAnimatorLab(ViewportApi, props.uiRuntime),
+    ({ scene }) => snapshot.set(scene.snapshot())
   );
-  const session = useLabSession(
-    () => openAnimatorLab(ViewportApi, slot, props.uiRuntime),
-    ({ scene }) => snapshot.set(scene.snapshot()),
-    props.onLifecycle
-  );
+  effect(() => {
+    const current = session.current();
+    if (!current) return;
+    cleanup(
+      subscribeViewportStatus(current.slot, (status) =>
+        rendererStatus.set(status.state === "ready" ? status.backend : status.reason)
+      )
+    );
+  });
   const invoke = (operation: (scene: AnimatorLabController) => void) => {
     const scene = session.current()?.scene;
     if (!scene) return;
@@ -68,7 +70,9 @@ export function AnimatorLabView(props: { uiRuntime: UiRuntime; onLifecycle: LabL
             onBlur={() => props.uiRuntime.setFocus({ scope: "none", reason: "blur" })}
             style={{ flex: 1, minHeight: 240, position: "relative", backgroundColor: "#071115" }}
           >
-            <WgpuSurface slot={slot} style={{ flex: 1 }} />
+            <If when={session.current()}>
+              {(current) => <WgpuSurface slot={current().slot} style={{ flex: 1 }} />}
+            </If>
             <Canvas
               style={{
                 position: "absolute",

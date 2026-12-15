@@ -170,6 +170,33 @@ class X11:
         bind(xlib, "XSync", Int, Ptr, Int)(self.display, False)
 
 
+def check_sessions(log, expected_starts=None):
+    events = log.read_text()
+    transitions = re.findall(r"gamekits\.session (started|disposed) (\S+)", events)
+    active = None
+    starts = 0
+    for phase, host in transitions:
+        if phase == "started":
+            assert active is None, transitions
+            active = host
+            starts += 1
+        else:
+            assert active == host, transitions
+            active = None
+    assert active == "sandbox.tiny-camp", transitions
+    if expected_starts is not None:
+        assert starts == expected_starts, transitions
+    slots = set()
+    for action, slot, live in re.findall(r"gamekits\.wgpu (open|close) id=(\d+) live=(\d+)", events):
+        if action == "open":
+            assert slot not in slots, events
+            slots.add(slot)
+        else:
+            slots.remove(slot)
+        assert len(slots) == int(live), events
+    assert len(slots) == 2, events
+
+
 def wait_for(read, predicate=bool, label="Sandbox window", timeout=8):
     end = time.monotonic() + timeout
     while time.monotonic() < end:

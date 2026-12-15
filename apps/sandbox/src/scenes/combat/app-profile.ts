@@ -11,7 +11,7 @@ import {
 } from "@gamekits/physics-core";
 import type { PlatformRuntime } from "@gamekits/platform-core";
 import type { UiRuntime } from "@gamekits/ui-core";
-import { createKootaWorld } from "@gamekits/world-koota";
+import type { GameWorld } from "@gamekits/world";
 import { createCombatRangeDataRegistry } from "./data";
 import {
   combatRangeRelationshipResolver,
@@ -30,13 +30,14 @@ export type CombatRangeAppContext = {
 };
 
 export function createCombatRangeProfile(options: {
+  world: GameWorld;
   backend: PhysicsBackendAdapter;
   platform: PlatformRuntime;
   uiRuntime: UiRuntime;
 }): AppProfile<CombatRangeAppContext> {
   const { platform } = options;
   const dataRegistry = createCombatRangeDataRegistry();
-  const world = createKootaWorld();
+  const { world } = options;
   const eventBus = createEventBus({ clock: () => Math.round(performance.now()) });
   const gas = createGasHandle({ id: "sandbox.combat-range.gas" });
   const physics = createPhysicsHandle({ id: "sandbox.combat-range.physics" });

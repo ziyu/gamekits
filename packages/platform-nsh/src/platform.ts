@@ -188,6 +188,9 @@ export function createNshPlatform(options: NshPlatformOptions = {}): NshPlatform
 
   let currentLifecycle: NshLifecycleState = "active";
   let lastSize = options.dimensions?.() ?? { width: 0, height: 0, scale: 1 };
+  let observedSize = false;
+  let window = { focused: true, visible: true, minimized: false };
+  let disconnected = false;
   const listeners = new Set<NshPlatformEventListener>();
 
   const readAppInfo = () =>
@@ -201,8 +204,7 @@ export function createNshPlatform(options: NshPlatformOptions = {}): NshPlatform
       await options.setTitle(title);
     },
     async getSize() {
-      const current = options.dimensions?.() ?? lastSize;
-      lastSize = current;
+      const current = observedSize ? lastSize : (options.dimensions?.() ?? lastSize);
       return { width: current.width, height: current.height };
     },
     async setSize() {
@@ -274,9 +276,18 @@ export function createNshPlatform(options: NshPlatformOptions = {}): NshPlatform
     capabilities,
     services,
     lifecycleState: () => currentLifecycle,
+    windowSnapshot: () => ({ ...window, ...lastSize }),
     emitEvent(event) {
+      if (disconnected) return;
       if (event.type === "ready" || event.type === "resize") {
+        observedSize = true;
         lastSize = event.size;
+      } else if (event.type === "window") {
+        window = event.window;
+      } else if (event.type === "disconnect") {
+        disconnected = true;
+        currentLifecycle = "background";
+        window = { ...window, focused: false, visible: false };
       } else if (event.type === "suspend") {
         currentLifecycle = event.state;
       } else if (event.type === "resume") {
@@ -293,6 +304,7 @@ export function createNshPlatform(options: NshPlatformOptions = {}): NshPlatform
       };
     },
     dispose() {
+      runtime.emitEvent({ type: "disconnect" });
       listeners.clear();
     }
   };

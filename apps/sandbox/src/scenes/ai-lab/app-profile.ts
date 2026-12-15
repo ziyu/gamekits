@@ -10,7 +10,7 @@ import { createGame } from "@gamekits/game-runtime";
 import { createNavigationHandle } from "@gamekits/navigation-core";
 import { createMemoryPhysicsBackend, createPhysicsHandle } from "@gamekits/physics-core";
 import type { UiRuntime } from "@gamekits/ui-core";
-import { createKootaWorld } from "@gamekits/world-koota";
+import type { GameWorld } from "@gamekits/world";
 import {
   AI_LAB_SCHEDULER_CLASSES,
   createAiLabInputs,
@@ -32,14 +32,14 @@ export type AiLabAppContext = {
   scene?: AiLabController | undefined;
   ai?: AiHandle | undefined;
   devtools?: DevToolsRuntime | undefined;
-  disposeWorld?: (() => void) | undefined;
 };
 
 export function createAiLabWebProfile(options: {
+  world: GameWorld;
   uiRuntime: UiRuntime;
 }): AppProfile<AiLabAppContext> {
   const dataRegistry = createAiLabDataRegistry();
-  const world = createKootaWorld();
+  const { world } = options;
   const labState = createAiLabState(world);
   const physics = createPhysicsHandle({ id: "sandbox.ai-lab.physics" });
   const navigation = createNavigationHandle({ id: "sandbox.ai-lab.navigation" });
@@ -114,7 +114,6 @@ export function createAiLabWebProfile(options: {
           }
         },
         createRuntime({ context, state }, modules) {
-          context.disposeWorld = world.dispose;
           const runtime = createGame({
             world,
             eventBus: createEventBus(),

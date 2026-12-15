@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./session": "./src/app-session.ts",
     "./input": "./src/input/nsh-input-source.ts"
   },
   "scripts": {
@@ -13,6 +14,7 @@
   },
   "dependencies": {
     "@gamekits/app-host": "workspace:*",
+    "@gamekits/platform-nsh": "workspace:*",
     "@gamekits/input-core": "workspace:*",
     "@gamekits/ui-core": "workspace:*"
   }

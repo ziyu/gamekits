@@ -13,6 +13,7 @@ import {
   BLACKGLASS_BASIN_SCENARIO,
   createBlackglassRecastNavigationLabBackendProvider
 } from "../src/scenes/navigation-lab/scenarios";
+import { startSession } from "./running-session";
 
 export default async function runBlackglass() {
   const backend = createBlackglassRecastNavigationLabBackendProvider();
@@ -22,11 +23,13 @@ export default async function runBlackglass() {
   const sessions = [];
   for (let iteration = 0; iteration < 2; iteration += 1) {
     const openedAt = performance.now();
-    const session = await createNavigationLabAppSession({
-      uiRuntime: createUiRuntime(),
-      scenario: BLACKGLASS_BASIN_SCENARIO,
-      backend
-    });
+    const session = await startSession(
+      createNavigationLabAppSession({
+        uiRuntime: createUiRuntime(),
+        scenario: BLACKGLASS_BASIN_SCENARIO,
+        backend
+      })
+    );
     const openMs = performance.now() - openedAt;
     const scene = session.scene;
     let elapsed = 0;

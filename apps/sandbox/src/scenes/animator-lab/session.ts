@@ -1,6 +1,9 @@
 import type { AnimatorBindingDefinition } from "@gamekits/animator-core";
 import type { AnimationPlaybackAdapter } from "@gamekits/animator-core/playback";
-import { createConfiguredAppHost } from "@gamekits/app-host";
+import { createConfiguredAppHost, type AppHost } from "@gamekits/app-host";
+import type { GameWorld } from "@gamekits/world";
+import type { NshWgpuHostBridge } from "@gamekits/driver-wgpu";
+import { createWorldSession } from "../world-session";
 import type { AssetDefinition } from "@gamekits/asset";
 import {
   compileWgpuSpritesheet,
@@ -32,20 +35,35 @@ type SpritePlayback = {
 export type AnimatorLabNshSession = {
   scene: AnimatorLabController;
   devtools: DevToolsRuntime | undefined;
-  tick(delta: number, now: number): void;
+  host: AppHost;
+  slot: number;
+  beforeTick(delta: number): void;
+  afterTick(): void;
   frames(): Readonly<Record<string, readonly number[] | undefined>>;
-  dispose(): Promise<void>;
+  release(): void;
 };
 
-export async function openAnimatorLab(
+export function openAnimatorLab(
   viewportApi: NshWgpuViewportApi,
-  slot: number,
   uiRuntime: UiRuntime
-): Promise<AnimatorLabNshSession> {
-  const driver = createWgpuDriver({
-    id: "sandbox.animator-lab.wgpu",
-    bridge: createNshWgpuHostBridge(viewportApi, slot)
+): AnimatorLabNshSession {
+  return createWorldSession((world) => {
+    const bridge = createNshWgpuHostBridge(viewportApi);
+    try {
+      return createMotionSession(world, bridge, uiRuntime);
+    } catch (error) {
+      bridge.dispose?.();
+      throw error;
+    }
   });
+}
+
+function createMotionSession(
+  world: GameWorld,
+  bridge: NshWgpuHostBridge,
+  uiRuntime: UiRuntime
+): Omit<AnimatorLabNshSession, "release"> {
+  const driver = createWgpuDriver({ id: "sandbox.animator-lab.wgpu", bridge });
   const renderer = createWgpu2DSceneRenderer("sandbox.animator-lab.renderer");
   const native = renderer.native();
   const assets = driver.adapters().assetLoader;
@@ -123,6 +141,7 @@ export async function openAnimatorLab(
   const { host } = createConfiguredAppHost({
     app: animatorLabAppDefinition,
     profile: createAnimatorLabProfile({
+      world,
       uiRuntime,
       driver,
       renderer,
@@ -150,54 +169,54 @@ export async function openAnimatorLab(
     }),
     context
   });
-  try {
-    await host.boot();
-    const scene = context.scene;
-    if (!scene) throw new Error("Animator Lab controller was not exposed");
-    scene.start();
-    await host.start();
-    const camera = { x: width / 2, y: height / 2, zoom: 1, viewport: ANIMATOR_LAB_RENDER_SIZE };
-    const submit = driver.adapters().renderer.native().submitDrawList2d;
-    return {
-      scene,
-      devtools: context.devtools,
-      tick(delta, now) {
-        time += Math.max(0, delta);
-        scene.advance(delta);
-        host.tick(delta, now);
-        for (const controller of bound.values()) {
-          for (const [node, pose] of controller.nodes) {
-            const uv = pose.sheet.frame(
-              pose.clip,
-              pose.clipTime + (time - pose.startTime) * pose.speed
-            );
-            if (node.spriteFrame?.uv !== uv || node.spriteFrame.weight !== pose.weight) {
-              node.spriteFrame = { uv, weight: pose.weight };
-            }
+  const scene = context.scene;
+  if (!scene) throw new Error("Animator Lab controller was not exposed");
+  host.services.register({
+    key: { id: "animator-lab.scene" },
+    service: scene,
+    lifecycle: {
+      id: "animator-lab.scene",
+      dependencies: ["game"],
+      boot: scene.start,
+      dispose: scene.dispose
+    }
+  });
+  const camera = { x: width / 2, y: height / 2, zoom: 1, viewport: ANIMATOR_LAB_RENDER_SIZE };
+  const submit = driver.adapters().renderer.native().submitDrawList2d;
+  return {
+    host,
+    slot: bridge.slot,
+    scene,
+    devtools: context.devtools,
+    beforeTick(delta) {
+      time += Math.max(0, delta);
+      scene.advance(delta);
+    },
+    afterTick() {
+      for (const controller of bound.values()) {
+        for (const [node, pose] of controller.nodes) {
+          const uv = pose.sheet.frame(
+            pose.clip,
+            pose.clipTime + (time - pose.startTime) * pose.speed
+          );
+          if (node.spriteFrame?.uv !== uv || node.spriteFrame.weight !== pose.weight) {
+            node.spriteFrame = { uv, weight: pose.weight };
           }
         }
-        submit(
-          native.buildDrawList2D(camera, {
-            backgroundColor: [7 / 255, 17 / 255, 21 / 255, 1],
-            isTextureLoaded: (id) => atlas.has(id)
-          })
-        );
-      },
-      frames() {
-        return Object.fromEntries(
-          [...bound.values()].flatMap(({ nodes }) =>
-            [...nodes.keys()].map((node) => [node.path, node.spriteFrame?.uv])
-          )
-        );
-      },
-      async dispose() {
-        scene.dispose();
-        await host.dispose();
       }
-    };
-  } catch (error) {
-    context.scene?.dispose();
-    await host.dispose();
-    throw error;
-  }
+      submit(
+        native.buildDrawList2D(camera, {
+          backgroundColor: [7 / 255, 17 / 255, 21 / 255, 1],
+          isTextureLoaded: (id) => atlas.has(id)
+        })
+      );
+    },
+    frames() {
+      return Object.fromEntries(
+        [...bound.values()].flatMap(({ nodes }) =>
+          [...nodes.keys()].map((node) => [node.path, node.spriteFrame?.uv])
+        )
+      );
+    }
+  };
 }

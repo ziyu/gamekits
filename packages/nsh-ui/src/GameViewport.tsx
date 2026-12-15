@@ -1,7 +1,6 @@
 import {
   cleanup,
   effect,
-  lifecycle,
   signal,
   Text,
   View,
@@ -11,10 +10,9 @@ import {
   type ViewRef,
   type ViewStyle
 } from "nsh";
-import { windowState } from "nsh/desktop";
-import type { AppHost } from "@gamekits/app-host";
 import type { UiRuntime } from "@gamekits/ui-core";
 import type { NshInputSink } from "./input/nsh-input-source";
+import { useWindowFocus } from "./AppSessions";
 import { useUiFocusScope } from "./ui-runtime";
 
 export type ViewportRendererStatus =
@@ -22,10 +20,7 @@ export type ViewportRendererStatus =
   | { state: "unavailable"; backend: "none"; reason: string };
 
 export interface ViewportSession {
-  host: AppHost;
-  open(): number;
-  present(slot: number): void;
-  close(slot: number): void;
+  readonly slot: number;
   focus(scope: "none" | "game"): void;
   key(key: string, down: boolean): void;
   pick(x: number, y: number): void;
@@ -37,10 +32,7 @@ export interface ViewportSession {
     | undefined;
 }
 
-/**
- * Owns one injected GPU/canvas surface slot and a single rAF tick pump into AppHost.
- * Strictly obeys ADR 0068: never imports `driver-wgpu`, `gpuView`, or WebGPU directly.
- */
+/** The driver owns the slot. This view only binds its surface, layout and input. */
 export function GameViewport(props: {
   session: ViewportSession;
   surface: (props: { slot: number; style: { flex: number } }) => JSX.Element;
@@ -55,8 +47,8 @@ export function GameViewport(props: {
   const interactive = props.interactive !== false;
   const Surface = props.surface;
   const session = props.session;
-  const slot = session.open();
-  const ready = signal(false);
+  const slot = session.slot;
+  const focused = useWindowFocus();
   const rendererStatus = signal<ViewportRendererStatus | undefined>(undefined);
   const unsubStatus = session.subscribeStatus?.(slot, (status) => {
     rendererStatus.set(status);
@@ -65,14 +57,11 @@ export function GameViewport(props: {
   let view: ViewRef | undefined;
   let w = 0;
   let h = 0;
-  let generation = 0;
-  let raf: number | undefined;
-  let previous: number | undefined;
 
   const focusScope = props.uiRuntime ? useUiFocusScope(props.uiRuntime) : undefined;
   const isGameInputBlocked = (): boolean => {
     const scope = focusScope?.();
-    return scope === "modal" || scope === "text-input" || scope === "devtools";
+    return !focused() || scope === "modal" || scope === "text-input" || scope === "devtools";
   };
 
   function clearInput() {
@@ -80,53 +69,12 @@ export function GameViewport(props: {
     session.focus("none");
   }
 
-  function cancel() {
-    generation += 1;
-    if (raf !== undefined) cancelAnimationFrame(raf);
-    raf = previous = undefined;
-    clearInput();
-  }
-
   effect(() => {
-    if (!interactive) return;
-    const appFocused = lifecycle() === "active";
-    const focused = windowState()?.focused ?? appFocused;
-    if (!focused || isGameInputBlocked()) clearInput();
+    if (interactive && isGameInputBlocked()) clearInput();
   });
-
-  effect(() => {
-    const visible = lifecycle() !== "background" && ready();
-    cancel();
-    if (!visible) {
-      void session.host.stop();
-      return;
-    }
-    const current = generation;
-    void (async () => {
-      await session.host.boot();
-      if (generation !== current) return;
-      session.resize?.(w, h);
-      await session.host.start();
-      if (generation !== current) return;
-      const frame = (now: number) => {
-        if (generation !== current) return;
-        session.host.tick(
-          previous === undefined ? 0 : Math.min(50, Math.max(0, now - previous)),
-          now
-        );
-        previous = now;
-        session.present(slot);
-        raf = requestAnimationFrame(frame);
-      };
-      raf = requestAnimationFrame(frame);
-    })().catch((e) => console.error("gamekits.viewport boot", String(e)));
-  });
-
   cleanup(() => {
-    cancel();
+    clearInput();
     unsubStatus?.();
-    session.close(slot);
-    void session.host.dispose();
   });
 
   return (
@@ -153,7 +101,6 @@ export function GameViewport(props: {
           if (w > 0 && h > 0) {
             session.resize?.(w, h);
           }
-          ready.set(w > 0 && h > 0);
         }}
         onFocus={() => {
           if (interactive && !isGameInputBlocked()) {

@@ -1211,6 +1211,9 @@ importers:
       '@gamekits/input-core':
         specifier: workspace:*
         version: link:../input-core
+      '@gamekits/platform-nsh':
+        specifier: workspace:*
+        version: link:../platform-nsh
       '@gamekits/ui-core':
         specifier: workspace:*
         version: link:../ui-core

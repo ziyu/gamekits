@@ -75,13 +75,10 @@ export type TinyCampParityState = {
 };
 
 export type TinyCampViewportHandle = {
-  readonly host: AppHost;
+  readonly slot: number;
   readonly uiRuntime: UiRuntime;
   readonly inputSink: NshInputSource["sink"];
   readonly logicalSize: { width: number; height: number };
-  open(): number;
-  present(slot: number): void;
-  close(slot: number): void;
   focus(scope: "none" | "game"): void;
   key(key: string, down: boolean): void;
   pick(x: number, y: number): void;
@@ -110,17 +107,14 @@ export type TinyCampSession = {
   listSaves(): Promise<string[]>;
   clickLogicalPoint(x: number, y: number): void;
   advanceFixedTicks(count: number, deltaMs?: number): TinyCampParityState;
-  dispose(): Promise<void>;
+  release(): void;
 };
 export type TinyCampSessionOptions = {
-  viewportApi: NshWgpuViewportApi & { liveCount(): number };
+  viewportApi: NshWgpuViewportApi;
   subscribeStatus: (slot: number, listener: (status: WgpuRendererStatus) => void) => () => void;
   uiRuntime: UiRuntime;
   devtools: DevToolsRuntime;
-  generation: number;
   onChange: () => void;
-  onLifecycleEvent: (kind: "boot" | "start" | "stop" | "dispose", detail: string) => void;
-  onFrameSample: (deltaMs: number) => void;
   onFormatChange: (format: string) => void;
   saveNamespace?: string;
 };

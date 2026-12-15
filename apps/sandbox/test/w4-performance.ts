@@ -1,3 +1,4 @@
+import { startSession } from "./running-session";
 import { createUiRuntime } from "@gamekits/ui-core";
 import { createAiLabAppSession } from "../src/scenes/ai-lab/app-session";
 import { createNavigationLabAppSession } from "../src/scenes/navigation-lab/app-session";
@@ -31,41 +32,43 @@ export async function measureBlackglass(): Promise<BlackglassTiming> {
   let queryMs = 0;
   let queryCount = 0;
   const prepared = performance.now();
-  const session = await createNavigationLabAppSession({
-    uiRuntime: createUiRuntime(),
-    scenario: BLACKGLASS_BASIN_SCENARIO,
-    backend: {
-      ...backend,
-      createBackendFactories: () =>
-        backend.createBackendFactories().map((factory) => ({
-          ...factory,
-          create(options) {
-            const adapter = factory.create(options);
-            return {
-              ...adapter,
-              sampleRoute(route, point, profile) {
-                const begin = performance.now();
-                const sample = adapter.sampleRoute!(route, point, profile);
-                queryMs += performance.now() - begin;
-                queryCount += 1;
-                return sample;
-              },
-              ...(adapter.sampleRouteBatch === undefined
-                ? {}
-                : {
-                    sampleRouteBatch(route, points, profile) {
-                      const begin = performance.now();
-                      const samples = adapter.sampleRouteBatch!(route, points, profile);
-                      queryMs += performance.now() - begin;
-                      queryCount += points.length;
-                      return samples;
-                    }
-                  })
-            };
-          }
-        }))
-    }
-  });
+  const session = await startSession(
+    createNavigationLabAppSession({
+      uiRuntime: createUiRuntime(),
+      scenario: BLACKGLASS_BASIN_SCENARIO,
+      backend: {
+        ...backend,
+        createBackendFactories: () =>
+          backend.createBackendFactories().map((factory) => ({
+            ...factory,
+            create(options) {
+              const adapter = factory.create(options);
+              return {
+                ...adapter,
+                sampleRoute(route, point, profile) {
+                  const begin = performance.now();
+                  const sample = adapter.sampleRoute!(route, point, profile);
+                  queryMs += performance.now() - begin;
+                  queryCount += 1;
+                  return sample;
+                },
+                ...(adapter.sampleRouteBatch === undefined
+                  ? {}
+                  : {
+                      sampleRouteBatch(route, points, profile) {
+                        const begin = performance.now();
+                        const samples = adapter.sampleRouteBatch!(route, points, profile);
+                        queryMs += performance.now() - begin;
+                        queryCount += points.length;
+                        return samples;
+                      }
+                    })
+              };
+            }
+          }))
+      }
+    })
+  );
   const bootMs = performance.now() - prepared;
   try {
     session.scene.runStress(250);
@@ -102,7 +105,7 @@ export async function measureBlackglass(): Promise<BlackglassTiming> {
 }
 
 export async function measureAiLab() {
-  const session = await createAiLabAppSession({ uiRuntime: createUiRuntime() });
+  const session = await startSession(createAiLabAppSession({ uiRuntime: createUiRuntime() }));
   try {
     const { stress } = replayAiLab(session);
     return stress;

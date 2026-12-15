@@ -1,4 +1,6 @@
 export * from "../src/nsh/domain";
+export { startSession } from "./running-session";
+export { liveWorlds } from "../../../packages/world-koota/test/live-worlds";
 export { replayW1NshPlatformRides } from "./w1-platform-replay.nsh";
 export { probeBlackglassBatch, default as runBlackglass } from "./blackglass";
 export {

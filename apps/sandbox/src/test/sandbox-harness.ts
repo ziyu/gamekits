@@ -1,3 +1,4 @@
+import { onTestFinished } from "vitest";
 import type { DataRegistry } from "@gamekits/data";
 import { createEventBus, type GameEvent } from "@gamekits/event-bus";
 import { createInputRouter, type InputActionEvent, type InputRouter } from "@gamekits/input-core";
@@ -55,9 +56,11 @@ export function createSandboxTestHarness(
   const dataRegistry = options.dataRegistry ?? createSandboxDataRegistry();
   const renderer = options.renderer ?? createMemoryRenderer();
   let timestamp = 0;
+  const world = createKootaWorld();
+  onTestFinished(world.dispose);
   const sandbox = createSandboxRuntime({
     seed: options.seed ?? "sandbox-long-chain-seed",
-    world: createKootaWorld(),
+    world,
     eventBus: createEventBus({ clock: () => timestamp++ }),
     dataRegistry,
     renderer,
@@ -67,6 +70,7 @@ export function createSandboxTestHarness(
     }),
     renderSize: SANDBOX_RENDER_SIZE
   });
+  onTestFinished(sandbox.runtime.dispose);
 
   return {
     dataRegistry,

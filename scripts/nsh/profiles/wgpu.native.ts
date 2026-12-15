@@ -28,7 +28,11 @@ export async function prepareWgpuImageAsset(asset: AssetDefinition): Promise<Ass
 export const ViewportApi: NshWgpuViewportApi & { liveCount(): number } = {
   backendName,
   jsEngine: "quickjs-ng",
-  open: () => ViewportHost.open(),
+  open() {
+    const slot = ViewportHost.open();
+    console.info(`gamekits.wgpu open id=${slot} live=${ViewportHost.liveCount()}`);
+    return slot;
+  },
   close: (slot) => ViewportHost.close(slot),
   liveCount: () => ViewportHost.liveCount(),
   submitFrame: (slot, cam, inst, count, batches, batchCount) =>

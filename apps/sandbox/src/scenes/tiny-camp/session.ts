@@ -19,7 +19,8 @@ import {
 import { createInputRouter, type NormalizedInputEvent } from "@gamekits/input-core";
 import { createSaveManager, type SaveManager } from "@gamekits/save";
 import { createTcaModule, createTcaTraceStore, mergeTcaDefinitionSets } from "@gamekits/tca";
-import { createKootaWorld } from "@gamekits/world-koota";
+import type { GameWorld } from "@gamekits/world";
+import { createWorldSession } from "../world-session";
 import { createNshInputSource } from "@gamekits/nsh-ui/input";
 import { createNshSaveStore, type NshSaveProfileStore } from "@gamekits/nsh-profile/save";
 import { prepareWgpuImageAsset } from "@gamekits/nsh-profile/wgpu";
@@ -51,6 +52,13 @@ import { buildSelectionCard, buildSelectionReticleCommands, campBackdrop } from 
 const FIXED_TICK_MS = 1000 / 60;
 const CAMERA_PAN_STEP = 14;
 export function createTinyCampSession(options: TinyCampSessionOptions): TinyCampSession {
+  return createWorldSession((world) => createCamp(options, world));
+}
+
+function createCamp(
+  options: TinyCampSessionOptions,
+  world: GameWorld
+): Omit<TinyCampSession, "release"> {
   const dataRegistry: DataRegistry = createSandboxDataRegistry();
   const cachedDataDocuments = dataRegistry
     .snapshot()
@@ -75,10 +83,8 @@ export function createTinyCampSession(options: TinyCampSessionOptions): TinyCamp
   let mainWidth: number = SANDBOX_RENDER_SIZE.width;
   let mainHeight: number = SANDBOX_RENDER_SIZE.height;
 
-  let booted = false;
-  let disposed = false;
   let paused = false;
-  const preview = createCampPreview(options, () => paused, FIXED_TICK_MS);
+  const preview = createCampPreview(options);
   let tickCount = 0;
   let inputAction = "waiting";
   let inputScope = "game";
@@ -120,7 +126,7 @@ export function createTinyCampSession(options: TinyCampSessionOptions): TinyCamp
     seed: "tiny-camp-dev-seed",
     renderer: sceneRenderer,
     renderSize: SANDBOX_RENDER_SIZE,
-    world: createKootaWorld(),
+    world,
     eventBus,
     dataRegistry,
     assetSummary: () => assetCounts,
@@ -399,15 +405,14 @@ export function createTinyCampSession(options: TinyCampSessionOptions): TinyCamp
   const mainHost = createAppHost({
     id: "sandbox.tiny-camp",
     services: [
+      preview.service,
       {
         key: { id: "sandbox.tiny-camp.session" },
         service: { sceneId: "tiny-camp" },
         lifecycle: {
           id: "sandbox.tiny-camp.session",
+          dependencies: [preview.service.lifecycle.id],
           async boot() {
-            if (booted) return;
-            booted = true;
-            options.onLifecycleEvent("boot", `#${options.generation} tiny-camp:boot`);
             registerDevToolsSources();
             await sceneRenderer.boot({
               width: SANDBOX_RENDER_SIZE.width,
@@ -424,7 +429,8 @@ export function createTinyCampSession(options: TinyCampSessionOptions): TinyCamp
                 );
               }
             });
-            const bridge = createNshWgpuHostBridge(options.viewportApi, mainSlotId);
+            const bridge = createNshWgpuHostBridge(options.viewportApi);
+            mainSlotId = bridge.slot;
             mainDriver = createWgpuDriver({ id: "wgpu.tiny-camp", bridge });
             await mainDriver.boot({ width: mainWidth, height: mainHeight });
             const loader = mainDriver.adapters().assetLoader;
@@ -461,10 +467,9 @@ export function createTinyCampSession(options: TinyCampSessionOptions): TinyCamp
             options.onChange();
           },
           start() {
-            options.onLifecycleEvent("start", `#${options.generation} tiny-camp:start`);
             mainDriver?.start?.();
             sandbox?.runtime.start();
-            stepOneTick(FIXED_TICK_MS);
+            if (!paused && tickCount === 0) stepOneTick(FIXED_TICK_MS);
             options.onChange();
           },
           tick(_ctx: unknown, frame: { delta: number }) {
@@ -475,7 +480,6 @@ export function createTinyCampSession(options: TinyCampSessionOptions): TinyCamp
               source: "sandbox.tiny-camp",
               tick: tickCount + 1
             });
-            options.onFrameSample(deltaMs);
             stepOneTick(deltaMs);
             options.devtools.endProfilerFrame(fh);
             if (tickCount === 1 || tickCount - lastUiNotifyTick >= 12) {
@@ -484,29 +488,28 @@ export function createTinyCampSession(options: TinyCampSessionOptions): TinyCamp
             }
           },
           stop() {
-            options.onLifecycleEvent("stop", `#${options.generation} tiny-camp:stop`);
             sandbox?.runtime.stop();
             mainDriver?.stop?.();
           },
           async dispose() {
-            if (disposed) return;
-            disposed = true;
             unregisterDevToolsSources();
-            options.onLifecycleEvent("dispose", `#${options.generation} tiny-camp:dispose`);
             heldKeys.clear();
             inputSource.destroy();
-            sandbox?.runtime.dispose();
-            sceneRenderer.destroy();
-            await assets?.dispose();
-            loadedTextures.clear();
-            mainDriver?.dispose();
-            mainDriver = undefined;
-            await saveProfile?.close();
-            if (mainSlotId > 0) {
-              options.viewportApi.close(mainSlotId);
-              mainSlotId = 0;
+            try {
+              sandbox?.runtime.dispose();
+            } finally {
+              try {
+                sceneRenderer.destroy();
+                await assets?.dispose();
+                loadedTextures.clear();
+              } finally {
+                try {
+                  mainDriver?.dispose();
+                } finally {
+                  await saveProfile?.close();
+                }
+              }
             }
-            options.onChange();
           }
         }
       }
@@ -514,39 +517,18 @@ export function createTinyCampSession(options: TinyCampSessionOptions): TinyCamp
   });
 
   const mainViewport: TinyCampViewportHandle = {
-    host: mainHost,
+    get slot() {
+      return mainSlotId;
+    },
     uiRuntime: options.uiRuntime,
     inputSink: inputSource.sink,
     logicalSize: { width: SANDBOX_RENDER_SIZE.width, height: SANDBOX_RENDER_SIZE.height },
-    open() {
-      mainSlotId = options.viewportApi.open();
-      options.onChange();
-      return mainSlotId;
-    },
-    present(slot: number) {
-      const raw = options.viewportApi.stats?.(slot);
-      if (raw) {
-        try {
-          const parsed = (typeof raw === "string" ? JSON.parse(raw) : raw) as {
-            format?: string;
-            backend?: string;
-          };
-          const nextFormat = parsed.format ?? parsed.backend;
-          if (nextFormat && nextFormat !== gpuFormat) {
-            gpuFormat = nextFormat;
-            options.onFormatChange(gpuFormat);
-          }
-        } catch {
-          // ignore malformed stats
-        }
-      }
-    },
-    close(slot: number) {
-      if (slot > 0 && slot === mainSlotId) {
-        options.viewportApi.close(slot);
-        mainSlotId = 0;
-        options.onChange();
-      }
+    subscribeStatus(slot, listener) {
+      return options.subscribeStatus(slot, (status) => {
+        gpuFormat = status.state === "ready" ? (status.format ?? status.backend) : status.backend;
+        options.onFormatChange(gpuFormat);
+        listener(status);
+      });
     },
     focus(scope: "none" | "game") {
       inputScope = scope;
@@ -569,8 +551,7 @@ export function createTinyCampSession(options: TinyCampSessionOptions): TinyCamp
       mainWidth = Math.max(1, Math.round(width));
       mainHeight = Math.max(1, Math.round(height));
       mainDriver?.adapters().renderer.resize(mainWidth, mainHeight);
-    },
-    subscribeStatus: options.subscribeStatus
+    }
   };
 
   const inspect = (): TinyCampParityState => {
@@ -801,10 +782,6 @@ export function createTinyCampSession(options: TinyCampSessionOptions): TinyCamp
       }
       options.onChange();
       return inspect();
-    },
-    async dispose() {
-      await preview.viewport.host.dispose();
-      await mainHost.dispose();
     }
   };
 }

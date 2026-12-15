@@ -3,6 +3,7 @@ import type { DevToolsRuntime } from "@gamekits/devtools";
 import { loadPhysics2d } from "@gamekits/nsh-profile/physics2d";
 import type { PlatformRuntime } from "@gamekits/platform-core";
 import type { UiRuntime } from "@gamekits/ui-core";
+import { createWorldSession } from "../world-session";
 import { combatRangeAppDefinition } from "./app-definition";
 import { createCombatRangeProfile, type CombatRangeAppContext } from "./app-profile";
 import type { CombatRangeController } from "./runtime";
@@ -10,8 +11,8 @@ import type { CombatRangeController } from "./runtime";
 export type CombatLabSession = {
   scene: CombatRangeController;
   devtools: DevToolsRuntime | undefined;
-  tick: AppHost["tick"];
-  dispose: AppHost["dispose"];
+  host: AppHost;
+  release(): void;
 };
 
 export async function openCombatLab(options: {
@@ -19,25 +20,15 @@ export async function openCombatLab(options: {
   uiRuntime: UiRuntime;
 }): Promise<CombatLabSession> {
   const { two: backend } = await loadPhysics2d({ actor: 1, cover: 2, projectile: 4 });
-  const context: CombatRangeAppContext = { uiRuntime: options.uiRuntime };
-  const { host } = createConfiguredAppHost({
-    app: combatRangeAppDefinition,
-    profile: createCombatRangeProfile({ ...options, backend }),
-    context
-  });
-  try {
-    await host.boot();
-    await host.start();
+  return createWorldSession((world) => {
+    const context: CombatRangeAppContext = { uiRuntime: options.uiRuntime };
+    const { host } = createConfiguredAppHost({
+      app: combatRangeAppDefinition,
+      profile: createCombatRangeProfile({ ...options, backend, world }),
+      context
+    });
     const scene = context.scene;
     if (!scene) throw new Error("Combat Range controller was not exposed");
-    return {
-      scene,
-      devtools: context.devtools,
-      tick: host.tick,
-      dispose: host.dispose
-    };
-  } catch (error) {
-    await host.dispose();
-    throw error;
-  }
+    return { host, scene, devtools: context.devtools };
+  });
 }

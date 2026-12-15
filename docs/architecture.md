@@ -124,6 +124,8 @@ Sandbox 的长期演示设计见 `docs/apps/sandbox.md`。具体工作流状态�
 
 Sandbox 的 Web 与 Native 使用同一 NSH 入口及场景 TSX，目标 profile 由框架构建工具装配。入口和资源边界见 [ADR 0073](adr/0073-shared-nsh-sandbox-entry.md)。
 
+NSH 窗口信号经 `platform-nsh` 传入 `nsh-ui` 的会话驱动器。每个窗口统一调度活动会话的时钟和切换，`app-host` 独占服务生命周期并保持平台无关。见 [ADR 0075](adr/0075-nsh-session-lifecycle.md)。
+
 `fixtures/nsh-conformance` 独立验证 NSH 宿主。私有 `nsh-ui` 接受 profile 注入的视口，不选择游戏图形后端；NSH 与 wgpu 的可选接线见 [ADR 0068](adr/0068-optional-nsh-viewport.md)。
 
 NSH 原生物理通过独立的 `physics-rapier` feature 装配，`@gamekits/physics-core` 不反向依赖宿主或 Rust；边界见 [ADR 0069](adr/0069-native-rapier-scenes.md)。

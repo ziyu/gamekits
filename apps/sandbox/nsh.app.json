@@ -29,6 +29,8 @@
   "testEntry": "./test/sandbox-shell.test.tsx",
   "testDomainEntry": "./test/test-domain.ts",
   "probeEntries": [
+    "./test/SessionProbe.tsx",
+    "./test/RotationProbe.tsx",
     "./test/W1ParityProbe.tsx",
     "./test/W2ParityProbe.tsx",
     "./test/W3ParityProbe.tsx"

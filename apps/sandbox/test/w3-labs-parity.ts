@@ -5,9 +5,10 @@ import { createMultiplayerProjectileLabRuntime } from "../src/scenes/multiplayer
 import { createNavigationLabAppSession } from "../src/scenes/navigation-lab/app-session";
 import { listNavigationLabScenarioProviders } from "../src/scenes/navigation-lab/scenarios";
 import { replayAiLab, replayNavigationLab, replayProjectileLab } from "./w3-replay";
+import { startSession } from "./running-session";
 
 export async function replayAiLabOnNsh() {
-  const session = await createAiLabAppSession({ uiRuntime: createUiRuntime() });
+  const session = await startSession(createAiLabAppSession({ uiRuntime: createUiRuntime() }));
   try {
     return replayAiLab(session);
   } finally {
@@ -24,11 +25,13 @@ export async function replayNavigationLabOnNsh() {
       const start = performance.now();
       await backend.prepare?.();
       const prepareMs = performance.now() - start;
-      const session = await createNavigationLabAppSession({
-        uiRuntime: createUiRuntime(),
-        scenario: scenario.definition,
-        backend
-      });
+      const session = await startSession(
+        createNavigationLabAppSession({
+          uiRuntime: createUiRuntime(),
+          scenario: scenario.definition,
+          backend
+        })
+      );
       try {
         results.push({
           scenario: scenario.definition.id,

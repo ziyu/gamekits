@@ -125,9 +125,15 @@ async function canvasStates(page, count) {
 }
 
 async function nshPlay(page) {
+  const transitions = [];
+  page.on("console", (message) => {
+    const event = message.text().match(/gamekits\.session (started|disposed) ([^\s]+)/);
+    if (event) transitions.push(event.slice(1));
+  });
   await page.goto(nshUrl);
   const ui = (id) => page.getByTestId(id);
-  await page.getByText("boot 1 · dispose 0 · live 1", { exact: true }).waitFor();
+  await ui("tc-pause-btn").waitFor();
+  assert.deepEqual(transitions, [["started", "sandbox.tiny-camp"]]);
   const initialCanvases = await canvasStates(page, 2);
   await ui("tc-pause-btn").click();
   await ui("tc-select-entity-entity-8").click();
@@ -249,7 +255,14 @@ async function nshPlay(page) {
   await page.keyboard.up("w");
   await page.screenshot({ path: resolve(output, "nsh-character-lab.png") });
   await ui("scene-btn-tiny-camp").click();
-  await page.getByText("boot 3 · dispose 2 · live 1", { exact: true }).waitFor();
+  await ui("tc-pause-btn").waitFor();
+  assert.deepEqual(transitions, [
+    ["started", "sandbox.tiny-camp"],
+    ["disposed", "sandbox.tiny-camp"],
+    ["started", "sandbox.character-controller-lab"],
+    ["disposed", "sandbox.character-controller-lab"],
+    ["started", "sandbox.tiny-camp"]
+  ]);
   const returnedCanvases = await canvasStates(page, 2);
   const gpu = await page.evaluate(async () => {
     const adapter = await navigator.gpu?.requestAdapter();

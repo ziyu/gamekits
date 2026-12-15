@@ -3,14 +3,12 @@ import { expect, open, test } from "nsh/test";
 const DESKTOP = { width: 1280, height: 800 } as const;
 
 test("W1 switches across Tiny Camp, Character Controller Lab, Combat and Navigation with clean disposal", async () => {
-  const app = await open("./App.tsx", DESKTOP);
+  const app = await open("./SessionProbe.tsx", DESKTOP);
   await app.waitFor("Tiny Camp");
   await app.waitFor("boot 1 · dispose 0 · live 1");
   await app.waitFor("wgpu 3D Mesh");
   await app.waitUntil(() => app.texts().some((t) => t.includes("slots 2")));
   await app.wait(600);
-  const tcPerf = app.texts().find((t) => t.startsWith("p50 ")) ?? "p50 n/a";
-  console.log("GAMEKITS_W1_PERF tiny-camp", tcPerf);
   await app.screenshot("sandbox-w1-tiny-camp-2d.png");
   await app.press("id:scene-btn-combat");
   await app.waitFor("Combat Proving Ground");
@@ -23,8 +21,6 @@ test("W1 switches across Tiny Camp, Character Controller Lab, Combat and Navigat
   await app.waitFor("GROUNDED", { timeout: 15000 });
   await app.waitUntil(() => app.texts().some((t) => t.includes("slots 1")));
   await app.wait(600);
-  const ccPerf = app.texts().find((t) => t.startsWith("p50 ")) ?? "p50 n/a";
-  console.log("GAMEKITS_W1_PERF character-controller-lab", ccPerf);
   await app.screenshot("sandbox-w1-character-3d.png");
   await app.press("id:scene-btn-navigation-lab");
   await app.waitFor("Ashen Ford");
@@ -39,7 +35,7 @@ test("W1 switches across Tiny Camp, Character Controller Lab, Combat and Navigat
 }, 120000);
 
 test("W1 Tiny Camp gameplay, inspector tabs, timeline filter, Chinese input modal, and Save/Load", async () => {
-  const app = await open("./App.tsx", DESKTOP);
+  const app = await open("./SessionProbe.tsx", DESKTOP);
   await app.waitFor("boot 1 · dispose 0 · live 1");
   await app.waitFor("wgpu 3D Mesh");
 
@@ -82,7 +78,7 @@ test("W1 Tiny Camp gameplay, inspector tabs, timeline filter, Chinese input moda
 }, 120000);
 
 test("W1 Character Controller Lab Rapier3D physics, 5 stations, fault injection, and camera drag", async () => {
-  const app = await open("./App.tsx", DESKTOP);
+  const app = await open("./SessionProbe.tsx", DESKTOP);
   await app.waitFor("boot 1 · dispose 0 · live 1");
   await app.press("id:scene-btn-character-controller-lab");
   await app.waitFor("GROUNDED", { timeout: 15000 });
@@ -189,7 +185,7 @@ test("W1 deterministic same-input fixed-tick parity probe (Tiny Camp + Character
 }, 90000);
 
 test("W2 Combat Range routes all six deliveries through the real scene", async () => {
-  const app = await open("./App.tsx", DESKTOP);
+  const app = await open("./SessionProbe.tsx", DESKTOP);
   await app.waitFor("boot 1 · dispose 0 · live 1");
   await app.press("id:scene-btn-combat");
   await app.waitFor("Range live");
@@ -216,7 +212,7 @@ test("W2 Combat Range routes all six deliveries through the real scene", async (
 }, 90000);
 
 test("W2 Animator uses original graph, both layers, markers, phase and reset", async () => {
-  const app = await open("./App.tsx", DESKTOP);
+  const app = await open("./SessionProbe.tsx", DESKTOP);
   await app.waitFor("boot 1 · dispose 0 · live 1");
   await app.press("id:scene-btn-animator-lab");
   await app.waitUntil(() => app.texts().some((text) => text.startsWith("Channel live")));
@@ -252,11 +248,11 @@ test("W2 Animator uses original graph, both layers, markers, phase and reset", a
 }, 90000);
 
 test("W2 Audio loads every PCM asset and preserves mix and spatial controls", async () => {
-  const app = await open("./App.tsx", DESKTOP);
+  const app = await open("./SessionProbe.tsx", DESKTOP);
   await app.waitFor("boot 1 · dispose 0 · live 1");
   await app.press("id:scene-btn-audio-lab");
   await app.waitFor("14/14 assets", { timeout: 15000 });
-  await app.waitFor("Host started");
+  await app.waitFor("Audio ready");
   await app.press("id:audio-mix-sfx");
   await app.waitFor("SFX focus mix selected.");
   await app.press("id:audio-field-right");
@@ -357,7 +353,7 @@ for (const scene of ["AI", "Navigation", "Projectile", "Blackglass"] as const) {
 }
 
 test("W3 all scenes return to one session and the original viewport count", async () => {
-  const app = await open("./App.tsx", DESKTOP);
+  const app = await open("./SessionProbe.tsx", DESKTOP);
   await app.waitFor("boot 1 · dispose 0 · live 1");
   const visits = [
     ["ai-lab", "林间一日"],
@@ -376,5 +372,23 @@ test("W3 all scenes return to one session and the original viewport count", asyn
     });
     await app.waitFor(`boot ${index + 2} · dispose ${index + 1} · live 1`);
   }
-  await app.waitUntil(() => app.texts().some((text) => text.startsWith("slots 2")));
+  await app.waitFor("worlds 1 · slots 2");
+  await app.press("id:unmount");
+  await app.waitFor("boot 9 · dispose 9 · live 0");
+  await app.waitFor("worlds 0 · slots 0");
+}, 120000);
+
+test("20 Tiny Camp, Combat and Animator rotations release every world, host and viewport", async () => {
+  const app = await open("./RotationProbe.tsx", DESKTOP);
+  const ai = "boot 61 · dispose 60 · live 1 · worlds 1 · slots 0";
+  await app.waitUntil(() => app.texts().some((text) => text === ai || text.startsWith("Failed ")), {
+    timeout: 90000
+  });
+  expect(app.texts().find((text) => text.startsWith("Failed ") || text === ai)).toBe(ai);
+  await app.waitUntil(() => app.texts().some((text) => text.includes("林地正在苏醒")));
+  await app.press("id:navigation");
+  await app.waitFor("boot 62 · dispose 61 · live 1 · worlds 1 · slots 0");
+  await app.waitFor("Ashen Ford");
+  await app.press("id:unmount");
+  await app.waitFor("boot 62 · dispose 62 · live 0 · worlds 0 · slots 0");
 }, 120000);

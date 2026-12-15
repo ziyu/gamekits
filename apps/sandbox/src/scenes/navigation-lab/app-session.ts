@@ -1,4 +1,5 @@
-import { createConfiguredAppHost } from "@gamekits/app-host";
+import { createConfiguredAppHost, type AppHost } from "@gamekits/app-host";
+import { createWorldSession } from "../world-session";
 import type { DevToolsRuntime } from "@gamekits/devtools";
 import type { PlatformRuntime } from "@gamekits/platform-core";
 import type { UiRuntime } from "@gamekits/ui-core";
@@ -13,50 +14,32 @@ export type NavigationLabAppSession = {
   backend: NavigationLabBackendProvider;
   scene: NavigationLabController;
   devtools?: DevToolsRuntime | undefined;
-  tick(deltaMs: number, elapsedMs: number): void;
-  dispose(): Promise<void>;
+  host: AppHost;
+  release(): void;
 };
 
-export async function createNavigationLabAppSession(options: {
+export function createNavigationLabAppSession(options: {
   uiRuntime: UiRuntime;
   platform?: PlatformRuntime | undefined;
   scenario?: NavigationLabScenarioDefinition | undefined;
   backend: NavigationLabBackendProvider;
-}): Promise<NavigationLabAppSession> {
+}): NavigationLabAppSession {
   const scenario = options.scenario ?? NAVIGATION_LAB_SCENARIO;
-  const context: NavigationLabAppContext = { uiRuntime: options.uiRuntime };
-  const { host } = createConfiguredAppHost({
-    app: navigationLabAppDefinition,
-    profile: createNavigationLabWebProfile({ ...options, scenario }),
-    context
-  });
-
-  const dispose = async () => {
-    try {
-      await host.dispose();
-    } finally {
-      context.disposeWorld?.();
-    }
-  };
-  try {
-    await host.boot();
-    const scene = requireScene(context);
-    await host.start();
-
+  return createWorldSession((world) => {
+    const context: NavigationLabAppContext = { uiRuntime: options.uiRuntime };
+    const { host } = createConfiguredAppHost({
+      app: navigationLabAppDefinition,
+      profile: createNavigationLabWebProfile({ ...options, scenario, world }),
+      context
+    });
     return {
+      host,
       scenario,
       backend: options.backend,
-      scene,
-      devtools: context.devtools,
-      tick(deltaMs, elapsedMs) {
-        host.tick(deltaMs, elapsedMs);
-      },
-      dispose
+      scene: requireScene(context),
+      devtools: context.devtools
     };
-  } catch (error) {
-    await dispose();
-    throw error;
-  }
+  });
 }
 
 function requireScene(context: NavigationLabAppContext): NavigationLabController {

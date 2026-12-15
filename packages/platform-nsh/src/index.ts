@@ -5,6 +5,7 @@ export {
   defaultNshBaseDirs
 } from "./file-system";
 export { createNshPlatform, createNshPlatformSaveStore, createNshStorage } from "./platform";
+export { createNshWindowObserver } from "./window";
 export type {
   NshAppInfoLike,
   NshClipboardLike,
@@ -19,6 +20,7 @@ export type {
   NshPlatformEventListener,
   NshPlatformOptions,
   NshPlatformRuntime,
+  NshWindowState,
   NshSlotStoreOptions,
   NshStorageLike
 } from "./types";

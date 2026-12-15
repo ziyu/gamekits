@@ -10,6 +10,7 @@ import { instrumentPhysics, FIXED_MS } from "./physics";
 import type { SurveyPhysics } from "@gamekits/nsh-profile/physics";
 import { servicesProfile } from "@gamekits/nsh-profile/services";
 import { createFieldServices } from "../services/field-services";
+export { createTargetPlatform } from "@gamekits/nsh-profile/platform";
 export { loadPhysics } from "@gamekits/nsh-profile/physics";
 export type { SurveyPhysics } from "@gamekits/nsh-profile/physics";
 
@@ -143,19 +144,31 @@ export function createSurvey(
         lifecycle: {
           id: "game",
           dependencies: ["input"],
+          boot() {
+            activeSlot = frames.open(shader, 42);
+            present(activeSlot);
+          },
           start() {
             game.start();
             console.info("survey.start", game.clock.snapshot().ticks);
           },
-          tick: (_, f) => game.tick(f.delta),
+          tick(_, frame) {
+            game.tick(frame.delta);
+            if (activeSlot !== undefined) present(activeSlot);
+          },
           stop() {
             game.stop();
             console.info("survey.stop", game.clock.snapshot().ticks);
           },
           dispose() {
-            game.dispose();
-            instrument.dispose();
-            world.dispose();
+            try {
+              game.dispose();
+              instrument.dispose();
+            } finally {
+              world.dispose();
+              if (activeSlot !== undefined) frames.close(activeSlot);
+              activeSlot = undefined;
+            }
             ui.clear();
             console.info("survey.disposed", world.isDisposed());
           }
@@ -196,16 +209,10 @@ export function createSurvey(
     focus,
     action,
     readPhysics: instrument.read,
-    open() {
-      activeSlot = frames.open(shader, 42);
-      present(activeSlot);
+    get slot() {
+      if (activeSlot === undefined) throw Error("Survey surface is not available");
       return activeSlot;
     },
-    close(slot: number) {
-      activeSlot = undefined;
-      frames.close(slot);
-    },
-    present,
     pick(x: number, y: number) {
       if (ui.focus().scope === "game")
         input.handle({

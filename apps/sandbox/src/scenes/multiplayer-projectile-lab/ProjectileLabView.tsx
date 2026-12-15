@@ -8,6 +8,7 @@ import {
   ScrollList,
   Slider,
   Stack,
+  useAppSession,
   useUiFocusScope
 } from "@gamekits/nsh-ui";
 import type { DevToolsRuntime } from "@gamekits/devtools";
@@ -22,22 +23,16 @@ import {
   projectileBattlefieldPoint
 } from "sandbox-domain";
 import type { MultiplayerProjectileLabSnapshot } from "./runtime";
-import { useLabSession, type LabLifecycle } from "../../nsh/use-lab-session";
 
 const text = { color: "#cfdecf", fontSize: 12 };
 
-export function ProjectileLabView(props: {
-  uiRuntime: UiRuntime;
-  devtools: DevToolsRuntime;
-  onLifecycle: LabLifecycle;
-}) {
+export function ProjectileLabView(props: { uiRuntime: UiRuntime; devtools: DevToolsRuntime }) {
   const snapshot = signal<MultiplayerProjectileLabSnapshot | undefined>(undefined);
   const exportStatus = signal("");
   const focus = useUiFocusScope(props.uiRuntime);
-  const session = useLabSession(
+  const session = useAppSession(
     () => openProjectileLab(props.devtools),
-    ({ scene }) => snapshot.set(scene.snapshot()),
-    props.onLifecycle
+    ({ scene }) => snapshot.set(scene.snapshot())
   );
   const scene = () => session.current()?.scene;
   let canvas: ViewRef | undefined;

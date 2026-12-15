@@ -65,9 +65,17 @@ export type NshDimensionsLike = {
   scale?: number | undefined;
 };
 
+export type NshWindowState = {
+  focused: boolean;
+  visible: boolean;
+  minimized: boolean;
+};
+
 export type NshPlatformEvent =
   | { type: "ready"; size: NshDimensionsLike }
   | { type: "resize"; size: NshDimensionsLike }
+  | { type: "window"; window: NshWindowState }
+  | { type: "disconnect" }
   | { type: "suspend"; state: Exclude<NshLifecycleState, "active"> }
   | { type: "resume"; state: "active" };
 
@@ -105,6 +113,7 @@ export type NshPlatformOptions = {
 export type NshPlatformRuntime = PlatformRuntime & {
   readonly os: NshOsId;
   readonly lifecycleState: () => NshLifecycleState;
+  windowSnapshot(): NshWindowState & NshDimensionsLike;
   emitEvent(event: NshPlatformEvent): void;
   subscribe(listener: NshPlatformEventListener): () => void;
   dispose(): void;

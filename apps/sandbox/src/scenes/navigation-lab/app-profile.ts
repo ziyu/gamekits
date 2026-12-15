@@ -6,7 +6,7 @@ import { createNavigationHandle } from "@gamekits/navigation-core";
 import type { PlatformRuntime } from "@gamekits/platform-core";
 import { createWebPlatform } from "@gamekits/platform-web";
 import type { UiRuntime } from "@gamekits/ui-core";
-import { createKootaWorld } from "@gamekits/world-koota";
+import type { GameWorld } from "@gamekits/world";
 import type { NavigationLabBackendProvider } from "./backends";
 import {
   createNavigationLabController,
@@ -27,10 +27,10 @@ export type NavigationLabAppContext = {
   devtools?: DevToolsRuntime | undefined;
   scenarioId?: string | undefined;
   backendId?: string | undefined;
-  disposeWorld?: (() => void) | undefined;
 };
 
 export function createNavigationLabWebProfile(options: {
+  world: GameWorld;
   uiRuntime: UiRuntime;
   platform?: PlatformRuntime | undefined;
   scenario?: NavigationLabScenarioDefinition | undefined;
@@ -40,7 +40,7 @@ export function createNavigationLabWebProfile(options: {
   const scenario = options.scenario ?? NAVIGATION_LAB_SCENARIO;
   const platform = options.platform ?? createWebPlatform({ appName: "GameKits Navigation Lab" });
   const dataRegistry = backend.createDataRegistry();
-  const world = createKootaWorld();
+  const { world } = options;
   const eventBus = createEventBus({ clock: () => Math.round(performance.now()) });
   const navigation = createNavigationHandle({
     id: `sandbox.navigation-lab.${scenario.id}.${backend.id}`
@@ -104,7 +104,6 @@ export function createNavigationLabWebProfile(options: {
         },
         modules: [createNavigationLabSimulationModule(labState, navigation)],
         createRuntime({ context }, modules) {
-          context.disposeWorld = world.dispose;
           const runtime = createGame({
             world,
             eventBus,

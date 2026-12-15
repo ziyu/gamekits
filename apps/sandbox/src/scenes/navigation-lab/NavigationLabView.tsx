@@ -15,10 +15,10 @@ import type { NavigationLabBackendProvider } from "./backends";
 import type { NavigationLabDebugLayerId } from "./backends/debug-view";
 import type { NavigationLabScenarioProvider } from "./scenarios";
 import type { NavigationLabController, NavigationLabSnapshot } from "./types";
-import { useLabSession, type LabLifecycle } from "../../nsh/use-lab-session";
+import { useAppSession } from "@gamekits/nsh-ui";
 
 type Selection = { scenario: NavigationLabScenarioProvider; backend: NavigationLabBackendProvider };
-type LabProps = { uiRuntime: UiRuntime; platform: PlatformRuntime; onLifecycle: LabLifecycle };
+type LabProps = { uiRuntime: UiRuntime; platform: PlatformRuntime };
 const text = { color: "#e7e2c8", fontSize: 12 };
 const orders: ReadonlyArray<
   readonly [string, string, (scene: NavigationLabController) => unknown]
@@ -110,7 +110,7 @@ function NavigationField(props: LabProps & { selection: Selection }) {
   const definition = scenario.definition;
   const controls = definition.controls;
   const snapshot = signal<NavigationLabSnapshot | undefined>(undefined);
-  const session = useLabSession(
+  const session = useAppSession(
     () =>
       createNavigationLabAppSession({
         uiRuntime: props.uiRuntime,
@@ -118,8 +118,7 @@ function NavigationField(props: LabProps & { selection: Selection }) {
         scenario: definition,
         backend
       }),
-    ({ scene }) => snapshot.set(scene.snapshot()),
-    props.onLifecycle
+    ({ scene }) => snapshot.set(scene.snapshot())
   );
   const overlay = signal(true);
   const layers = signal<NavigationLabDebugLayerId[]>([]);

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   createNshFileSystem,
   createNshPlatform,
+  createNshWindowObserver,
   createNshPlatformSaveStore,
   defaultNshBaseDirs,
   type NshFsPromisesLike,
@@ -132,6 +133,69 @@ describe("@gamekits/platform-nsh", () => {
     expect(events).toHaveLength(3);
     unsub();
     platform.dispose();
+  });
+
+  it("uses desktop keyboard focus while GTK reports inactive, but never overrides background", () => {
+    const platform = createNshPlatform({ os: "linux" });
+    const update = createNshWindowObserver(platform);
+    const size = { width: 640, height: 480 };
+    const focused = { focused: true, visible: true, minimized: false };
+    update("inactive", focused, size);
+    expect(platform.lifecycleState()).toBe("active");
+    expect(platform.windowSnapshot().focused).toBe(true);
+    update("inactive", { ...focused, focused: false }, size);
+    expect(platform.lifecycleState()).toBe("inactive");
+    update("inactive", focused, size);
+    expect(platform.lifecycleState()).toBe("active");
+    update("background", focused, size);
+    expect(platform.lifecycleState()).toBe("background");
+    expect(platform.windowSnapshot().focused).toBe(false);
+  });
+
+  it("normalizes focus, visibility, size, scale and window disconnect exactly once", async () => {
+    const platform = createNshPlatform({
+      os: "linux",
+      dimensions: () => ({ width: 1, height: 1 })
+    });
+    const update = createNshWindowObserver(platform);
+    const events: NshPlatformEvent[] = [];
+    platform.subscribe((event) => events.push(event));
+    const size = { width: 800, height: 600, scale: 2 };
+    update("active", null, size);
+    update("active", null, size);
+    expect(events.map((event) => event.type)).toEqual(["window", "ready"]);
+    const blurred = { visible: true, focused: false, minimized: false };
+    update("active", blurred, size);
+    expect(platform.lifecycleState()).toBe("inactive");
+    update("inactive", blurred, size);
+    update("active", { ...blurred, minimized: true }, size);
+    expect(platform.lifecycleState()).toBe("background");
+    update("background", { ...blurred, visible: false }, size);
+    update("active", null, { ...size, width: 1024 });
+    expect(await platform.services.window.getSize()).toEqual({ width: 1024, height: 600 });
+    expect(platform.windowSnapshot()).toEqual({
+      ...size,
+      width: 1024,
+      visible: true,
+      focused: true,
+      minimized: false
+    });
+    expect(events.filter((event) => event.type === "suspend")).toEqual([
+      { type: "suspend", state: "inactive" },
+      { type: "suspend", state: "background" }
+    ]);
+    expect(events.filter((event) => event.type === "resize")).toHaveLength(1);
+    expect(events.filter((event) => event.type === "resume")).toHaveLength(1);
+    platform.dispose();
+    platform.dispose();
+    update("active", null, size);
+    expect(events.filter((event) => event.type === "disconnect")).toHaveLength(1);
+    expect(platform.lifecycleState()).toBe("background");
+    expect(platform.windowSnapshot()).toMatchObject({
+      width: 1024,
+      focused: false,
+      visible: false
+    });
   });
 
   it("wires capability-scoped fs + atomic replace into PlatformFileSaveStore and skips corrupt slots", async () => {

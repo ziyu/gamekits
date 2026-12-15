@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 import { createEventBus } from "@gamekits/event-bus";
 import { GasAttributes } from "@gamekits/gas";
 import { createMemorySaveStore, createSaveManager } from "@gamekits/save";
@@ -23,11 +23,15 @@ type TestSandboxRuntimeOptions = Omit<
 function createTestSandboxRuntime(seedOrOptions: string | TestSandboxRuntimeOptions) {
   const options = typeof seedOrOptions === "string" ? { seed: seedOrOptions } : seedOrOptions;
   let timestamp = 0;
-  return createSandboxRuntime({
+  const world = createKootaWorld();
+  onTestFinished(world.dispose);
+  const sandbox = createSandboxRuntime({
     ...options,
-    world: createKootaWorld(),
+    world,
     eventBus: createEventBus({ clock: () => timestamp++ })
   });
+  onTestFinished(sandbox.runtime.dispose);
+  return sandbox;
 }
 
 describe("sandbox runtime", () => {

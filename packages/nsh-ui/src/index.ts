@@ -1,3 +1,5 @@
+export { AppSessions, SessionView, useAppSession, SessionObserverContext } from "./AppSessions";
+export type { AppSession, SessionObserver } from "./app-session";
 export { GameViewport, type ViewportRendererStatus, type ViewportSession } from "./GameViewport";
 export {
   Badge,
@@ -22,12 +24,7 @@ export {
   type TextFieldProps
 } from "./primitives";
 export { GAMEKITS_DARK_THEME, NshThemeContext, useNshTheme, type NshThemeTokens } from "./theme";
-export {
-  composeSession,
-  useUiFocusScope,
-  useUiSnapshot,
-  type ComposedNshSession
-} from "./ui-runtime";
+export { useUiFocusScope, useUiSnapshot } from "./ui-runtime";
 export {
   createNshInputSource,
   projectViewportPoint,

@@ -15,34 +15,17 @@ import type { TinyCampSession } from "../scenes/tiny-camp/session-types";
 import type { CharacterControllerLabSession } from "../scenes/character-controller-lab/session-types";
 
 type SceneCommands = { paused(): boolean; setPaused(value: boolean): void; reset(): void };
-export type ShellLifecycleCounters = {
-  bootCount: number;
-  startCount: number;
-  stopCount: number;
-  disposeCount: number;
-  activeSessions: number;
-  liveViewportSlots: number;
-  generation: number;
-  tickCount: number;
-  p50FrameMs: number;
-  p95FrameMs: number;
-  renderMode: "2d" | "3d";
-  gpuFormat: string;
-  lifecycleLog: string[];
-};
-
 export type SandboxShellController = {
   readonly uiRuntime: UiRuntime;
   readonly devtools: DevToolsRuntime;
   openTinyCamp(): TinyCampSession;
   openCharacterLab(): CharacterControllerLabSession;
   readonly platform: NshPlatformRuntime;
-  labLifecycle(sceneId: SandboxNshSceneId, event: "boot" | "start" | "stop" | "dispose"): void;
-  counters(): ShellLifecycleCounters;
+  selectScene(id: SandboxNshSceneId): void;
 };
 
 export function createSandboxShellController(options: {
-  viewportApi: NshWgpuViewportApi & { liveCount(): number };
+  viewportApi: NshWgpuViewportApi;
   subscribeStatus: (slot: number, listener: (status: WgpuRendererStatus) => void) => () => void;
   onChange: () => void;
 }): SandboxShellController {
@@ -57,62 +40,17 @@ export function createSandboxShellController(options: {
     devtools.registerPanel(panel);
   }
 
-  let bootCount = 0;
-  let startCount = 0;
-  let stopCount = 0;
-  let disposeCount = 0;
-  let activeSessions = 0;
-  let generation = 0;
-  let tickCount = 0;
   let gpuFormat = "pending";
   let activeSceneId: SandboxNshSceneId = DEFAULT_SANDBOX_NSH_SCENE_ID;
   let commands: SceneCommands | undefined;
-  const frameSamples: number[] = [];
-  const lifecycleLog: string[] = [];
-
-  const recordLifecycleEvent = (kind: "boot" | "start" | "stop" | "dispose", detail: string) => {
-    if (kind === "boot") {
-      bootCount += 1;
-      activeSessions += 1;
-    } else if (kind === "start") {
-      startCount += 1;
-    } else if (kind === "stop") {
-      stopCount += 1;
-    } else if (kind === "dispose") {
-      disposeCount += 1;
-      activeSessions = Math.max(0, activeSessions - 1);
-    }
-    pushLog(detail);
-  };
-
-  const recordFrameSample = (deltaMs: number) => {
-    tickCount += 1;
-    frameSamples.push(deltaMs);
-    if (frameSamples.length > 180) frameSamples.shift();
-  };
-
-  const recordFormatChange = (format: string) => {
-    gpuFormat = format;
-  };
-
-  const pushLog = (entry: string) => {
-    lifecycleLog.push(entry);
-    if (lifecycleLog.length > 40) lifecycleLog.shift();
-  };
-
   devtools.registerDataSource({
     id: "sandbox.shell",
     label: "Sandbox Shell",
     kind: "runtime",
     snapshot: () => ({
       activeSceneId,
-      generation,
-      bootCount,
-      disposeCount,
-      activeSessions,
       renderMode: requireSandboxNshScene(activeSceneId).defaultRenderMode,
-      paused: commands?.paused(),
-      tickCount
+      paused: commands?.paused()
     }),
     actions: [
       {
@@ -153,70 +91,37 @@ export function createSandboxShellController(options: {
       id: platform.id,
       os: platform.os,
       lifecycle: platform.lifecycleState(),
+      window: platform.windowSnapshot(),
       gpuFormat
     })
   });
 
-  const percentile = (values: number[], p: number): number => {
-    if (values.length === 0) return 0;
-    const sorted = [...values].sort((a, b) => a - b);
-    const idx = Math.min(sorted.length - 1, Math.floor(sorted.length * p));
-    return Number((sorted[idx] ?? 0).toFixed(2));
-  };
-  const sessionOptions = (id: SandboxNshSceneId) => {
-    activeSceneId = id;
-    const sessionGeneration = ++generation;
-    return {
-      ...options,
-      uiRuntime,
-      devtools,
-      generation: sessionGeneration,
-      onFrameSample: recordFrameSample,
-      onFormatChange: recordFormatChange,
-      onLifecycleEvent(kind: "boot" | "start" | "stop" | "dispose", detail: string) {
-        if (kind === "dispose" && sessionGeneration === generation) commands = undefined;
-        recordLifecycleEvent(kind, detail);
-      }
-    };
+  const sessionOptions = {
+    ...options,
+    uiRuntime,
+    devtools,
+    onFormatChange(format: string) {
+      gpuFormat = format;
+    }
   };
   return {
     uiRuntime,
     devtools,
     platform,
-    labLifecycle(sceneId, event) {
-      if (event === "boot") {
-        activeSceneId = sceneId;
-        commands = undefined;
-      }
-      recordLifecycleEvent(event, `${sceneId}:${event}`);
-      options.onChange();
+    selectScene(id) {
+      activeSceneId = id;
+      commands = undefined;
+      gpuFormat = "pending";
     },
     openTinyCamp() {
-      const camp = createTinyCampSession(sessionOptions("tiny-camp"));
+      const camp = createTinyCampSession(sessionOptions);
       commands = { paused: camp.isPaused, setPaused: camp.setPaused, reset: camp.resetCamera };
       return camp;
     },
     openCharacterLab() {
-      const lab = createCharacterControllerLabSession(sessionOptions("character-controller-lab"));
+      const lab = createCharacterControllerLabSession(sessionOptions);
       commands = { paused: lab.isPaused, setPaused: lab.setPaused, reset: lab.reset };
       return lab;
-    },
-    counters() {
-      return {
-        bootCount,
-        startCount,
-        stopCount,
-        disposeCount,
-        activeSessions,
-        liveViewportSlots: options.viewportApi.liveCount(),
-        generation,
-        tickCount,
-        p50FrameMs: percentile(frameSamples, 0.5),
-        p95FrameMs: percentile(frameSamples, 0.95),
-        renderMode: requireSandboxNshScene(activeSceneId).defaultRenderMode,
-        gpuFormat,
-        lifecycleLog: [...lifecycleLog]
-      };
     }
   };
 }

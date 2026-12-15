@@ -19,18 +19,17 @@ import {
 import type { AiLabController } from "./runtime";
 import type { AiLabSnapshot } from "./types";
 import { animalArt, drawHabitat, pickHabitat } from "./ai-habitat";
-import { useLabSession, type LabLifecycle } from "../../nsh/use-lab-session";
+import { useAppSession } from "@gamekits/nsh-ui";
 
 const text = { color: "#e1e6c7", fontSize: 12 };
 const percent = (value: number) => `${Math.round(value * 100)}%`;
 
-export function AiLabView(props: { uiRuntime: UiRuntime; onLifecycle: LabLifecycle }) {
+export function AiLabView(props: { uiRuntime: UiRuntime }) {
   const snapshot = signal<AiLabSnapshot | undefined>(undefined);
   const exportStatus = signal("");
-  const session = useLabSession(
+  const session = useAppSession(
     () => createAiLabAppSession({ uiRuntime: props.uiRuntime }),
-    ({ scene }) => snapshot.set(scene.snapshot()),
-    props.onLifecycle
+    ({ scene }) => snapshot.set(scene.snapshot())
   );
   const selected = () => snapshot()?.selected;
   const stress = () => snapshot()?.stress;

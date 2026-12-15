@@ -24,7 +24,9 @@ function aiFrame(value: AiLabSnapshot) {
   };
 }
 
-export function replayAiLab(session: AiLabAppSession) {
+export function replayAiLab(
+  session: Pick<AiLabAppSession, "scene"> & { tick(delta: number): void }
+) {
   const { scene } = session;
   const tick = (count: number) => {
     for (let i = 0; i < count; i++) session.tick(16);
@@ -110,7 +112,11 @@ function navigationFrame(value: NavigationLabSnapshot) {
   };
 }
 
-export function replayNavigationLab(session: NavigationLabAppSession) {
+export function replayNavigationLab(
+  session: Pick<NavigationLabAppSession, "scene" | "scenario" | "backend"> & {
+    tick(delta: number, now: number): void;
+  }
+) {
   const { scene, scenario } = session;
   let elapsed = 0;
   const tick = (count = 1) => {

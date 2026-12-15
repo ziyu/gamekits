@@ -1,5 +1,4 @@
 import { cleanup, signal, type Accessor } from "nsh";
-import type { AppHost } from "@gamekits/app-host";
 import type { UiFocusScope, UiRuntime, UiRuntimeSnapshot } from "@gamekits/ui-core";
 
 export function useUiSnapshot(uiRuntime: UiRuntime): Accessor<UiRuntimeSnapshot> {
@@ -21,29 +20,4 @@ export function useUiFocusScope(uiRuntime: UiRuntime): Accessor<UiFocusScope> {
   });
   cleanup(() => unsubscribe());
   return scope;
-}
-
-export type ComposedNshSession<THost extends AppHost = AppHost> = {
-  readonly host: THost;
-  readonly ui: UiRuntime;
-  dispose(): Promise<void>;
-};
-
-export function composeSession<THost extends AppHost>(options: {
-  host: THost;
-  ui: UiRuntime;
-  onDispose?: () => void | Promise<void>;
-}): ComposedNshSession<THost> {
-  let disposed = false;
-  return {
-    host: options.host,
-    ui: options.ui,
-    async dispose() {
-      if (disposed) return;
-      disposed = true;
-      await options.host.stop();
-      await options.host.dispose();
-      await options.onDispose?.();
-    }
-  };
 }

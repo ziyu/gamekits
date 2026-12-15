@@ -40,7 +40,6 @@ export type AudioLabActions = {
 };
 
 export type AudioLabUiState = {
-  hostPhase: string;
   assetLoaded: number;
   assetTotal: number;
   snapshot?: GameAudioSnapshot | undefined;
@@ -66,7 +65,6 @@ export type AudioLabConsoleSink = {
   update(
     input: Pick<
       AudioLabUiState,
-      | "hostPhase"
       | "assetLoaded"
       | "assetTotal"
       | "snapshot"
@@ -85,12 +83,11 @@ export type AudioLabConsoleSink = {
 
 export function createAudioLabUiStore(): AudioLabUiStore {
   let state: AudioLabUiState = {
-    hostPhase: "registered",
     assetLoaded: 0,
     assetTotal: 0,
     diagnostics: [],
     events: [],
-    notice: "Booting the shared audio runtime…",
+    notice: "Loading audio assets…",
     mixMode: "flat",
     autoPan: false,
     stereoPan: 0,

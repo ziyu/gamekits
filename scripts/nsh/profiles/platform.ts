@@ -1,9 +1,20 @@
-import { Clipboard, Storage, windowSize, platform } from "nsh";
-import { createNshPlatform } from "@gamekits/platform-nsh";
+import {
+  Clipboard,
+  Storage,
+  cleanup,
+  effect,
+  lifecycle,
+  pixelRatio,
+  platform,
+  untracked,
+  windowSize
+} from "nsh";
+import { windowState } from "nsh/desktop";
+import { createNshPlatform, createNshWindowObserver } from "@gamekits/platform-nsh";
 import { appInfo, permissions, files } from "@gamekits/nsh-profile/target";
 
 export function createTargetPlatform() {
-  return createNshPlatform({
+  const runtime = createNshPlatform({
     os: platform.os,
     appInfo,
     dimensions: windowSize,
@@ -29,4 +40,13 @@ export function createTargetPlatform() {
       return permissions[id as keyof typeof permissions] === true ? "granted" : "unsupported";
     }
   });
+  const update = createNshWindowObserver(runtime);
+  effect(() => {
+    const state = lifecycle();
+    const window = windowState();
+    const size = { ...windowSize(), scale: pixelRatio() };
+    untracked(() => update(state, window, size));
+  });
+  cleanup(() => runtime.dispose());
+  return runtime;
 }

@@ -132,13 +132,12 @@ def capture(pid, evidence):
     w1.wait_for(lambda: "GROUNDED" in texts(), label="resumed Character Controller Lab", timeout=12)
     sample("character")
     click("Audio Lab")
-    w1.wait_for(lambda: "Host started" in texts(), label="reentered Audio Lab", timeout=12)
+    w1.wait_for(lambda: "Audio ready" in texts(), label="reentered Audio Lab", timeout=12)
     text("14/14 assets")
     sample("audio-reenter")
     click("Tiny Camp")
     text("Tiny Camp 2D Stage")
-    text("boot 7 · dispose 6 · live 1")
-    text("slots 2")
+    w1.check_sessions(evidence / "linux-runner.log", expected_starts=7)
     sample("camp-return")
 
 

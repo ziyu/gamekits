@@ -91,8 +91,6 @@ export function createCharacterControllerLabSession(
   const renderSnapshot = (snap: CharacterControllerLabSnapshot, deltaMs: number) => {
     if (driver) renderer.renderSnapshot(driver, snap, deltaMs, viewWidth, viewHeight);
   };
-  let booted = false;
-  let disposed = false;
   let loading = true;
   let loadingDetail = "Initializing Rapier3D physics & proving park";
   let physicsImpl = "loading";
@@ -104,11 +102,6 @@ export function createCharacterControllerLabSession(
   let prevJumpHeld = false;
   let prevDiveHeld = false;
   let lastUiNotifyTick = -1;
-  let resolveReady: (() => void) | undefined;
-  const readyPromise = new Promise<void>((res) => {
-    resolveReady = res;
-  });
-
   const heldKeys = new Set<string>();
   const computeInputAxes = () => {
     const forward =
@@ -226,18 +219,13 @@ export function createCharacterControllerLabSession(
         lifecycle: {
           id: "sandbox.character-controller-lab.session",
           async boot() {
-            if (booted) return;
-            booted = true;
-            options.onLifecycleEvent(
-              "boot",
-              `#${options.generation} character-controller-lab:boot`
-            );
             registerDevToolsSources();
             loading = true;
             loadingDetail = "Loading Rapier3D physics backend";
             options.onChange();
 
-            const bridge = createNshWgpuHostBridge(options.viewportApi, slotId);
+            const bridge = createNshWgpuHostBridge(options.viewportApi);
+            slotId = bridge.slot;
             driver = createWgpuDriver({ id: "wgpu.character-controller-lab", bridge });
             await driver.boot({ width: viewWidth, height: viewHeight });
 
@@ -258,10 +246,6 @@ export function createCharacterControllerLabSession(
 
             const physics = await loadPhysics3d(GROUPS);
             physicsImpl = physics.implementation;
-            if (disposed) {
-              resolveReady?.();
-              return;
-            }
             lab = createCharacterControllerLab(
               physics.three as Parameters<typeof createCharacterControllerLab>[0]
             );
@@ -270,14 +254,9 @@ export function createCharacterControllerLabSession(
             loadingDetail = `Rapier3D (${physicsImpl}) ready`;
             inputSource.start();
             renderSnapshot(snapshot, FIXED_TICK_MS);
-            resolveReady?.();
             options.onChange();
           },
           start() {
-            options.onLifecycleEvent(
-              "start",
-              `#${options.generation} character-controller-lab:start`
-            );
             driver?.start?.();
             options.onChange();
           },
@@ -289,7 +268,6 @@ export function createCharacterControllerLabSession(
               source: "sandbox.character-controller-lab",
               tick: snapshot.tick + 1
             });
-            options.onFrameSample(deltaMs);
             syncIntentToLab();
             snapshot = lab.advance(deltaMs);
             renderSnapshot(snapshot, deltaMs);
@@ -300,36 +278,22 @@ export function createCharacterControllerLabSession(
             }
           },
           stop() {
-            options.onLifecycleEvent(
-              "stop",
-              `#${options.generation} character-controller-lab:stop`
-            );
             driver?.stop?.();
           },
           dispose() {
-            if (disposed) return;
-            disposed = true;
             unregisterDevToolsSources();
-            options.onLifecycleEvent(
-              "dispose",
-              `#${options.generation} character-controller-lab:dispose`
-            );
             heldKeys.clear();
             dragging = false;
             prevJumpHeld = false;
             prevDiveHeld = false;
             inputSource.destroy();
-            lab?.dispose();
-            lab = undefined;
-            renderer.clear();
-            driver?.dispose();
-            driver = undefined;
-            if (slotId > 0) {
-              options.viewportApi.close(slotId);
-              slotId = 0;
+            try {
+              lab?.dispose();
+              lab = undefined;
+              renderer.clear();
+            } finally {
+              driver?.dispose();
             }
-            resolveReady?.();
-            options.onChange();
           }
         }
       }
@@ -337,39 +301,18 @@ export function createCharacterControllerLabSession(
   });
 
   const viewport: CharacterControllerLabViewportHandle = {
-    host,
+    get slot() {
+      return slotId;
+    },
     uiRuntime: options.uiRuntime,
     inputSink: inputSource.sink,
     logicalSize: { width: LOGICAL_SIZE.width, height: LOGICAL_SIZE.height },
-    open() {
-      slotId = options.viewportApi.open();
-      options.onChange();
-      return slotId;
-    },
-    present(slot: number) {
-      const raw = options.viewportApi.stats?.(slot);
-      if (raw) {
-        try {
-          const parsed = (typeof raw === "string" ? JSON.parse(raw) : raw) as {
-            format?: string;
-            backend?: string;
-          };
-          const nextFormat = parsed.format ?? parsed.backend;
-          if (nextFormat && nextFormat !== gpuFormat) {
-            gpuFormat = nextFormat;
-            options.onFormatChange(gpuFormat);
-          }
-        } catch {
-          // ignore malformed stats
-        }
-      }
-    },
-    close(slot: number) {
-      if (slot > 0 && slot === slotId) {
-        options.viewportApi.close(slot);
-        slotId = 0;
-        options.onChange();
-      }
+    subscribeStatus(slot, listener) {
+      return options.subscribeStatus(slot, (status) => {
+        gpuFormat = status.state === "ready" ? (status.format ?? status.backend) : status.backend;
+        options.onFormatChange(gpuFormat);
+        listener(status);
+      });
     },
     focus(scope: "none" | "game") {
       inputScope = scope;
@@ -392,8 +335,7 @@ export function createCharacterControllerLabSession(
       viewHeight = Math.max(1, Math.round(height));
       driver?.adapters().renderer.resize(viewWidth, viewHeight);
       if (snapshot) renderSnapshot(snapshot, 0);
-    },
-    subscribeStatus: options.subscribeStatus
+    }
   };
 
   const inspect = (): CharacterControllerLabParityState => {
@@ -525,7 +467,6 @@ export function createCharacterControllerLabSession(
   return {
     viewport,
     host,
-    ready: () => readyPromise,
     state,
     inspect,
     isPaused: () => snapshot?.paused ?? false,
@@ -583,9 +524,6 @@ export function createCharacterControllerLabSession(
       }
       options.onChange();
       return inspect();
-    },
-    async dispose() {
-      await host.dispose();
     }
   };
 }

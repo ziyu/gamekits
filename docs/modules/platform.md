@@ -127,6 +127,12 @@ export type FsBaseDir =
 - 导出文件：`document` 或用户选择路径
 - Mod：`appData/mods` 或用户授权目录
 
+## NSH 窗口
+
+目标 profile 在窗口内订阅 `lifecycle()`、`windowState()`、`windowSize()` 和 `pixelRatio()`，用 `createNshWindowObserver` 将变化送入 `NshPlatformRuntime.emitEvent`。首次尺寸发出 `ready`，尺寸或比例变化发出 `resize`。无桌面窗口状态时沿用平台可见性和焦点。`windowSnapshot()` 提供尺寸、比例、焦点、可见性与最小化状态。
+
+隐藏、最小化或应用进入后台时为 `background`。可见桌面窗口按自身键盘焦点判定 `active` 或 `inactive`，因为 GTK 的应用级状态与当前窗口焦点可能不同。`lifecycleState()` 和 `subscribe` 供窗口驱动器与诊断读取。窗口所有者释放平台时只发送一次 `disconnect`，随后忽略迟到事件。
+
 ## Tauri Adapter
 
 `@gamekits/platform-tauri` 负责映射：

@@ -12,7 +12,7 @@ import type { DevToolsRuntime } from "@gamekits/devtools";
 import { createEventBus } from "@gamekits/event-bus";
 import { createGame } from "@gamekits/game-runtime";
 import type { UiRuntime } from "@gamekits/ui-core";
-import { createKootaWorld } from "@gamekits/world-koota";
+import type { GameWorld } from "@gamekits/world";
 import { ANIMATOR_LAB_ASSET_GROUP, createAnimatorLabDataRegistry } from "./content";
 import {
   createAnimatorLabController,
@@ -29,6 +29,7 @@ export type AnimatorLabAppContext = {
 };
 
 export function createAnimatorLabProfile(options: {
+  world: GameWorld;
   uiRuntime: UiRuntime;
   driver: GameDriver;
   boot: () => DriverBootContext;
@@ -88,7 +89,7 @@ export function createAnimatorLabProfile(options: {
         },
         createRuntime({ context, state }, modules) {
           const runtime = createGame({
-            world: createKootaWorld(),
+            world: options.world,
             eventBus: createEventBus({ clock: clockNow }),
             modules,
             seed: "sandbox-animator-lab"

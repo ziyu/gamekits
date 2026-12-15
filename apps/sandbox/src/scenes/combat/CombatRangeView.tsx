@@ -5,19 +5,14 @@ import type { UiRuntime } from "@gamekits/ui-core";
 import { ACTIONS, ACTOR_ROWS, describeCombatRangeResult, drawCombatRange } from "sandbox-domain";
 import type { CombatLabSession } from "./session";
 import type { CombatRangeSnapshot } from "./runtime";
-import { useLabSession, type LabLifecycle } from "../../nsh/use-lab-session";
+import { useAppSession } from "@gamekits/nsh-ui";
 
 export function CombatRangeView(props: {
   open: () => Promise<CombatLabSession>;
   uiRuntime: UiRuntime;
-  onLifecycle: LabLifecycle;
 }) {
   const snapshot = signal<CombatRangeSnapshot | undefined>(undefined);
-  const session = useLabSession(
-    props.open,
-    ({ scene }) => snapshot.set(scene.snapshot()),
-    props.onLifecycle
-  );
+  const session = useAppSession(props.open, ({ scene }) => snapshot.set(scene.snapshot()));
   const controls = computed(() => snapshot()?.running ?? false);
   const title = () => session.error() || (controls() ? "Range live" : "Booting");
 

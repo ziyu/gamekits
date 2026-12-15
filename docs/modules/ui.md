@@ -307,6 +307,12 @@ UI 可以作为可选 App Service 进入 App Host lifecycle：
 
 App Host 可以在 snapshot 中展示 UI shell 状态、已注册 panel、打开窗口、focus scope 和 UI diagnostics。GameRuntime 不直接拥有 UI service。React UI 的 theme/style 状态可以由 app shell 或 DevTools 额外展示，但不属于 `ui-core` snapshot。
 
+### NSH 会话与视口
+
+集成时在窗口内提供一个 `AppSessions`。`SessionView` 和 `useAppSession` 共用它的驱动器。驱动器等待旧会话释放后创建新会话，启动成功才交给视图。失焦取消游戏输入，后台暂停帧并停止服务，恢复时重新计算首帧时间。视口布局变化只更新输入坐标和渲染尺寸。
+
+场景提供未启动的 AppHost 和业务状态。`advance` 可变换模拟步长或跳过模拟，`beforeTick` 与 `afterTick` 围绕一次逻辑更新运行，视图按帧读取快照。`GameViewport` 只绑定现成的 surface、焦点和输入。创建槽的 driver 负责关闭槽，多视口共享同一会话。测试可以通过 `SessionObserverContext` 观察实际 Host 的启动和释放。
+
 ## 状态边界
 
 Zustand 用于：

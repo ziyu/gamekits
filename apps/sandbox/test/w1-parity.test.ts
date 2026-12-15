@@ -1,3 +1,4 @@
+import { onTestFinished } from "vitest";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { access, mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -55,11 +56,13 @@ function bootTinyCampHeadless() {
 
   let simClock = 0;
   const eventBus = createEventBus({ clock: () => Math.round(simClock) });
+  const world = createKootaWorld();
+  onTestFinished(world.dispose);
   const sandbox = createSandboxRuntime({
     seed: "tiny-camp-dev-seed",
     renderer,
     renderSize: SANDBOX_RENDER_SIZE,
-    world: createKootaWorld(),
+    world,
     eventBus,
     dataRegistry,
     assetSummary: () => ({ assetsLoaded: 2, assetsFailed: 0 }),

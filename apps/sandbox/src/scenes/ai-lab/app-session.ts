@@ -1,4 +1,5 @@
-import { createConfiguredAppHost } from "@gamekits/app-host";
+import { createConfiguredAppHost, type AppHost } from "@gamekits/app-host";
+import { createWorldSession } from "../world-session";
 import type { DevToolsRuntime } from "@gamekits/devtools";
 import type { UiRuntime } from "@gamekits/ui-core";
 import { aiLabAppDefinition } from "./app-definition";
@@ -8,52 +9,39 @@ import type { AiLabController } from "./runtime";
 export type AiLabAppSession = {
   scene: AiLabController;
   devtools?: DevToolsRuntime | undefined;
-  tick(deltaMs: number): void;
-  dispose(): Promise<void>;
+  host: AppHost;
+  advance: AiLabController["advance"];
+  afterTick: AiLabController["afterTick"];
+  release(): void;
 };
 
-export async function createAiLabAppSession(options: {
-  uiRuntime: UiRuntime;
-}): Promise<AiLabAppSession> {
-  const context: AiLabAppContext = { uiRuntime: options.uiRuntime };
-  const { host } = createConfiguredAppHost({
-    app: aiLabAppDefinition,
-    profile: createAiLabWebProfile(options),
-    context
-  });
-
-  const dispose = async () => {
-    try {
-      context.scene?.dispose();
-    } finally {
-      try {
-        await host.dispose();
-      } finally {
-        context.disposeWorld?.();
-      }
-    }
-  };
-  try {
-    await host.boot();
+export function createAiLabAppSession(options: { uiRuntime: UiRuntime }): AiLabAppSession {
+  return createWorldSession((world) => {
+    const context: AiLabAppContext = { uiRuntime: options.uiRuntime };
+    const { host } = createConfiguredAppHost({
+      app: aiLabAppDefinition,
+      profile: createAiLabWebProfile({ ...options, world }),
+      context
+    });
     const scene = requireScene(context);
-    scene.start();
-    await host.start();
-
+    host.services.register({
+      key: { id: "ai-lab.scene" },
+      service: scene,
+      lifecycle: {
+        id: "ai-lab.scene",
+        dependencies: ["game"],
+        boot: scene.start,
+        dispose: scene.dispose
+      }
+    });
     return {
+      host,
       scene,
       devtools: context.devtools,
-      tick(deltaMs) {
-        const step = scene.advance(deltaMs);
-        if (step === undefined) return;
-        host.tick(step.deltaMs, step.elapsedMs);
-        scene.afterTick(step.deltaMs);
-      },
-      dispose
+      advance: scene.advance,
+      afterTick: scene.afterTick
     };
-  } catch (error) {
-    await dispose();
-    throw error;
-  }
+  });
 }
 
 function requireScene(context: AiLabAppContext): AiLabController {

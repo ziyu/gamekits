@@ -189,8 +189,7 @@ def smoke(pid, evidence, projectile_only, w4):
     select("Character Controller Lab", "GROUNDED")
     sample("character")
     select("Tiny Camp", "Tiny Camp 2D Stage")
-    text("live 1")
-    text("slots 2")
+    w1.check_sessions(evidence / "runner.log")
     sample("camp-return")
     time.sleep(0.1)
 

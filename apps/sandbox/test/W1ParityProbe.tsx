@@ -1,28 +1,38 @@
 import { mount, signal, Text, View, type JSX } from "nsh";
 import { subscribeViewportStatus, ViewportApi } from "@gamekits/nsh-profile/wgpu";
-import { createSandboxShellController, replayW1NshPlatformRides } from "sandbox-domain";
+import type { SessionObserver } from "@gamekits/nsh-ui";
+import {
+  createSandboxShellController,
+  replayW1NshPlatformRides,
+  startSession
+} from "sandbox-domain";
 
 function W1ParityProbe(): JSX.Element {
   const status = signal("running");
   const payload = signal("");
+  const controller = createSandboxShellController({
+    viewportApi: ViewportApi,
+    subscribeStatus: subscribeViewportStatus,
+    onChange: () => {}
+  });
+  const hosts = new Set<object>();
+  let bootCount = 0;
+  let disposeCount = 0;
+  const observe: SessionObserver = (event, host) => {
+    if (event === "started") {
+      bootCount++;
+      hosts.add(host);
+    } else {
+      disposeCount++;
+      hosts.delete(host);
+    }
+  };
 
   let started = false;
   const replay = async () => {
     try {
-      const controller = createSandboxShellController({
-        viewportApi: ViewportApi,
-        subscribeStatus: subscribeViewportStatus,
-        onChange: () => {}
-      });
-
       // 1. Tiny Camp deterministic fixed-tick + save/load + 2D/3D parity
-      const tc = controller.openTinyCamp();
-      const tcMainSlot = tc.mainViewport.open();
-      const tcPreviewSlot = tc.previewViewport.open();
-      await tc.mainViewport.host.boot();
-      await tc.previewViewport.host.boot();
-      await tc.mainViewport.host.start();
-      await tc.previewViewport.host.start();
+      const tc = await startSession(controller.openTinyCamp(), observe);
       tc.setPaused(true);
 
       const tcSteps: Record<string, unknown> = {};
@@ -95,15 +105,10 @@ function W1ParityProbe(): JSX.Element {
 
       const liveSlotsDuringTinyCamp = ViewportApi.liveCount();
       await tc.dispose();
-      tc.mainViewport.close(tcMainSlot);
-      tc.previewViewport.close(tcPreviewSlot);
       const liveSlotsAfterTinyCampDispose = ViewportApi.liveCount();
 
       // Cold-start reload into a fresh Tiny Camp session
-      const tcCold = controller.openTinyCamp();
-      const tcColdMainSlot = tcCold.mainViewport.open();
-      await tcCold.mainViewport.host.boot();
-      await tcCold.mainViewport.host.start();
+      const tcCold = await startSession(controller.openTinyCamp(), observe);
       tcCold.setPaused(true);
       await tcCold.load();
       const coldLoaded = tcCold.inspect();
@@ -113,14 +118,9 @@ function W1ParityProbe(): JSX.Element {
         matchesSavedTick: coldLoaded.tick === savedTickBefore
       };
       await tcCold.dispose();
-      tcCold.mainViewport.close(tcColdMainSlot);
 
       // 2. Character Controller Lab deterministic fixed-tick + Rapier3D + 3D camera occlusion parity
-      const cc = controller.openCharacterLab();
-      const ccSlot = cc.viewport.open();
-      await cc.viewport.host.boot();
-      await cc.viewport.host.start();
-      await cc.ready();
+      const cc = await startSession(controller.openCharacterLab(), observe);
       cc.setPaused(true);
       cc.reset();
 
@@ -160,29 +160,16 @@ function W1ParityProbe(): JSX.Element {
 
       const liveSlotsDuringCC = ViewportApi.liveCount();
       await cc.dispose();
-      cc.viewport.close(ccSlot);
       const liveSlotsAfterCCDispose = ViewportApi.liveCount();
 
       // 3. Repeated scene switch leak check (10 cycles Tiny Camp <-> Character Controller Lab)
       for (let i = 0; i < 5; i += 1) {
-        const s1 = controller.openTinyCamp();
-        const slotA = s1.mainViewport.open();
-        const slotB = s1.previewViewport.open();
-        await s1.mainViewport.host.boot();
-        await s1.previewViewport.host.boot();
+        const s1 = await startSession(controller.openTinyCamp(), observe);
         await s1.dispose();
-        s1.mainViewport.close(slotA);
-        s1.previewViewport.close(slotB);
-
-        const s2 = controller.openCharacterLab();
-        const slotC = s2.viewport.open();
-        await s2.viewport.host.boot();
-        await s2.ready();
+        const s2 = await startSession(controller.openCharacterLab(), observe);
         await s2.dispose();
-        s2.viewport.close(slotC);
       }
 
-      const finalCounters = controller.counters();
       const report = {
         w1Parity: 1,
         backend: ViewportApi.backendName,
@@ -195,9 +182,9 @@ function W1ParityProbe(): JSX.Element {
           afterLeakCycles: ViewportApi.liveCount()
         },
         lifecycle: {
-          bootCount: finalCounters.bootCount,
-          disposeCount: finalCounters.disposeCount,
-          activeSessions: finalCounters.activeSessions
+          bootCount,
+          disposeCount,
+          activeSessions: hosts.size
         },
         platformRides: await replayW1NshPlatformRides(),
         tinyCamp: tcSteps,

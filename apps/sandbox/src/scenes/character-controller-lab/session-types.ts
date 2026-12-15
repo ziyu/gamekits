@@ -87,13 +87,10 @@ export type CharacterControllerLabParityState = {
 };
 
 export type CharacterControllerLabViewportHandle = {
-  readonly host: AppHost;
+  readonly slot: number;
   readonly uiRuntime: UiRuntime;
   readonly inputSink: NshInputSource["sink"];
   readonly logicalSize: { width: number; height: number };
-  open(): number;
-  present(slot: number): void;
-  close(slot: number): void;
   focus(scope: "none" | "game"): void;
   key(key: string, down: boolean): void;
   pick(x: number, y: number): void;
@@ -104,7 +101,6 @@ export type CharacterControllerLabViewportHandle = {
 export type CharacterControllerLabSession = {
   readonly viewport: CharacterControllerLabViewportHandle;
   readonly host: AppHost;
-  ready(): Promise<void>;
   state(): CharacterControllerLabUiState;
   inspect(): CharacterControllerLabParityState;
   isPaused(): boolean;
@@ -124,16 +120,12 @@ export type CharacterControllerLabSession = {
     dive?: boolean;
   }): void;
   advanceFixedTicks(count: number): CharacterControllerLabParityState;
-  dispose(): Promise<void>;
 };
 export type CharacterSessionOptions = {
-  viewportApi: NshWgpuViewportApi & { liveCount(): number };
+  viewportApi: NshWgpuViewportApi;
   subscribeStatus: (slot: number, listener: (status: WgpuRendererStatus) => void) => () => void;
   uiRuntime: UiRuntime;
   devtools: DevToolsRuntime;
-  generation: number;
   onChange: () => void;
-  onLifecycleEvent: (kind: "boot" | "start" | "stop" | "dispose", detail: string) => void;
-  onFrameSample: (deltaMs: number) => void;
   onFormatChange: (format: string) => void;
 };

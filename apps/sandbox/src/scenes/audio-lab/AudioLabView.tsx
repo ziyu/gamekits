@@ -13,20 +13,20 @@ import {
 } from "sandbox-domain";
 import type { AudioLabActions } from "./console-state";
 import { AudioSpatialView } from "./AudioSpatialView";
-import { useLabSession, type LabLifecycle } from "../../nsh/use-lab-session";
+import { useAppSession } from "@gamekits/nsh-ui";
 
 const TEXT = { color: "#d8eee6", fontSize: 12 };
 const BUSES = ["master", "music", "sfx", "dialogue"] as const;
 const FADES = [250, 900, 2400] as const;
 
-export function AudioLabView(props: { uiRuntime: UiRuntime; onLifecycle: LabLifecycle }) {
+export function AudioLabView(props: { uiRuntime: UiRuntime }) {
   const store = createAudioLabUiStore();
   const state = signal(store.getSnapshot());
   const meter = signal<Record<string, unknown>>({});
   const fade = signal<number>(900);
   let meterTime = -Infinity;
   cleanup(store.subscribe(() => state.set(store.getSnapshot())));
-  const session = useLabSession(
+  const session = useAppSession(
     () =>
       openAudioLab({
         update: store.patch,
@@ -40,8 +40,7 @@ export function AudioLabView(props: { uiRuntime: UiRuntime; onLifecycle: LabLife
       if (time - meterTime < 100) return;
       meterTime = time;
       meter.set(running.meter(true));
-    },
-    props.onLifecycle
+    }
   );
   const invoke = (action: (actions: AudioLabActions) => void) => {
     const running = session.current();
@@ -60,7 +59,7 @@ export function AudioLabView(props: { uiRuntime: UiRuntime; onLifecycle: LabLife
     <View testID="audio-lab" style={{ flex: 1, minWidth: 0, padding: 12, gap: 8 }}>
       <Stack direction="row" align="center" justify="space-between" wrap>
         <Text style={{ ...TEXT, fontSize: 24, fontWeight: "700" }}>Audio Lab</Text>
-        <Badge label={() => `Host ${state().hostPhase}`} />
+        <Badge label={() => (session.ready() ? "Audio ready" : "Loading audio")} />
         <Badge
           testID="audio-assets"
           label={() => `${state().assetLoaded}/${state().assetTotal} assets`}
