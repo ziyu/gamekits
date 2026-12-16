@@ -16,7 +16,7 @@ import {
   useUiSnapshot,
   type DockPosition
 } from "@gamekits/nsh-ui";
-import { createDevToolsUiBridge } from "../runtime/bridge";
+import { createDevToolsUiBridge } from "../../../../packages/devtools-ui/src/runtime/bridge";
 import { DevToolsPanel } from "./DevToolsPanel";
 
 export type DevToolsOverlayNshProps = {

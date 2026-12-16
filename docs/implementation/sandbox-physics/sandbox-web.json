@@ -58,9 +58,7 @@
               }
             },
             "options": {
-              "includeBodies": [
-                "wall"
-              ]
+              "includeBodies": ["wall"]
             }
           },
           "hits": [
@@ -188,10 +186,7 @@
               "y": 0
             },
             "options": {
-              "includeColliders": [
-                "actor.co",
-                "wall.co"
-              ],
+              "includeColliders": ["actor.co", "wall.co"],
               "maxResults": 2
             }
           },
@@ -226,9 +221,7 @@
             "maxDistance": 10,
             "options": {
               "mode": "closest",
-              "ignoreColliders": [
-                "actor.co"
-              ],
+              "ignoreColliders": ["actor.co"],
               "triggerInteraction": "exclude"
             }
           },
@@ -264,9 +257,7 @@
             "maxDistance": 10,
             "options": {
               "sort": "distance",
-              "ignoreBodies": [
-                "kin"
-              ]
+              "ignoreBodies": ["kin"]
             }
           },
           "hits": [
@@ -336,9 +327,7 @@
             "targetDistance": 0.02,
             "options": {
               "mode": "closest",
-              "ignoreBodies": [
-                "actor"
-              ]
+              "ignoreBodies": ["actor"]
             }
           },
           "hits": [
@@ -425,11 +414,7 @@
         "rotation": 0.5,
         "angularVelocity": 0
       },
-      "rejected": [
-        "mesh",
-        "custom",
-        "sweep-all"
-      ],
+      "rejected": ["mesh", "custom", "sweep-all"],
       "disabled": [],
       "enabled": [
         {
@@ -1739,14 +1724,7 @@
           "events": []
         }
       ],
-      "rejected": [
-        "foreign",
-        "wrong-scene",
-        "truncated",
-        "metadata",
-        "solver",
-        "checksum"
-      ],
+      "rejected": ["foreign", "wrong-scene", "truncated", "metadata", "solver", "checksum"],
       "identicalContinuation": true,
       "bytes": 5212
     },
@@ -1815,9 +1793,7 @@
               }
             },
             "options": {
-              "includeBodies": [
-                "wall"
-              ]
+              "includeBodies": ["wall"]
             }
           },
           "hits": [
@@ -1954,10 +1930,7 @@
               "z": 0
             },
             "options": {
-              "includeColliders": [
-                "actor.co",
-                "wall.co"
-              ],
+              "includeColliders": ["actor.co", "wall.co"],
               "maxResults": 2
             }
           },
@@ -1994,9 +1967,7 @@
             "maxDistance": 10,
             "options": {
               "mode": "closest",
-              "ignoreColliders": [
-                "actor.co"
-              ],
+              "ignoreColliders": ["actor.co"],
               "triggerInteraction": "exclude"
             }
           },
@@ -2036,9 +2007,7 @@
             "maxDistance": 10,
             "options": {
               "sort": "distance",
-              "ignoreBodies": [
-                "kin"
-              ]
+              "ignoreBodies": ["kin"]
             }
           },
           "hits": [
@@ -2116,9 +2085,7 @@
             "targetDistance": 0.02,
             "options": {
               "mode": "closest",
-              "ignoreBodies": [
-                "actor"
-              ]
+              "ignoreBodies": ["actor"]
             }
           },
           "hits": [
@@ -2260,11 +2227,7 @@
           "z": 0
         }
       },
-      "rejected": [
-        "mesh",
-        "custom",
-        "sweep-all"
-      ],
+      "rejected": ["mesh", "custom", "sweep-all"],
       "disabled": [],
       "enabled": [
         {
@@ -4381,14 +4344,7 @@
           "events": []
         }
       ],
-      "rejected": [
-        "foreign",
-        "wrong-scene",
-        "truncated",
-        "metadata",
-        "solver",
-        "checksum"
-      ],
+      "rejected": ["foreign", "wrong-scene", "truncated", "metadata", "solver", "checksum"],
       "identicalContinuation": true,
       "bytes": 8180
     },
@@ -6817,306 +6773,56 @@
         }
       ],
       "transitions": [
-        [
-          1,
-          "platform-approach",
-          "grounded",
-          "character-controller-lab.course.proving-ground"
-        ],
-        [
-          15,
-          "platform-jump",
-          "airborne",
-          null
-        ],
-        [
-          57,
-          "platform-jump",
-          "grounded",
-          "character-controller-lab.course.moving-platform"
-        ],
-        [
-          60,
-          "platform-ride",
-          "grounded",
-          "character-controller-lab.course.moving-platform"
-        ],
-        [
-          1,
-          "flat",
-          "grounded",
-          "character-controller-lab.course.proving-ground"
-        ],
-        [
-          91,
-          "slope",
-          "airborne",
-          null
-        ],
-        [
-          92,
-          "slope",
-          "grounded",
-          "character-controller-lab.course.walkable-slope"
-        ],
-        [
-          95,
-          "slope",
-          "airborne",
-          null
-        ],
-        [
-          97,
-          "slope",
-          "grounded",
-          "character-controller-lab.course.walkable-slope"
-        ],
-        [
-          98,
-          "slope",
-          "airborne",
-          null
-        ],
-        [
-          100,
-          "slope",
-          "grounded",
-          "character-controller-lab.course.walkable-slope"
-        ],
-        [
-          102,
-          "slope",
-          "airborne",
-          null
-        ],
-        [
-          103,
-          "slope",
-          "grounded",
-          "character-controller-lab.course.walkable-slope"
-        ],
-        [
-          168,
-          "slope",
-          "airborne",
-          null
-        ],
-        [
-          181,
-          "align-stairs",
-          "grounded",
-          "character-controller-lab.course.walkable-slope"
-        ],
-        [
-          182,
-          "align-stairs",
-          "grounded",
-          "character-controller-lab.course.proving-ground"
-        ],
-        [
-          230,
-          "stairs",
-          "grounded",
-          "character-controller-lab.course.proving-ground"
-        ],
-        [
-          275,
-          "stairs",
-          "grounded",
-          "character-controller-lab.course.step-low"
-        ],
-        [
-          277,
-          "stairs",
-          "airborne",
-          null
-        ],
-        [
-          284,
-          "stairs",
-          "grounded",
-          "character-controller-lab.course.step-low"
-        ],
-        [
-          285,
-          "stairs",
-          "airborne",
-          null
-        ],
-        [
-          291,
-          "stairs",
-          "grounded",
-          "character-controller-lab.course.step-medium"
-        ],
-        [
-          293,
-          "stairs",
-          "airborne",
-          null
-        ],
-        [
-          300,
-          "stairs",
-          "grounded",
-          "character-controller-lab.course.step-medium"
-        ],
-        [
-          307,
-          "stairs",
-          "airborne",
-          null
-        ],
-        [
-          313,
-          "stairs",
-          "grounded",
-          "character-controller-lab.course.step-limit"
-        ],
-        [
-          315,
-          "stairs",
-          "airborne",
-          null
-        ],
-        [
-          323,
-          "stairs",
-          "grounded",
-          "character-controller-lab.course.step-limit"
-        ],
-        [
-          337,
-          "stairs",
-          "airborne",
-          null
-        ],
-        [
-          343,
-          "stairs",
-          "grounded",
-          "character-controller-lab.course.step-deck"
-        ],
-        [
-          366,
-          "stairs",
-          "airborne",
-          null
-        ],
-        [
-          375,
-          "wall",
-          "grounded",
-          "character-controller-lab.course.proving-ground"
-        ],
-        [
-          389,
-          "wall",
-          "airborne",
-          null
-        ],
-        [
-          394,
-          "wall",
-          "grounded",
-          "character-controller-lab.course.tunnel-floor"
-        ],
-        [
-          396,
-          "wall",
-          "airborne",
-          null
-        ],
-        [
-          403,
-          "wall",
-          "grounded",
-          "character-controller-lab.course.tunnel-floor"
-        ],
-        [
-          519,
-          "wall-jump",
-          "airborne",
-          null
-        ],
-        [
-          522,
-          "wall-jump",
-          "grounded",
-          "character-controller-lab.course.tunnel-floor"
-        ],
-        [
-          530,
-          "low-ceiling-dive",
-          "grounded",
-          "character-controller-lab.course.tunnel-floor"
-        ],
-        [
-          538,
-          "settle-before-dive",
-          "grounded",
-          "character-controller-lab.course.proving-ground"
-        ],
-        [
-          588,
-          "open-jump",
-          "airborne",
-          null
-        ],
-        [
-          596,
-          "open-dive",
-          "diving",
-          null
-        ],
-        [
-          597,
-          "stagger-recover",
-          "staggered",
-          null
-        ],
-        [
-          619,
-          "stagger-recover",
-          "recovering",
-          null
-        ],
-        [
-          634,
-          "stagger-recover",
-          "airborne",
-          null
-        ],
-        [
-          647,
-          "external-impulse",
-          "staggered",
-          null
-        ],
-        [
-          650,
-          "coyote-settle",
-          "grounded",
-          "character-controller-lab.course.coyote-launch"
-        ],
-        [
-          668,
-          "coyote",
-          "grounded",
-          "character-controller-lab.course.coyote-launch"
-        ],
-        [
-          710,
-          "coyote",
-          "airborne",
-          null
-        ],
-        [
-          1,
-          "reset-ground",
-          "grounded",
-          "character-controller-lab.course.proving-ground"
-        ]
+        [1, "platform-approach", "grounded", "character-controller-lab.course.proving-ground"],
+        [15, "platform-jump", "airborne", null],
+        [57, "platform-jump", "grounded", "character-controller-lab.course.moving-platform"],
+        [60, "platform-ride", "grounded", "character-controller-lab.course.moving-platform"],
+        [1, "flat", "grounded", "character-controller-lab.course.proving-ground"],
+        [91, "slope", "airborne", null],
+        [92, "slope", "grounded", "character-controller-lab.course.walkable-slope"],
+        [95, "slope", "airborne", null],
+        [97, "slope", "grounded", "character-controller-lab.course.walkable-slope"],
+        [98, "slope", "airborne", null],
+        [100, "slope", "grounded", "character-controller-lab.course.walkable-slope"],
+        [102, "slope", "airborne", null],
+        [103, "slope", "grounded", "character-controller-lab.course.walkable-slope"],
+        [168, "slope", "airborne", null],
+        [181, "align-stairs", "grounded", "character-controller-lab.course.walkable-slope"],
+        [182, "align-stairs", "grounded", "character-controller-lab.course.proving-ground"],
+        [230, "stairs", "grounded", "character-controller-lab.course.proving-ground"],
+        [275, "stairs", "grounded", "character-controller-lab.course.step-low"],
+        [277, "stairs", "airborne", null],
+        [284, "stairs", "grounded", "character-controller-lab.course.step-low"],
+        [285, "stairs", "airborne", null],
+        [291, "stairs", "grounded", "character-controller-lab.course.step-medium"],
+        [293, "stairs", "airborne", null],
+        [300, "stairs", "grounded", "character-controller-lab.course.step-medium"],
+        [307, "stairs", "airborne", null],
+        [313, "stairs", "grounded", "character-controller-lab.course.step-limit"],
+        [315, "stairs", "airborne", null],
+        [323, "stairs", "grounded", "character-controller-lab.course.step-limit"],
+        [337, "stairs", "airborne", null],
+        [343, "stairs", "grounded", "character-controller-lab.course.step-deck"],
+        [366, "stairs", "airborne", null],
+        [375, "wall", "grounded", "character-controller-lab.course.proving-ground"],
+        [389, "wall", "airborne", null],
+        [394, "wall", "grounded", "character-controller-lab.course.tunnel-floor"],
+        [396, "wall", "airborne", null],
+        [403, "wall", "grounded", "character-controller-lab.course.tunnel-floor"],
+        [519, "wall-jump", "airborne", null],
+        [522, "wall-jump", "grounded", "character-controller-lab.course.tunnel-floor"],
+        [530, "low-ceiling-dive", "grounded", "character-controller-lab.course.tunnel-floor"],
+        [538, "settle-before-dive", "grounded", "character-controller-lab.course.proving-ground"],
+        [588, "open-jump", "airborne", null],
+        [596, "open-dive", "diving", null],
+        [597, "stagger-recover", "staggered", null],
+        [619, "stagger-recover", "recovering", null],
+        [634, "stagger-recover", "airborne", null],
+        [647, "external-impulse", "staggered", null],
+        [650, "coyote-settle", "grounded", "character-controller-lab.course.coyote-launch"],
+        [668, "coyote", "grounded", "character-controller-lab.course.coyote-launch"],
+        [710, "coyote", "airborne", null],
+        [1, "reset-ground", "grounded", "character-controller-lab.course.proving-ground"]
       ],
       "contacts": [
         {
@@ -7438,100 +7144,38 @@
     "combat": [
       {
         "action": "melee",
-        "hits": [
-          "actor.range.close-target"
-        ],
+        "hits": ["actor.range.close-target"],
         "health": [
-          [
-            "actor.range.operator",
-            100
-          ],
-          [
-            "actor.range.close-target",
-            82
-          ],
-          [
-            "actor.range.area-target",
-            100
-          ],
-          [
-            "actor.range.area-target-left",
-            100
-          ],
-          [
-            "actor.range.area-target-right",
-            100
-          ],
-          [
-            "actor.range.support",
-            64
-          ],
-          [
-            "actor.range.covered-target",
-            100
-          ]
+          ["actor.range.operator", 100],
+          ["actor.range.close-target", 82],
+          ["actor.range.area-target", 100],
+          ["actor.range.area-target-left", 100],
+          ["actor.range.area-target-right", 100],
+          ["actor.range.support", 64],
+          ["actor.range.covered-target", 100]
         ],
         "cues": [
-          [
-            "combat.impact.damage",
-            "actor.range.close-target",
-            null
-          ],
-          [
-            "combat.attack.melee",
-            null,
-            null
-          ]
+          ["combat.impact.damage", "actor.range.close-target", null],
+          ["combat.attack.melee", null, null]
         ],
         "projectiles": [],
         "projectileTicks": 0
       },
       {
         "action": "hitscan",
-        "hits": [
-          "actor.range.close-target"
-        ],
+        "hits": ["actor.range.close-target"],
         "health": [
-          [
-            "actor.range.operator",
-            100
-          ],
-          [
-            "actor.range.close-target",
-            82
-          ],
-          [
-            "actor.range.area-target",
-            100
-          ],
-          [
-            "actor.range.area-target-left",
-            100
-          ],
-          [
-            "actor.range.area-target-right",
-            100
-          ],
-          [
-            "actor.range.support",
-            64
-          ],
-          [
-            "actor.range.covered-target",
-            100
-          ]
+          ["actor.range.operator", 100],
+          ["actor.range.close-target", 82],
+          ["actor.range.area-target", 100],
+          ["actor.range.area-target-left", 100],
+          ["actor.range.area-target-right", 100],
+          ["actor.range.support", 64],
+          ["actor.range.covered-target", 100]
         ],
         "cues": [
-          [
-            "combat.impact.damage",
-            "actor.range.close-target",
-            null
-          ],
-          [
-            "combat.attack.hitscan",
-            null,
-            null
-          ]
+          ["combat.impact.damage", "actor.range.close-target", null],
+          ["combat.attack.hitscan", null, null]
         ],
         "projectiles": [],
         "projectileTicks": 0
@@ -7544,51 +7188,18 @@
           "actor.range.area-target-right"
         ],
         "health": [
-          [
-            "actor.range.operator",
-            100
-          ],
-          [
-            "actor.range.close-target",
-            100
-          ],
-          [
-            "actor.range.area-target",
-            82
-          ],
-          [
-            "actor.range.area-target-left",
-            82
-          ],
-          [
-            "actor.range.area-target-right",
-            82
-          ],
-          [
-            "actor.range.support",
-            64
-          ],
-          [
-            "actor.range.covered-target",
-            100
-          ]
+          ["actor.range.operator", 100],
+          ["actor.range.close-target", 100],
+          ["actor.range.area-target", 82],
+          ["actor.range.area-target-left", 82],
+          ["actor.range.area-target-right", 82],
+          ["actor.range.support", 64],
+          ["actor.range.covered-target", 100]
         ],
         "cues": [
-          [
-            "combat.impact.damage",
-            "actor.range.area-target",
-            null
-          ],
-          [
-            "combat.impact.damage",
-            "actor.range.area-target-left",
-            null
-          ],
-          [
-            "combat.impact.damage",
-            "actor.range.area-target-right",
-            null
-          ],
+          ["combat.impact.damage", "actor.range.area-target", null],
+          ["combat.impact.damage", "actor.range.area-target-left", null],
+          ["combat.impact.damage", "actor.range.area-target-right", null],
           [
             "combat.attack.area",
             null,
@@ -7604,50 +7215,19 @@
       },
       {
         "action": "heal",
-        "hits": [
-          "actor.range.support"
-        ],
+        "hits": ["actor.range.support"],
         "health": [
-          [
-            "actor.range.operator",
-            100
-          ],
-          [
-            "actor.range.close-target",
-            100
-          ],
-          [
-            "actor.range.area-target",
-            100
-          ],
-          [
-            "actor.range.area-target-left",
-            100
-          ],
-          [
-            "actor.range.area-target-right",
-            100
-          ],
-          [
-            "actor.range.support",
-            80
-          ],
-          [
-            "actor.range.covered-target",
-            100
-          ]
+          ["actor.range.operator", 100],
+          ["actor.range.close-target", 100],
+          ["actor.range.area-target", 100],
+          ["actor.range.area-target-left", 100],
+          ["actor.range.area-target-right", 100],
+          ["actor.range.support", 80],
+          ["actor.range.covered-target", 100]
         ],
         "cues": [
-          [
-            "combat.impact.repair",
-            "actor.range.support",
-            null
-          ],
-          [
-            "combat.attack.heal",
-            "actor.range.support",
-            null
-          ]
+          ["combat.impact.repair", "actor.range.support", null],
+          ["combat.attack.heal", "actor.range.support", null]
         ],
         "projectiles": [],
         "projectileTicks": 0
@@ -7676,42 +7256,15 @@
           "distance": 4.924999713897705
         },
         "health": [
-          [
-            "actor.range.operator",
-            100
-          ],
-          [
-            "actor.range.close-target",
-            100
-          ],
-          [
-            "actor.range.area-target",
-            100
-          ],
-          [
-            "actor.range.area-target-left",
-            100
-          ],
-          [
-            "actor.range.area-target-right",
-            100
-          ],
-          [
-            "actor.range.support",
-            64
-          ],
-          [
-            "actor.range.covered-target",
-            100
-          ]
+          ["actor.range.operator", 100],
+          ["actor.range.close-target", 100],
+          ["actor.range.area-target", 100],
+          ["actor.range.area-target-left", 100],
+          ["actor.range.area-target-right", 100],
+          ["actor.range.support", 64],
+          ["actor.range.covered-target", 100]
         ],
-        "cues": [
-          [
-            "combat.attack.cover",
-            null,
-            null
-          ]
-        ],
+        "cues": [["combat.attack.cover", null, null]],
         "projectiles": [],
         "projectileTicks": 0
       },
@@ -7719,46 +7272,17 @@
         "action": "projectile",
         "hits": [],
         "health": [
-          [
-            "actor.range.operator",
-            100
-          ],
-          [
-            "actor.range.close-target",
-            82
-          ],
-          [
-            "actor.range.area-target",
-            100
-          ],
-          [
-            "actor.range.area-target-left",
-            100
-          ],
-          [
-            "actor.range.area-target-right",
-            100
-          ],
-          [
-            "actor.range.support",
-            64
-          ],
-          [
-            "actor.range.covered-target",
-            100
-          ]
+          ["actor.range.operator", 100],
+          ["actor.range.close-target", 82],
+          ["actor.range.area-target", 100],
+          ["actor.range.area-target-left", 100],
+          ["actor.range.area-target-right", 100],
+          ["actor.range.support", 64],
+          ["actor.range.covered-target", 100]
         ],
         "cues": [
-          [
-            "combat.attack.projectile",
-            null,
-            null
-          ],
-          [
-            "combat.impact.damage",
-            "actor.range.close-target",
-            null
-          ]
+          ["combat.attack.projectile", null, null],
+          ["combat.impact.damage", "actor.range.close-target", null]
         ],
         "projectiles": [],
         "projectileTicks": 12
@@ -7774,10 +7298,7 @@
           "match": "predicted",
           "damage": 0,
           "penetration": 0,
-          "pending": [
-            1,
-            0
-          ],
+          "pending": [1, 0],
           "targets": [
             {
               "id": "target.gunner",
@@ -7840,10 +7361,7 @@
           "contacts": 0,
           "steps": 10,
           "checkpoint": true,
-          "sweeps": [
-            5,
-            0
-          ],
+          "sweeps": [5, 0],
           "stale": 0,
           "remoteRecords": 0
         }
@@ -7857,10 +7375,7 @@
           "match": "matched",
           "damage": 23,
           "penetration": 0,
-          "pending": [
-            0,
-            0
-          ],
+          "pending": [0, 0],
           "targets": [
             {
               "id": "target.gunner",
@@ -7963,10 +7478,7 @@
           "contacts": 0,
           "steps": 298,
           "checkpoint": true,
-          "sweeps": [
-            57,
-            57
-          ],
+          "sweeps": [57, 57],
           "stale": 0,
           "remoteRecords": 1
         }
@@ -7980,10 +7492,7 @@
           "match": "predicted",
           "damage": 0,
           "penetration": 0,
-          "pending": [
-            1,
-            0
-          ],
+          "pending": [1, 0],
           "targets": [
             {
               "id": "target.gunner",
@@ -8046,10 +7555,7 @@
           "contacts": 0,
           "steps": 310,
           "checkpoint": true,
-          "sweeps": [
-            63,
-            57
-          ],
+          "sweeps": [63, 57],
           "stale": 0,
           "remoteRecords": 0
         }
@@ -8063,10 +7569,7 @@
           "match": "matched",
           "damage": 44,
           "penetration": 0,
-          "pending": [
-            0,
-            0
-          ],
+          "pending": [0, 0],
           "targets": [
             {
               "id": "target.gunner",
@@ -8169,10 +7672,7 @@
           "contacts": 0,
           "steps": 718,
           "checkpoint": true,
-          "sweeps": [
-            161,
-            161
-          ],
+          "sweeps": [161, 161],
           "stale": 0,
           "remoteRecords": 1
         }
@@ -8186,10 +7686,7 @@
           "match": "predicted",
           "damage": 0,
           "penetration": 0,
-          "pending": [
-            1,
-            0
-          ],
+          "pending": [1, 0],
           "targets": [
             {
               "id": "target.gunner",
@@ -8252,10 +7749,7 @@
           "contacts": 0,
           "steps": 730,
           "checkpoint": true,
-          "sweeps": [
-            167,
-            161
-          ],
+          "sweeps": [167, 161],
           "stale": 0,
           "remoteRecords": 0
         }
@@ -8269,10 +7763,7 @@
           "match": "matched",
           "damage": 0,
           "penetration": 0,
-          "pending": [
-            0,
-            0
-          ],
+          "pending": [0, 0],
           "targets": [
             {
               "id": "target.gunner",
@@ -8366,10 +7857,7 @@
           "contacts": 0,
           "steps": 1018,
           "checkpoint": true,
-          "sweeps": [
-            311,
-            311
-          ],
+          "sweeps": [311, 311],
           "stale": 0,
           "remoteRecords": 1
         }
@@ -8383,10 +7871,7 @@
           "match": "predicted",
           "damage": 0,
           "penetration": 0,
-          "pending": [
-            6,
-            0
-          ],
+          "pending": [6, 0],
           "targets": [
             {
               "id": "target.gunner",
@@ -8554,10 +8039,7 @@
           "contacts": 0,
           "steps": 1030,
           "checkpoint": true,
-          "sweeps": [
-            347,
-            311
-          ],
+          "sweeps": [347, 311],
           "stale": 0,
           "remoteRecords": 0
         }
@@ -8571,10 +8053,7 @@
           "match": "matched",
           "damage": 22,
           "penetration": 0,
-          "pending": [
-            0,
-            0
-          ],
+          "pending": [0, 0],
           "targets": [
             {
               "id": "target.gunner",
@@ -8970,10 +8449,7 @@
           "contacts": 0,
           "steps": 1318,
           "checkpoint": true,
-          "sweeps": [
-            759,
-            759
-          ],
+          "sweeps": [759, 759],
           "stale": 0,
           "remoteRecords": 6
         }
@@ -8987,10 +8463,7 @@
           "match": "predicted",
           "damage": 0,
           "penetration": 0,
-          "pending": [
-            1,
-            2
-          ],
+          "pending": [1, 2],
           "targets": [
             {
               "id": "target.gunner",
@@ -9053,10 +8526,7 @@
           "contacts": 0,
           "steps": 1330,
           "checkpoint": true,
-          "sweeps": [
-            759,
-            759
-          ],
+          "sweeps": [759, 759],
           "stale": 0,
           "remoteRecords": 0
         }
@@ -9070,10 +8540,7 @@
           "match": "matched",
           "damage": 46,
           "penetration": 0,
-          "pending": [
-            0,
-            2
-          ],
+          "pending": [0, 2],
           "targets": [
             {
               "id": "target.gunner",
@@ -9167,10 +8634,7 @@
           "contacts": 2,
           "steps": 1792,
           "checkpoint": true,
-          "sweeps": [
-            759,
-            759
-          ],
+          "sweeps": [759, 759],
           "stale": 0,
           "remoteRecords": 25
         }
@@ -9184,10 +8648,7 @@
           "match": "matched",
           "damage": 0,
           "penetration": 0,
-          "pending": [
-            0,
-            0
-          ],
+          "pending": [0, 0],
           "targets": [
             {
               "id": "target.gunner",
@@ -9288,10 +8749,7 @@
           "contacts": 0,
           "steps": 2462,
           "checkpoint": true,
-          "sweeps": [
-            816,
-            792
-          ],
+          "sweeps": [816, 792],
           "stale": 0,
           "remoteRecords": 1
         }
@@ -9305,10 +8763,7 @@
           "match": "matched",
           "damage": 46,
           "penetration": 0,
-          "pending": [
-            0,
-            2
-          ],
+          "pending": [0, 2],
           "targets": [
             {
               "id": "target.gunner",
@@ -9402,10 +8857,7 @@
           "contacts": 4,
           "steps": 2763,
           "checkpoint": true,
-          "sweeps": [
-            816,
-            792
-          ],
+          "sweeps": [816, 792],
           "stale": 0,
           "remoteRecords": 17
         }
@@ -9418,10 +8870,7 @@
           "peers": 3,
           "damage": 0,
           "penetration": 0,
-          "pending": [
-            0,
-            0
-          ],
+          "pending": [0, 0],
           "targets": [
             {
               "id": "target.gunner",
@@ -9462,10 +8911,7 @@
           "contacts": 0,
           "steps": 2889,
           "checkpoint": true,
-          "sweeps": [
-            819,
-            792
-          ],
+          "sweeps": [819, 792],
           "stale": 0,
           "remoteRecords": 0
         }

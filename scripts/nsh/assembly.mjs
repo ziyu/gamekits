@@ -60,12 +60,14 @@ export function assembleProfile(stage, plan, web) {
       ].join("\n")
     );
   }
-  if (runtime.devtools)
+  if (runtime.devtools) {
+    bind("devtools", "devtools/DevToolsOverlay.tsx");
     emit(
       "@gamekits/ui-kit/devtools",
       "devtools",
-      'import {DevToolsOverlayNsh} from "@gamekits/devtools-ui/nsh";\nimport type {DevToolsOverlayProps} from "@gamekits/ui-kit/contract";\nexport const DevToolsOverlay: (props:DevToolsOverlayProps)=>import("nsh").JSX.Element = DevToolsOverlayNsh;'
+      'import {DevToolsOverlayNsh} from "@gamekits/nsh-profile/devtools";\nimport type {DevToolsOverlayProps} from "@gamekits/ui-kit/contract";\nexport const DevToolsOverlay: (props:DevToolsOverlayProps)=>import("nsh").JSX.Element = DevToolsOverlayNsh;'
     );
+  }
   const imports = ['import type {AppProfile} from "@gamekits/app-host";'];
   const adapters = [];
   function adapter(from, symbol, name = symbol) {

@@ -7,6 +7,5 @@
     "jsx": "react-jsx"
   },
   "include": ["src"],
-  "exclude": ["src/nsh"],
   "references": [{ "path": "../devtools" }, { "path": "../ui-core" }, { "path": "../react-ui" }]
 }

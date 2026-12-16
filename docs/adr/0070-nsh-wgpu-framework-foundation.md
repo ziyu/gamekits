@@ -21,9 +21,9 @@ F0–F4 验证证明了同源 NSH TSX 在 Web 与 Apple 原生上可组合视口
    - `native/gamekits-nsh` 新增 `ViewportHost`（`#[module]`）与 `"gamekits.wgpu"` `GpuRenderer`，热路径直接传二进制 `Uint8Array`（`Float32Array`/`Uint32Array` 字节切片），不做逐实体 JSON 跨桥；保留原有 `"gamekits.viewport"` 与 `Frames` 以确保 F1–F4 夹具不回归。
    - `@gamekits/driver-wgpu` 扩展 2D DrawList、蒙皮 `poseSlot` + `submitAnimationPoses`、场景光照 `setLighting`、纹理加载/卸载及 `createNshWgpuHostBridge`。
    - Web 宿主（`web-wgpu-renderer.js` 经 `esbuild` 打包进 `web-host.js`）在 `"gamekits.wgpu"` 注册与原生一致的 WebGPU 3D PBR + 2D DrawList 管线；因 NSH Web 应用代码运行在 Web Worker，`wgpu.web.ts` 通过 `host.post("wgpu.*", ...)` 下发渲染指令并监听 `wgpu.status`/`wgpu.stats` 事件；当浏览器无 WebGPU（`!navigator.gpu` 或 `requestAdapter() === null`）时显式发出 `wgpu.status: unavailable` 并在 `GameViewport` 显示可诊断提示条，不静默白屏，降级策略留待产品/主人确认。
-5. **共享 `@gamekits/devtools` 纯投影模型与 `@gamekits/devtools-ui/nsh` 独立入口**：
+5. **共享 `@gamekits/devtools` 纯投影模型与私有 NSH 覆盖层**：
    - 在 `@gamekits/devtools` 导出无 React/DOM/CSS 依赖的面板/性能投影函数。
-   - 在 `@gamekits/devtools-ui` 新增 `./nsh` 出口（保留 NSH TSX 源码，不经 React JSX 转换，排除在 React `tsconfig.json` 外），提供 Launcher、Pin Dock、可停靠 7 面板骨架 Shell。
+   - NSH TSX 需要宿主编译器，公开 tarball 禁止包含 `src/`。将 Launcher、Pin Dock 和面板放入 `scripts/nsh/profiles/devtools`，由 `runtime.devtools` 和剪贴板权限选择。仅复用纯 TS 焦点桥，避免 React 进入 NSH 依赖图或向 React 消费者分发宿主源码。
 6. **通用构建约定与基线脚本**：
    - `scripts/nsh/build.mjs` 支持工作区 App 清单 `nsh.app.json`（如 `apps/sandbox/nsh.app.json`），构建时强制拦截 `react`/`react-dom`/`egui`/`@gamekits/react-ui`/`driver-phaser`/`driver-three` 进入 NSH 依赖图。
    - 新增 `scripts/nsh/baseline-sandbox.mjs` 从固定基线提交 `451c53657cbd2ecb9cef4d27c4a4179fee2e153a` 独立构建并托管迁移前 Web Sandbox，不并行维护两套业务代码。

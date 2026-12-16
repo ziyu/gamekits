@@ -101,7 +101,7 @@ Core-first 不表示把第三方底层能力重写进 core。Room、matchmaker�
 - `save-indexeddb` 负责浏览器存档事务与修订冲突检查。
 - `multiplayer-memory` 实现进程内会话与消息回环，`multiplayer-colyseus` 对接 Colyseus 客户端与服务端。两者都实现多人后端协议。
 - 私有 `ui-kit` 定义窗口会话、视口和诊断覆盖层的视图契约。目标生成入口绑定实现，原语类型随目标编译器解析。
-- `react-ui` 与 `nsh-ui` 分别提供 React 与 NSH 的控件、视图和交互绑定。`devtools-ui` 将诊断模型呈现为对应目标的工具界面。
+- `react-ui` 与 `nsh-ui` 分别提供 React 与 NSH 的控件、视图和交互绑定。`devtools-ui` 提供 React 工具界面，私有 NSH profile 装配窗口诊断覆盖层。
 
 ### 应用组合层
 
@@ -176,7 +176,8 @@ multiplayer-memory / multiplayer-colyseus → multiplayer-core
 save-indexeddb → save / core
 react-ui / nsh-ui → ui-core
 nsh-ui → ui-kit → app-host / devtools / input-core / ui-core（类型）
-devtools-ui → devtools / ui-core / 对应目标的 UI 实现
+devtools-ui → devtools / ui-core / react-ui
+NSH DevTools profile → devtools / ui-core / nsh-ui / devtools-ui 的纯 TS 焦点桥
 
 app-host → 服务协议 / 领域模块工厂 / game-runtime
 目标入口 → 应用定义 / app-host / 所选实现
@@ -400,7 +401,7 @@ UI focus 必须能和 Input Scope / Context 协作，确保文本输入、Inspec
 
 ### DevTools UI
 
-`@gamekits/devtools` 负责 data source、trace、diagnostic、profiler、panel metadata 和 command。`@gamekits/devtools-ui` 负责 launcher、shell、标准面板与焦点桥。目标入口选择 React 实现或 NSH 覆盖层。
+`@gamekits/devtools` 负责 data source、trace、diagnostic、profiler、panel metadata 和 command。`@gamekits/devtools-ui` 公开 React launcher、shell、标准面板与焦点桥。窗口入口通过 `@gamekits/ui-kit/devtools` 选择私有 NSH 覆盖层。
 
 `@gamekits/react-ui` 不承载 DevTools 专用面板。它只提供通用 panel/window/modal/style/focus 基础设施，供 `@gamekits/devtools-ui` 和普通游戏 UI 复用。App Host 可以在 `devtools: true` 时注册 DevTools runtime、标准 sources 和 UI panel metadata，但不直接 import 或渲染 `@gamekits/devtools-ui`。
 

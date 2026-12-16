@@ -104,13 +104,7 @@
         "actors": 8,
         "nodes": 213,
         "preview": true,
-        "workerBodyTints": [
-          8376683,
-          8376683,
-          8376683,
-          8376683,
-          8376683
-        ]
+        "workerBodyTints": [8376683, 8376683, 8376683, 8376683, 8376683]
       },
       "afterSelect": {
         "tick": 21,
@@ -187,16 +181,8 @@
           "distance": 8.4,
           "renderedDistance": 8.4,
           "occluded": false,
-          "eye": [
-            5.144,
-            4.773,
-            5.865
-          ],
-          "target": [
-            0,
-            1.658,
-            0
-          ]
+          "eye": [5.144, 4.773, 5.865],
+          "target": [0, 1.658, 0]
         },
         "physicsImpl": "WebAssembly",
         "traceCount": 0
@@ -236,16 +222,8 @@
           "distance": 8.4,
           "renderedDistance": 8.4,
           "occluded": false,
-          "eye": [
-            5.255,
-            4.756,
-            4.17
-          ],
-          "target": [
-            0.111,
-            1.64,
-            -1.694
-          ]
+          "eye": [5.255, 4.756, 4.17],
+          "target": [0.111, 1.64, -1.694]
         },
         "physicsImpl": "WebAssembly",
         "traceCount": 0
@@ -285,16 +263,8 @@
           "distance": 8.4,
           "renderedDistance": 8.4,
           "occluded": false,
-          "eye": [
-            5.254,
-            5.183,
-            3.547
-          ],
-          "target": [
-            0.11,
-            2.067,
-            -2.318
-          ]
+          "eye": [5.254, 5.183, 3.547],
+          "target": [0.11, 2.067, -2.318]
         },
         "physicsImpl": "WebAssembly",
         "traceCount": 4
@@ -334,16 +304,8 @@
           "distance": 8.4,
           "renderedDistance": 8.4,
           "occluded": false,
-          "eye": [
-            4.284,
-            6.2,
-            1.94
-          ],
-          "target": [
-            -0.86,
-            3.084,
-            -3.925
-          ]
+          "eye": [4.284, 6.2, 1.94],
+          "target": [-0.86, 3.084, -3.925]
         },
         "physicsImpl": "WebAssembly",
         "traceCount": 5
@@ -383,16 +345,8 @@
           "distance": 8.4,
           "renderedDistance": 8.4,
           "occluded": false,
-          "eye": [
-            2.005,
-            6.59,
-            -1.227
-          ],
-          "target": [
-            -3.139,
-            3.474,
-            -7.091
-          ]
+          "eye": [2.005, 6.59, -1.227],
+          "target": [-3.139, 3.474, -7.091]
         },
         "physicsImpl": "WebAssembly",
         "traceCount": 7
@@ -432,16 +386,8 @@
           "distance": 8.4,
           "renderedDistance": 8.4,
           "occluded": false,
-          "eye": [
-            -4.969,
-            5.456,
-            4.818
-          ],
-          "target": [
-            -10.113,
-            2.34,
-            -1.047
-          ]
+          "eye": [-4.969, 5.456, 4.818],
+          "target": [-10.113, 2.34, -1.047]
         },
         "physicsImpl": "WebAssembly",
         "traceCount": 4
@@ -481,16 +427,8 @@
           "distance": 8.4,
           "renderedDistance": 8.4,
           "occluded": false,
-          "eye": [
-            8.844,
-            7.166,
-            -4.335
-          ],
-          "target": [
-            3.7,
-            4.05,
-            -10.2
-          ]
+          "eye": [8.844, 7.166, -4.335],
+          "target": [3.7, 4.05, -10.2]
         },
         "physicsImpl": "WebAssembly",
         "traceCount": 0
@@ -530,16 +468,8 @@
           "distance": 8.4,
           "renderedDistance": 8.4,
           "occluded": false,
-          "eye": [
-            12.544,
-            4.757,
-            7.065
-          ],
-          "target": [
-            7.4,
-            1.642,
-            1.2
-          ]
+          "eye": [12.544, 4.757, 7.065],
+          "target": [7.4, 1.642, 1.2]
         },
         "physicsImpl": "WebAssembly",
         "traceCount": 0
@@ -579,16 +509,8 @@
           "distance": 8.4,
           "renderedDistance": 8.4,
           "occluded": false,
-          "eye": [
-            0.544,
-            4.772,
-            17.665
-          ],
-          "target": [
-            -4.6,
-            1.657,
-            11.8
-          ]
+          "eye": [0.544, 4.772, 17.665],
+          "target": [-4.6, 1.657, 11.8]
         },
         "physicsImpl": "WebAssembly",
         "traceCount": 1
@@ -628,16 +550,8 @@
           "distance": 8.4,
           "renderedDistance": 8.4,
           "occluded": false,
-          "eye": [
-            -0.117,
-            5.034,
-            17.885
-          ],
-          "target": [
-            -5.26,
-            1.918,
-            12.02
-          ]
+          "eye": [-0.117, 5.034, 17.885],
+          "target": [-5.26, 1.918, 12.02]
         },
         "physicsImpl": "WebAssembly",
         "traceCount": 7
@@ -648,16 +562,8 @@
         "distance": 11.556,
         "renderedDistance": 9.166,
         "occluded": false,
-        "eye": [
-          -4.6,
-          3.48,
-          20.783
-        ],
-        "target": [
-          -4.6,
-          1.659,
-          11.8
-        ]
+        "eye": [-4.6, 3.48, 20.783],
+        "target": [-4.6, 1.659, 11.8]
       }
     }
   },
@@ -684,13 +590,7 @@
         "actors": 8,
         "nodes": 213,
         "preview": true,
-        "workerBodyTints": [
-          8376683,
-          8376683,
-          8376683,
-          8376683,
-          8376683
-        ]
+        "workerBodyTints": [8376683, 8376683, 8376683, 8376683, 8376683]
       },
       "afterSelect": {
         "tick": 21,
@@ -767,16 +667,8 @@
           "distance": 8.4,
           "renderedDistance": 8.4,
           "occluded": false,
-          "eye": [
-            5.144,
-            4.773,
-            5.865
-          ],
-          "target": [
-            0,
-            1.658,
-            0
-          ]
+          "eye": [5.144, 4.773, 5.865],
+          "target": [0, 1.658, 0]
         },
         "physicsImpl": "Rust",
         "traceCount": 0
@@ -816,16 +708,8 @@
           "distance": 8.4,
           "renderedDistance": 8.4,
           "occluded": false,
-          "eye": [
-            5.255,
-            4.756,
-            4.17
-          ],
-          "target": [
-            0.111,
-            1.64,
-            -1.694
-          ]
+          "eye": [5.255, 4.756, 4.17],
+          "target": [0.111, 1.64, -1.694]
         },
         "physicsImpl": "Rust",
         "traceCount": 0
@@ -865,16 +749,8 @@
           "distance": 8.4,
           "renderedDistance": 8.4,
           "occluded": false,
-          "eye": [
-            5.254,
-            5.183,
-            3.547
-          ],
-          "target": [
-            0.11,
-            2.067,
-            -2.318
-          ]
+          "eye": [5.254, 5.183, 3.547],
+          "target": [0.11, 2.067, -2.318]
         },
         "physicsImpl": "Rust",
         "traceCount": 4
@@ -914,16 +790,8 @@
           "distance": 8.4,
           "renderedDistance": 8.4,
           "occluded": false,
-          "eye": [
-            4.284,
-            6.2,
-            1.94
-          ],
-          "target": [
-            -0.86,
-            3.084,
-            -3.925
-          ]
+          "eye": [4.284, 6.2, 1.94],
+          "target": [-0.86, 3.084, -3.925]
         },
         "physicsImpl": "Rust",
         "traceCount": 5
@@ -963,16 +831,8 @@
           "distance": 8.4,
           "renderedDistance": 8.4,
           "occluded": false,
-          "eye": [
-            2.005,
-            6.59,
-            -1.227
-          ],
-          "target": [
-            -3.139,
-            3.474,
-            -7.091
-          ]
+          "eye": [2.005, 6.59, -1.227],
+          "target": [-3.139, 3.474, -7.091]
         },
         "physicsImpl": "Rust",
         "traceCount": 7
@@ -1012,16 +872,8 @@
           "distance": 8.4,
           "renderedDistance": 8.4,
           "occluded": false,
-          "eye": [
-            -4.969,
-            5.456,
-            4.818
-          ],
-          "target": [
-            -10.113,
-            2.34,
-            -1.047
-          ]
+          "eye": [-4.969, 5.456, 4.818],
+          "target": [-10.113, 2.34, -1.047]
         },
         "physicsImpl": "Rust",
         "traceCount": 4
@@ -1061,16 +913,8 @@
           "distance": 8.4,
           "renderedDistance": 8.4,
           "occluded": false,
-          "eye": [
-            8.844,
-            7.166,
-            -4.335
-          ],
-          "target": [
-            3.7,
-            4.05,
-            -10.2
-          ]
+          "eye": [8.844, 7.166, -4.335],
+          "target": [3.7, 4.05, -10.2]
         },
         "physicsImpl": "Rust",
         "traceCount": 0
@@ -1110,16 +954,8 @@
           "distance": 8.4,
           "renderedDistance": 8.4,
           "occluded": false,
-          "eye": [
-            12.544,
-            4.757,
-            7.065
-          ],
-          "target": [
-            7.4,
-            1.642,
-            1.2
-          ]
+          "eye": [12.544, 4.757, 7.065],
+          "target": [7.4, 1.642, 1.2]
         },
         "physicsImpl": "Rust",
         "traceCount": 0
@@ -1159,16 +995,8 @@
           "distance": 8.4,
           "renderedDistance": 8.4,
           "occluded": false,
-          "eye": [
-            0.544,
-            4.772,
-            17.665
-          ],
-          "target": [
-            -4.6,
-            1.657,
-            11.8
-          ]
+          "eye": [0.544, 4.772, 17.665],
+          "target": [-4.6, 1.657, 11.8]
         },
         "physicsImpl": "Rust",
         "traceCount": 1
@@ -1208,16 +1036,8 @@
           "distance": 8.4,
           "renderedDistance": 8.4,
           "occluded": false,
-          "eye": [
-            -0.117,
-            5.034,
-            17.885
-          ],
-          "target": [
-            -5.26,
-            1.918,
-            12.02
-          ]
+          "eye": [-0.117, 5.034, 17.885],
+          "target": [-5.26, 1.918, 12.02]
         },
         "physicsImpl": "Rust",
         "traceCount": 7
@@ -1228,16 +1048,8 @@
         "distance": 11.556,
         "renderedDistance": 9.166,
         "occluded": false,
-        "eye": [
-          -4.6,
-          3.48,
-          20.783
-        ],
-        "target": [
-          -4.6,
-          1.659,
-          11.8
-        ]
+        "eye": [-4.6, 3.48, 20.783],
+        "target": [-4.6, 1.659, 11.8]
       }
     }
   }

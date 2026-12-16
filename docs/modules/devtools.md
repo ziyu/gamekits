@@ -200,7 +200,10 @@ DevTools 必须拆成运行时协议和 UI 实现两个包：
   - DevToolsShell
   - 标准 DevTools 面板
   - DevTools focus bridge
-  - React shell and NSH overlay in separate entry points
+  - React shell and CSS
+
+scripts/nsh/profiles/devtools
+  - NSH overlay and panels
 ```
 
 依赖方向：
@@ -208,7 +211,7 @@ DevTools 必须拆成运行时协议和 UI 实现两个包：
 ```txt
 app-host → devtools / ui-core
 devtools-ui → devtools / ui-core / react-ui
-devtools-ui/nsh → devtools / ui-core / nsh-ui
+NSH DevTools profile → devtools / ui-core / nsh-ui / shared focus bridge
 react-ui → ui-core
 devtools → core
 ```
@@ -218,7 +221,7 @@ devtools → core
 - `@gamekits/devtools` 不 import `@gamekits/devtools-ui`、React、DOM、Tailwind、GSAP 或 shadcn/ui。
 - `@gamekits/app-host` 不 import `@gamekits/devtools-ui`。App Host 只能注册 DevTools runtime、sources、panel metadata 和 UI Runtime panel definition。
 - `@gamekits/react-ui` 不内置 DevTools 专用面板。它只提供通用 UI shell、panel/window/modal/focus/style 基础设施。
-- 目标入口按 UI 实现选择 `devtools-ui` 的 React 或 NSH 入口。两者复用诊断投影、命令和焦点语义，专用面板留在 `devtools-ui` 内。
+- NSH profile 只引用 `devtools-ui/src/runtime/bridge` 的纯 TypeScript 焦点桥，复用诊断投影和命令。React 包只发布编译产物，窗口覆盖层通过清单按需绑定。
 - 普通游戏可以不安装 `@gamekits/devtools-ui`；这时仍可在 headless 或测试中使用 `@gamekits/devtools`。
 
 ## Launcher / Pin Surface / Shell

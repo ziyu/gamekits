@@ -5,9 +5,6 @@
   "discrete": 1732,
   "web": "WebAssembly",
   "native": "Rust",
-  "dimensions": [
-    "2d",
-    "3d"
-  ],
+  "dimensions": ["2d", "3d"],
   "cyclesPerDimension": 20
 }

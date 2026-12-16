@@ -6,8 +6,8 @@ publish = false
 
 [features]
 default = ["2d", "3d"]
-2d = ["dep:rapier2d"]
-3d = ["dep:rapier3d"]
+"2d" = ["dep:rapier2d"]
+"3d" = ["dep:rapier3d"]
 
 [dependencies]
 rapier2d = { version = "=0.35.1", features = ["serde-serialize"], optional = true }

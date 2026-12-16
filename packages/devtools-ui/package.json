@@ -10,7 +10,6 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./nsh": "./src/nsh/index.ts",
     "./styles.css": "./dist/styles.css"
   },
   "scripts": {
@@ -34,8 +33,7 @@
     "react-dom": "^18.3.1"
   },
   "files": [
-    "dist",
-    "src/nsh"
+    "dist"
   ],
   "sideEffects": [
     "./dist/styles.css"

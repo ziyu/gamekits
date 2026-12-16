@@ -111,7 +111,7 @@ const requiredProfiles = {
       if (!profiles[path] && path !== "@gamekits/ui-kit/contract")
         throw Error(app + " (" + target + ") has no binding for " + path);
     });
-    builder.onResolve({ filter: /^@gamekits\/devtools-ui\/nsh$/ }, () => {
+    builder.onResolve({ filter: /^@gamekits\/nsh-profile\/devtools$/ }, () => {
       if (!manifest.capabilities.clipboard) {
         throw Error(`${app} (${target}) needs capabilities.clipboard for NSH DevTools`);
       }
@@ -152,7 +152,6 @@ const alias = {
   ...(domainEntry ? { "@app/domain": "./domain.js" } : {}),
   "@gamekits/nsh-ui": rel("packages/nsh-ui/src/index.ts"),
   "@gamekits/nsh-ui/input": rel("packages/nsh-ui/src/input/nsh-input-source.ts"),
-  "@gamekits/devtools-ui/nsh": rel("packages/devtools-ui/src/nsh/index.ts"),
   "@gamekits/platform-nsh": rel("packages/platform-nsh/src/index.ts"),
   "@gamekits/platform-core": rel("packages/platform-core/src/index.ts"),
   "@gamekits/driver-wgpu": rel("packages/driver-wgpu/src/index.ts"),

@@ -6,12 +6,12 @@
 
 ## 迁移包校验
 
-| 文件 | SHA-256 |
-| --- | --- |
-| `w0.bundle` | `e7c641fee257aba0c70d67cb4403ad103b93839b63d12e11602834b4589080f3` |
-| `w1.patch` | `7f808f1da721de0e932520bf3f57ddf7ea1750e7ab07ac45992c770e4588631c` |
+| 文件                  | SHA-256                                                            |
+| --------------------- | ------------------------------------------------------------------ |
+| `w0.bundle`           | `e7c641fee257aba0c70d67cb4403ad103b93839b63d12e11602834b4589080f3` |
+| `w1.patch`            | `7f808f1da721de0e932520bf3f57ddf7ea1750e7ab07ac45992c770e4588631c` |
 | `w1-untracked.tar.gz` | `faddd9f8abe656c9405a1c646cfd8ed50e8dca6fa507a549b17bbf0790534403` |
-| `transfer.tar` | `f4c5b7bd08f6eab08b40c450810fae6df5c959e05afb209fe252883554339c43` |
+| `transfer.tar`        | `f4c5b7bd08f6eab08b40c450810fae6df5c959e05afb209fe252883554339c43` |
 
 ## 应用方式
 
