@@ -1,0 +1,87 @@
+{
+  "passed": true,
+  "sections": {
+    "commands-2d": {
+      "passed": true,
+      "absoluteTolerance": 0.0001,
+      "maxAbs": 0,
+      "numeric": 3,
+      "exact": 9,
+      "mismatches": 0,
+      "examples": []
+    },
+    "commands-3d": {
+      "passed": true,
+      "absoluteTolerance": 0.0001,
+      "maxAbs": 0,
+      "numeric": 6,
+      "exact": 9,
+      "mismatches": 0,
+      "examples": []
+    },
+    "spatial-2d": {
+      "passed": true,
+      "absoluteTolerance": 0.0001,
+      "maxAbs": 0,
+      "numeric": 129,
+      "exact": 108,
+      "mismatches": 0,
+      "examples": []
+    },
+    "spatial-3d": {
+      "passed": true,
+      "absoluteTolerance": 0.0001,
+      "maxAbs": 0,
+      "numeric": 200,
+      "exact": 111,
+      "mismatches": 0,
+      "examples": []
+    },
+    "island-2d": {
+      "passed": true,
+      "absoluteTolerance": 0.0001,
+      "maxAbs": 0,
+      "numeric": 457,
+      "exact": 216,
+      "mismatches": 0,
+      "examples": []
+    },
+    "island-3d": {
+      "passed": true,
+      "absoluteTolerance": 0.0001,
+      "maxAbs": 2.274846977456946e-13,
+      "numeric": 961,
+      "exact": 216,
+      "mismatches": 0,
+      "examples": []
+    },
+    "character": {
+      "passed": true,
+      "absoluteTolerance": 0.002,
+      "maxAbs": 0,
+      "numeric": 1232,
+      "exact": 639,
+      "mismatches": 0,
+      "examples": []
+    },
+    "combat": {
+      "passed": true,
+      "absoluteTolerance": 0.0001,
+      "maxAbs": 0,
+      "numeric": 55,
+      "exact": 98,
+      "mismatches": 0,
+      "examples": []
+    },
+    "projectile": {
+      "passed": true,
+      "absoluteTolerance": 0.01,
+      "maxAbs": 0,
+      "numeric": 654,
+      "exact": 368,
+      "mismatches": 0,
+      "examples": []
+    }
+  },
+  "frozenWebSections": 9
+}

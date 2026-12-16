@@ -1,0 +1,10 @@
+{
+  "absoluteTolerance": 0.0001,
+  "maxAbs": 0.000013828277587890625,
+  "numbers": 2321,
+  "discrete": 1732,
+  "web": "WebAssembly",
+  "native": "Rust",
+  "dimensions": ["2d", "3d"],
+  "cyclesPerDimension": 20
+}

@@ -1,5 +1,5 @@
 import { worldToScreen, type CameraState2D } from "@gamekits/camera-core";
-import { SANDBOX_RENDER_SIZE, type SandboxSnapshot } from "./game";
+import { SANDBOX_RENDER_SIZE, type SandboxSnapshot } from "./scenes/tiny-camp/game";
 
 export type SandboxSceneClickTarget = { entityId: string | number; actorId?: string } | undefined;
 

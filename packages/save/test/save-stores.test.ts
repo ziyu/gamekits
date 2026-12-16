@@ -88,6 +88,37 @@ describe("platform file save store", () => {
     expect(await store.read("a")).toEqual(new Uint8Array([4]));
     expect(await store.list()).toEqual([{ id: "a", label: "last" }]);
   });
+
+  it("skips corrupted .slot and legacy .json files during list() and emits diagnostics", async () => {
+    const fs = createMemoryFileSystem();
+    const path = createWebPlatform({ storage: createMemoryStorage() }).services.path;
+    const diagnostics: Array<{ code: string; slotId: string; message: string }> = [];
+    const store = createPlatformFileSaveStore({
+      fs,
+      path,
+      onDiagnostic(event) {
+        diagnostics.push({ code: event.code, slotId: event.slotId, message: event.message });
+      }
+    });
+    await store.write("valid", bytes, { id: "valid", label: "Good Slot" });
+    await fs.writeText("saves/broken.slot", "{not-json");
+    await fs.writeText(
+      "saves/mismatch.slot",
+      JSON.stringify({ format: "gamekits.slot.v1", data: "AQID", metadata: { id: "other" } })
+    );
+    await fs.writeBinary("saves/legacy-bad.save", bytes);
+    await fs.writeText("saves/legacy-bad.json", "{corrupted");
+
+    expect(await store.list()).toEqual([{ id: "valid", label: "Good Slot" }]);
+    expect(diagnostics.map((item) => item.slotId).sort()).toEqual([
+      "broken",
+      "legacy-bad",
+      "mismatch"
+    ]);
+    expect(diagnostics.every((item) => item.code === "save.corrupted")).toBe(true);
+    await expect(store.read("broken")).rejects.toThrow();
+    await expect(store.read("mismatch")).rejects.toMatchObject({ code: "save.corrupted" });
+  });
 });
 
 describe("platform storage save store", () => {

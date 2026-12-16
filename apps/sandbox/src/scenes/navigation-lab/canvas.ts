@@ -1,3 +1,4 @@
+import type { SceneCanvasContext as CanvasRenderingContext2D } from "../drawing-context";
 import type { NavigationPathRoute, NavigationPoint } from "@gamekits/navigation-core";
 import type {
   NavigationLabBackendDebugView,
@@ -68,6 +69,16 @@ export function drawNavigationLab(
   const cssWidth = width / ratio;
   const cssHeight = height / ratio;
   context.setTransform(ratio, 0, 0, ratio, 0, 0);
+  drawNavigationMap(context, cssWidth, cssHeight, snapshot, options);
+}
+
+export function drawNavigationMap(
+  context: CanvasRenderingContext2D,
+  cssWidth: number,
+  cssHeight: number,
+  snapshot: NavigationLabSnapshot,
+  options: DrawOptions
+): void {
   context.clearRect(0, 0, cssWidth, cssHeight);
   activeBounds = snapshot.scenario.bounds;
 
@@ -361,8 +372,24 @@ export function navigationLabCanvasPoint(
   bounds: NavigationLabSnapshot["scenario"]["bounds"] = NAVIGATION_LAB_SCENARIO.bounds
 ): NavigationPoint {
   const rect = canvas.getBoundingClientRect();
-  const xRatio = clamp((clientX - rect.left) / Math.max(1, rect.width), 0, 1);
-  const yRatio = clamp((clientY - rect.top) / Math.max(1, rect.height), 0, 1);
+  return navigationLabMapPoint(
+    clientX - rect.left,
+    clientY - rect.top,
+    rect.width,
+    rect.height,
+    bounds
+  );
+}
+
+export function navigationLabMapPoint(
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  bounds: NavigationLabSnapshot["scenario"]["bounds"]
+): NavigationPoint {
+  const xRatio = clamp(x / Math.max(1, width), 0, 1);
+  const yRatio = clamp(y / Math.max(1, height), 0, 1);
   return {
     x: bounds.minX + xRatio * (bounds.maxX - bounds.minX),
     y: bounds.minY + yRatio * (bounds.maxY - bounds.minY)

@@ -4,4 +4,6 @@ export * from "./create-wgpu-driver";
 export * from "./create-wgpu-renderer";
 export * from "./input-source";
 export * from "./instance-buffer";
+export * from "./scene-2d";
+export * from "./spritesheet";
 export * from "./types";

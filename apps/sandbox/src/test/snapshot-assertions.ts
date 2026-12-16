@@ -6,7 +6,7 @@ import type {
   SandboxSceneRole,
   SandboxSnapshot,
   SandboxTimelineEntry
-} from "../sandbox-game";
+} from "../scenes/tiny-camp/game";
 
 export function expectTimelineSorted(snapshot: SandboxSnapshot): void {
   expect(snapshot.timeline).toEqual(

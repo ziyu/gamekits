@@ -4,13 +4,15 @@ import {
   type StandardAppServiceState
 } from "@gamekits/app-host";
 import type { AnimatorHandle } from "@gamekits/animator-core";
+import type { AnimationPlaybackAdapter } from "@gamekits/animator-core/playback";
+import type { AssetLoaderAdapter } from "@gamekits/asset";
+import type { DriverBootContext, GameDriver } from "@gamekits/driver-core";
+import type { RendererAdapter } from "@gamekits/renderer-core";
 import type { DevToolsRuntime } from "@gamekits/devtools";
 import { createEventBus } from "@gamekits/event-bus";
 import { createGame } from "@gamekits/game-runtime";
-import { createPhaserDriver } from "@gamekits/driver-phaser";
 import type { UiRuntime } from "@gamekits/ui-core";
-import { createKootaWorld } from "@gamekits/world-koota";
-import { ANIMATOR_LAB_RENDER_SIZE } from "./app-definition";
+import type { GameWorld } from "@gamekits/world";
 import { ANIMATOR_LAB_ASSET_GROUP, createAnimatorLabDataRegistry } from "./content";
 import {
   createAnimatorLabController,
@@ -19,31 +21,30 @@ import {
   type AnimatorLabController
 } from "./runtime";
 
-const ANIMATOR_LAB_DRIVER_ID = "sandbox.animator-lab.phaser";
-
 export type AnimatorLabAppContext = {
-  stageRoot: HTMLElement;
   uiRuntime: UiRuntime;
   scene?: AnimatorLabController | undefined;
   animator?: AnimatorHandle | undefined;
   devtools?: DevToolsRuntime | undefined;
 };
 
-export function createAnimatorLabWebProfile(options: {
+export function createAnimatorLabProfile(options: {
+  world: GameWorld;
   uiRuntime: UiRuntime;
+  driver: GameDriver;
+  boot: () => DriverBootContext;
+  playback: AnimationPlaybackAdapter;
+  renderer?: RendererAdapter;
+  assetAdapter?: AssetLoaderAdapter;
 }): AppProfile<AnimatorLabAppContext> {
-  const driver = createPhaserDriver({
-    id: ANIMATOR_LAB_DRIVER_ID,
-    backgroundColor: "#071115",
-    render: { pixelRatio: 1, antialias: false, roundPixels: true }
-  });
+  const { driver } = options;
   const dataRegistry = createAnimatorLabDataRegistry();
-  const playback = createAnimatorLabPlaybackProbe(driver.adapters().animation);
+  const playback = createAnimatorLabPlaybackProbe(options.playback);
   const labState = createAnimatorLabState();
   const refs: { scene?: AnimatorLabController } = {};
 
   return createStandardAppProfile({
-    id: "sandbox.animator-lab.web",
+    id: "sandbox.animator-lab.profile",
     expose({ context, state }) {
       context.scene = refs.scene;
       context.animator = state.animator;
@@ -55,18 +56,12 @@ export function createAnimatorLabWebProfile(options: {
     services: {
       drivers: {
         drivers: [driver],
-        boot({ context }) {
-          return {
-            container: context.stageRoot,
-            ...ANIMATOR_LAB_RENDER_SIZE,
-            debug: true
-          };
-        }
+        boot: options.boot
       },
       data: { registry: dataRegistry },
-      renderer: { driver: ANIMATOR_LAB_DRIVER_ID },
+      renderer: options.renderer ? { adapter: options.renderer } : { driver: driver.id },
       assets: {
-        driver: ANIMATOR_LAB_DRIVER_ID,
+        ...(options.assetAdapter ? { adapter: options.assetAdapter } : { driver: driver.id }),
         preloadGroups: () => [ANIMATOR_LAB_ASSET_GROUP]
       },
       ui: {
@@ -94,7 +89,7 @@ export function createAnimatorLabWebProfile(options: {
         },
         createRuntime({ context, state }, modules) {
           const runtime = createGame({
-            world: createKootaWorld(),
+            world: options.world,
             eventBus: createEventBus({ clock: clockNow }),
             modules,
             seed: "sandbox-animator-lab"

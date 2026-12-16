@@ -1,0 +1,39 @@
+{
+  "id": "org.gamekits.sandbox",
+  "name": "GameKitsSandbox",
+  "version": "0.1.0",
+  "build": 1,
+  "entry": "./src/app/AppShell.tsx",
+  "domain": "./src/app/controller.ts",
+  "window": {
+    "title": "GameKits Sandbox",
+    "width": 1280,
+    "height": 800
+  },
+  "runtime": {
+    "sessions": true,
+    "devtools": true,
+    "viewport": "wgpu",
+    "physics": ["2d", "3d"],
+    "navigation": "recast",
+    "storage": "sandbox",
+    "textExport": true
+  },
+  "capabilities": {
+    "application": true,
+    "windows": true,
+    "audio": true,
+    "clipboard": true
+  },
+  "assets": "./assets.mjs",
+  "declarations": ["./src/scenes/ai-lab/ai-art.d.ts", "./src/scenes/audio-lab/audio-content.d.ts"],
+  "testEntry": "./test/sandbox-shell.test.tsx",
+  "testDomainEntry": "./test/test-domain.ts",
+  "probeEntries": [
+    "./test/SessionProbe.tsx",
+    "./test/RotationProbe.tsx",
+    "./test/W1ParityProbe.tsx",
+    "./test/W2ParityProbe.tsx",
+    "./test/W3ParityProbe.tsx"
+  ]
+}

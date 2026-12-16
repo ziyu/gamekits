@@ -1,0 +1,14 @@
+{
+  "name": "PhysicsParity",
+  "id": "org.gamekits.physicsparity",
+  "version": "0.1.0",
+  "build": 1,
+  "runtime": {
+    "physics": ["2d", "3d"]
+  },
+  "capabilities": {},
+  "entry": "../../../../fixtures/nsh-conformance/probes/Replay.tsx",
+  "domain": "./entry.ts",
+  "testEntry": "../../../../fixtures/nsh-conformance/probes/replay.test.tsx",
+  "assets": "../../../../fixtures/nsh-conformance/probes/incoming.mjs"
+}

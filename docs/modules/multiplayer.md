@@ -12,7 +12,7 @@ Multiplayer 负责把成熟多人 backend 接入 GameKits 的稳定组合边界�
 - `@gamekits/multiplayer-memory`
 - `@gamekits/multiplayer-colyseus`
 
-后端包按 `@gamekits/multiplayer-<backend>` 命名。Memory backend 是测试替身和本地 loopback fixture，不代表生产后端。Colyseus 是首个真实成熟 backend adapter。Nakama、PlayFab、Steam、Epic Online Services、PartyKit、Cloudflare Durable Objects 等托管或平台能力应作为各自 backend adapter 接入，而不是进入 core。
+后端包按 `@gamekits/multiplayer-<backend>` 命名。`multiplayer-memory` 与 `multiplayer-colyseus` 同属具体实现层，均实现 `multiplayer-core` 的 `MultiplayerBackendAdapter`。前者在进程内管理连接、会话和消息，后者接入 Colyseus 客户端与服务端。其他网络 SDK 也由对应适配器接入。
 
 ## 设计目标
 
@@ -50,9 +50,9 @@ Multiplayer 负责把成熟多人 backend 接入 GameKits 的稳定组合边界�
   - Adapter conformance helpers
 
 @gamekits/multiplayer-memory
-  - In-process test backend
-  - Loopback fixture
-  - Deterministic bridge/conformance harness
+  - In-process MultiplayerBackendAdapter
+  - Session membership and connection lifecycle
+  - Targeted messages and broadcast within one backend instance
 
 @gamekits/multiplayer-colyseus
   - Colyseus client adapter
@@ -70,7 +70,7 @@ Backend adapter 可以依赖其拥有的第三方 SDK 或 server framework。`@g
 App Host service
   -> MultiplayerFacade
   -> MultiplayerBackendAdapter
-  -> mature backend SDK / room / provider runtime
+  -> in-process memory sessions or provider SDK / room / transport
 
 GameRuntime module
   -> Multiplayer GameModule bridge
@@ -725,6 +725,7 @@ Multiplayer diagnostics 应回答：
 ### 模块集成
 
 - App Host 负责 MultiplayerFacade lifecycle；GameRuntime 只通过 GameModule bridge 消费连接事实。
+- 需要进程内回环时，将 `createMemoryMultiplayerBackend()` 创建的同一实例注入参与该会话的各个 runtime。独立实例的会话相互隔离。回环可验证消息路由、命令桥和释放，真实传输、重连、匹配和服务端权限仍须用相应联网后端验证。离线单机可以直接绑定本地权威，无需创建回环连接。
 - Backend adapter 必须通过 core conformance tests，至少覆盖 connect、create-or-join/leave、peer summary、message routing、disconnect、dispose 和 snapshot。
 - Room-side backend 也必须通过 core facade 验证 session、phase、peer presence、message normalization 和 dispose；不能向 App Host 注入手写的 `MultiplayerRuntime` 结构替身。
 - 优先接入成熟多人 backend，再按需补 provider adapter。不要从 raw WebSocket 开始扩展 GameKits 自己的多人核心。

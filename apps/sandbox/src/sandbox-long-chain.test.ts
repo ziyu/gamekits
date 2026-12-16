@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createSandboxCameraController, applySandboxCameraAction } from "./camera";
-import { SANDBOX_RENDER_SIZE } from "./sandbox-game";
+import { SANDBOX_RENDER_SIZE } from "./scenes/tiny-camp/game";
 import {
   runBootChain,
   runConfirmChain,

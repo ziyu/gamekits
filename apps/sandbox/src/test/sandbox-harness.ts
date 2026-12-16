@@ -1,3 +1,4 @@
+import { onTestFinished } from "vitest";
 import type { DataRegistry } from "@gamekits/data";
 import { createEventBus, type GameEvent } from "@gamekits/event-bus";
 import { createInputRouter, type InputActionEvent, type InputRouter } from "@gamekits/input-core";
@@ -17,8 +18,7 @@ import {
   type SandboxRuntime,
   type SandboxSnapshot,
   type SandboxSnapshotOptions
-} from "../sandbox-game";
-import type { SandboxUiHandles } from "../ui/render-sandbox";
+} from "../scenes/tiny-camp/game";
 
 export type SandboxTestHarnessOptions = {
   seed?: string;
@@ -56,9 +56,11 @@ export function createSandboxTestHarness(
   const dataRegistry = options.dataRegistry ?? createSandboxDataRegistry();
   const renderer = options.renderer ?? createMemoryRenderer();
   let timestamp = 0;
+  const world = createKootaWorld();
+  onTestFinished(world.dispose);
   const sandbox = createSandboxRuntime({
     seed: options.seed ?? "sandbox-long-chain-seed",
-    world: createKootaWorld(),
+    world,
     eventBus: createEventBus({ clock: () => timestamp++ }),
     dataRegistry,
     renderer,
@@ -68,6 +70,7 @@ export function createSandboxTestHarness(
     }),
     renderSize: SANDBOX_RENDER_SIZE
   });
+  onTestFinished(sandbox.runtime.dispose);
 
   return {
     dataRegistry,
@@ -145,15 +148,12 @@ export function createSandboxInputTestHarness(): SandboxInputTestHarness {
   return { router, context, actions };
 }
 
-function createFakeUi(): SandboxUiHandles {
+function createFakeUi(): SandboxInputContext["ui"] {
   const element = createFakeElement();
-  const divElement = element as unknown as HTMLDivElement;
   return {
-    root: element,
-    reactRoot: {} as SandboxUiHandles["reactRoot"],
     uiRuntime: {
       setFocus: () => undefined
-    } as unknown as SandboxUiHandles["uiRuntime"],
+    },
     stage: {
       ...element,
       contains: (node: Node) => node === element,
@@ -163,8 +163,7 @@ function createFakeUi(): SandboxUiHandles {
         width: SANDBOX_RENDER_SIZE.width,
         height: SANDBOX_RENDER_SIZE.height
       })
-    } as unknown as SandboxUiHandles["stage"],
-    devtoolsRoot: element,
+    } as unknown as HTMLElement,
     rendererRoot: {
       ...element,
       focus: () => undefined,
@@ -174,29 +173,9 @@ function createFakeUi(): SandboxUiHandles {
         width: SANDBOX_RENDER_SIZE.width,
         height: SANDBOX_RENDER_SIZE.height
       })
-    } as unknown as SandboxUiHandles["rendererRoot"],
-    threePreviewRoot: element as HTMLDivElement,
-    sceneOverlay: element,
-    status: divElement,
-    objectiveLabel: element,
-    objectiveStatus: element,
-    objectiveProgress: element,
-    objectiveProgressBar: element,
-    objectiveDetail: element,
-    entityCount: element,
-    tick: element,
-    modules: element,
-    systems: element,
+    } as unknown as HTMLElement,
     inputAction: createFakeElement(),
-    inputContext: createFakeElement(),
-    cameraPosition: element,
-    cameraZoom: element,
-    cameraMode: element,
-    selectedActor: element,
-    inspectorTabs: [],
-    inspectorBody: element,
-    timelineFilters: [],
-    timelineList: element
+    inputContext: createFakeElement()
   };
 }
 

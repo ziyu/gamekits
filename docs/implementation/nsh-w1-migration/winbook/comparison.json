@@ -1,0 +1,2064 @@
+{
+  "passed": true,
+  "toleranceNumeric": 0.003,
+  "webBackend": {
+    "backend": "webgpu",
+    "jsEngine": "browser-js"
+  },
+  "nativeTarget": "windows",
+  "nativeBackend": {
+    "backend": "wgpu-windows",
+    "jsEngine": "quickjs-ng"
+  },
+  "numericComparisons": 634,
+  "exactComparisons": 383,
+  "maxAbsDiff": 0.002,
+  "mismatchCount": 0,
+  "mismatches": [],
+  "platformSpecific": [
+    {
+      "path": "backend",
+      "web": "webgpu",
+      "native": "wgpu-windows"
+    },
+    {
+      "path": "jsEngine",
+      "web": "browser-js",
+      "native": "quickjs-ng"
+    },
+    {
+      "path": "tinyCamp.saveLoad.saveStoreKind",
+      "web": "indexeddb",
+      "native": "file"
+    },
+    {
+      "path": "characterLab.reset.physicsImpl",
+      "web": "WebAssembly",
+      "native": "Rust"
+    },
+    {
+      "path": "characterLab.freeRun.physicsImpl",
+      "web": "WebAssembly",
+      "native": "Rust"
+    },
+    {
+      "path": "characterLab.jumpStart.physicsImpl",
+      "web": "WebAssembly",
+      "native": "Rust"
+    },
+    {
+      "path": "characterLab.dive.physicsImpl",
+      "web": "WebAssembly",
+      "native": "Rust"
+    },
+    {
+      "path": "characterLab.afterLand.physicsImpl",
+      "web": "WebAssembly",
+      "native": "Rust"
+    },
+    {
+      "path": "characterLab.slopeClimb.physicsImpl",
+      "web": "WebAssembly",
+      "native": "Rust"
+    },
+    {
+      "path": "characterLab.coyoteGap.physicsImpl",
+      "web": "WebAssembly",
+      "native": "Rust"
+    },
+    {
+      "path": "characterLab.platformStart.physicsImpl",
+      "web": "WebAssembly",
+      "native": "Rust"
+    },
+    {
+      "path": "characterLab.platformStation.physicsImpl",
+      "web": "WebAssembly",
+      "native": "Rust"
+    },
+    {
+      "path": "characterLab.staggered.physicsImpl",
+      "web": "WebAssembly",
+      "native": "Rust"
+    },
+    {
+      "path": "characterLab.afterImpulse.physicsImpl",
+      "web": "WebAssembly",
+      "native": "Rust"
+    },
+    {
+      "path": "characterLab.blur.physicsImpl",
+      "web": "WebAssembly",
+      "native": "Rust"
+    },
+    {
+      "path": "characterLab.quickTap.physicsImpl",
+      "web": "WebAssembly",
+      "native": "Rust"
+    }
+  ],
+  "web": {
+    "w1Parity": 1,
+    "backend": "webgpu",
+    "jsEngine": "browser-js",
+    "slots": {
+      "duringTinyCamp": 2,
+      "afterTinyCampDispose": 0,
+      "duringCC": 1,
+      "afterCCDispose": 0,
+      "afterLeakCycles": 0
+    },
+    "lifecycle": {
+      "bootCount": 13,
+      "disposeCount": 13,
+      "activeSessions": 0
+    },
+    "tinyCamp": {
+      "initial": {
+        "tick": 1,
+        "entities": 19,
+        "actors": 8,
+        "nodes": 213,
+        "preview": true,
+        "content": {
+          "packs": 1,
+          "types": 21,
+          "documents": 89,
+          "references": 313,
+          "assetsLoaded": 2,
+          "assetsFailed": 0
+        },
+        "roles": [
+          "campfire",
+          "monster",
+          "resource-node",
+          "road",
+          "storage",
+          "tower",
+          "worker",
+          "workshop"
+        ],
+        "workerBodyTints": [8376683, 8376683, 8376683, 8376683, 8376683]
+      },
+      "blank": null,
+      "afterSelect": {
+        "tick": 21,
+        "selection": "entity-8",
+        "card": "Worker 1",
+        "camera": "free"
+      },
+      "afterFollow": {
+        "tick": 31,
+        "camera": "follow",
+        "cameraX": 273.31,
+        "cameraY": 262.45
+      },
+      "focus": {
+        "before": 280.31,
+        "after": 280.31
+      },
+      "afterConfirm": {
+        "tick": 43,
+        "camera": "free",
+        "tcaTraceCount": 20,
+        "gasTraceCount": 8,
+        "objectiveProgress": 15,
+        "rules": [
+          "rule.sandbox.spawn_catalog_once",
+          "rule.sandbox.spawn_catalog_once",
+          "rule.sandbox.spawn_catalog_once",
+          "rule.sandbox.spawn_catalog_once",
+          "rule.sandbox.spawn_catalog_once",
+          "rule.sandbox.spawn_catalog_once",
+          "rule.sandbox.spawn_catalog_once",
+          "rule.sandbox.spawn_catalog_once",
+          "rule.sandbox.spawn_catalog_once",
+          "rule.sandbox.spawn_catalog_once",
+          "rule.sandbox.spawn_catalog_once",
+          "rule.sandbox.gas_overcharge",
+          "rule.sandbox.confirm_boost",
+          "rule.sandbox.camera_input_trace",
+          "rule.sandbox.gas_overcharge",
+          "rule.sandbox.confirm_boost",
+          "rule.sandbox.camera_input_trace",
+          "rule.sandbox.gas_overcharge",
+          "rule.sandbox.confirm_boost",
+          "rule.sandbox.camera_input_trace"
+        ],
+        "events": [
+          "sandbox.render_object_linked",
+          "renderer.object_created",
+          "sandbox.render_object_linked",
+          "renderer.object_created",
+          "sandbox.render_object_linked",
+          "renderer.object_created",
+          "sandbox.render_object_linked",
+          "renderer.object_created",
+          "sandbox.render_object_linked",
+          "renderer.object_created",
+          "sandbox.render_object_linked",
+          "renderer.object_created",
+          "sandbox.render_object_linked",
+          "renderer.object_created",
+          "sandbox.render_object_linked",
+          "renderer.object_created",
+          "sandbox.render_object_linked",
+          "input.action",
+          "input.action",
+          "input.action"
+        ]
+      },
+      "tabAndFilter": {
+        "tab": "rules",
+        "filter": "gas",
+        "filteredTimelineCount": 8
+      },
+      "automation": [
+        {
+          "id": "entity-0",
+          "role": "campfire",
+          "x": 50,
+          "y": 50,
+          "resource": 0
+        },
+        {
+          "id": "entity-1",
+          "role": "resource-node",
+          "x": 24,
+          "y": 34,
+          "resource": 23.62492893948881
+        },
+        {
+          "id": "entity-2",
+          "role": "resource-node",
+          "x": 76,
+          "y": 36,
+          "resource": 21.61299541872153
+        },
+        {
+          "id": "entity-3",
+          "role": "resource-node",
+          "x": 22,
+          "y": 74,
+          "resource": 22.798148034482946
+        },
+        {
+          "id": "entity-4",
+          "role": "storage",
+          "x": 38,
+          "y": 56,
+          "resource": 0
+        },
+        {
+          "id": "entity-5",
+          "role": "workshop",
+          "x": 66,
+          "y": 56,
+          "resource": 0
+        },
+        {
+          "id": "entity-6",
+          "role": "tower",
+          "x": 72,
+          "y": 78,
+          "resource": 0
+        },
+        {
+          "id": "entity-7",
+          "role": "monster",
+          "x": 86,
+          "y": 64,
+          "resource": 0,
+          "threat": 0.18
+        },
+        {
+          "id": "entity-8",
+          "role": "worker",
+          "x": 32.60507537695315,
+          "y": 45.473433835937506,
+          "task": "gather",
+          "resource": 0,
+          "battery": 98.92499999999976
+        },
+        {
+          "id": "entity-9",
+          "role": "worker",
+          "x": 60.312335871593476,
+          "y": 48.32602181517657,
+          "task": "gather",
+          "resource": 0,
+          "battery": 98.92499999999976
+        },
+        {
+          "id": "entity-10",
+          "role": "worker",
+          "x": 39.99487326625376,
+          "y": 65.00256336687315,
+          "task": "gather",
+          "resource": 0,
+          "battery": 98.92499999999976
+        },
+        {
+          "id": "entity-11",
+          "role": "worker",
+          "x": 34.13745777266524,
+          "y": 51.458955052923514,
+          "task": "gather",
+          "resource": 0,
+          "battery": 98.92499999999976
+        },
+        {
+          "id": "entity-12",
+          "role": "worker",
+          "x": 58.87610516631556,
+          "y": 53.735462506316026,
+          "task": "gather",
+          "resource": 0,
+          "battery": 98.92499999999976
+        },
+        {
+          "id": "entity-13",
+          "role": "road",
+          "x": 31,
+          "y": 45
+        },
+        {
+          "id": "entity-14",
+          "role": "road",
+          "x": 57,
+          "y": 46
+        },
+        {
+          "id": "entity-15",
+          "role": "road",
+          "x": 30,
+          "y": 65
+        },
+        {
+          "id": "entity-16",
+          "role": "road",
+          "x": 44,
+          "y": 53
+        },
+        {
+          "id": "entity-17",
+          "role": "road",
+          "x": 58,
+          "y": 53
+        },
+        {
+          "id": "entity-18",
+          "role": "road",
+          "x": 68,
+          "y": 57
+        }
+      ],
+      "saveLoad": {
+        "savedTickBefore": 43,
+        "saveStatus": "saved tick 43",
+        "saveStoreKind": "indexeddb",
+        "tickAfterAdvance": 58,
+        "tickAfterLoad": 43,
+        "loadStatus": "loaded Tiny Camp Local · tick 43",
+        "selectionAfterLoad": null,
+        "slotsCount": 1
+      },
+      "coldStartReload": {
+        "tickAfterColdLoad": 43,
+        "loadStatus": "loaded Tiny Camp Local · tick 43",
+        "matchesSavedTick": true
+      }
+    },
+    "characterLab": {
+      "reset": {
+        "tick": 4,
+        "mode": "grounded",
+        "grounded": true,
+        "groundBodyId": "character-controller-lab.course.proving-ground",
+        "position": {
+          "x": 0,
+          "y": 0.833,
+          "z": 0
+        },
+        "velocity": {
+          "x": 0,
+          "y": -0.159,
+          "z": 0
+        },
+        "speedMs": 0,
+        "facingYaw": 0,
+        "queryCount": 1,
+        "slopeDeg": 0.001,
+        "timers": {
+          "coyoteMs": 120,
+          "jumpBufferMs": 0,
+          "diveMs": 0,
+          "recoveryMs": 0,
+          "staggerMs": 0
+        },
+        "contacts": 0,
+        "courseCount": 27,
+        "stateSignature": "[\"grounded\",true,[0.000014,1,0.000014],\"character-controller-lab.course.proving-ground\",\"character-controller-lab.course.proving-ground.collider\",[0,0,0],0,120,0,0,0,0,0,0,0,-1,-1,4]",
+        "camera": {
+          "yaw": 0.72,
+          "pitch": 0.38,
+          "distance": 8.4,
+          "renderedDistance": 8.4,
+          "occluded": false,
+          "eye": [5.144, 4.773, 5.865],
+          "target": [0, 1.658, 0]
+        },
+        "physicsImpl": "WebAssembly",
+        "traceCount": 0,
+        "platforms": [
+          {
+            "id": "moving-platform",
+            "x": 10.309,
+            "y": 1.154
+          },
+          {
+            "id": "elevator-platform",
+            "x": 14,
+            "y": 2.232
+          }
+        ]
+      },
+      "freeRun": {
+        "tick": 34,
+        "mode": "grounded",
+        "grounded": true,
+        "groundBodyId": "character-controller-lab.course.proving-ground",
+        "position": {
+          "x": 0.138,
+          "y": 0.82,
+          "z": -2.109
+        },
+        "velocity": {
+          "x": 0.325,
+          "y": 0,
+          "z": -4.969
+        },
+        "speedMs": 4.98,
+        "facingYaw": 3.076,
+        "queryCount": 2,
+        "slopeDeg": 0,
+        "timers": {
+          "coyoteMs": 120,
+          "jumpBufferMs": 0,
+          "diveMs": 0,
+          "recoveryMs": 0,
+          "staggerMs": 0
+        },
+        "contacts": 0,
+        "courseCount": 27,
+        "stateSignature": "[\"grounded\",true,[0,1,0],\"character-controller-lab.course.proving-ground\",\"character-controller-lab.course.proving-ground.collider\",[0,0,0],3.076194,120,0,0,0,0,0,0,0,-1,-1,34]",
+        "camera": {
+          "yaw": 0.72,
+          "pitch": 0.38,
+          "distance": 8.4,
+          "renderedDistance": 8.4,
+          "occluded": false,
+          "eye": [5.255, 4.756, 4.17],
+          "target": [0.111, 1.64, -1.694]
+        },
+        "physicsImpl": "WebAssembly",
+        "traceCount": 0,
+        "platforms": [
+          {
+            "id": "moving-platform",
+            "x": 11.109,
+            "y": 1.184
+          },
+          {
+            "id": "elevator-platform",
+            "x": 14,
+            "y": 2.826
+          }
+        ]
+      },
+      "jumpStart": {
+        "tick": 42,
+        "mode": "airborne",
+        "grounded": false,
+        "groundBodyId": null,
+        "position": {
+          "x": 0.077,
+          "y": 1.613,
+          "z": -2.665
+        },
+        "velocity": {
+          "x": -1.031,
+          "y": 5.139,
+          "z": -3.466
+        },
+        "speedMs": 3.616,
+        "facingYaw": -2.422,
+        "queryCount": 3,
+        "slopeDeg": null,
+        "timers": {
+          "coyoteMs": 0,
+          "jumpBufferMs": 0,
+          "diveMs": 0,
+          "recoveryMs": 0,
+          "staggerMs": 0
+        },
+        "contacts": 0,
+        "courseCount": 27,
+        "stateSignature": "[\"airborne\",false,[0.000008,1,0.000001],null,null,[0,0,0],-2.421593,0,0,33.333333,0,0,0,0,116.666667,35,-1,42]",
+        "camera": {
+          "yaw": 0.72,
+          "pitch": 0.38,
+          "distance": 8.4,
+          "renderedDistance": 8.4,
+          "occluded": false,
+          "eye": [5.254, 5.183, 3.547],
+          "target": [0.11, 2.067, -2.318]
+        },
+        "physicsImpl": "WebAssembly",
+        "traceCount": 4,
+        "platforms": [
+          {
+            "id": "moving-platform",
+            "x": 11.311,
+            "y": 1.192
+          },
+          {
+            "id": "elevator-platform",
+            "x": 14,
+            "y": 2.971
+          }
+        ]
+      },
+      "dive": {
+        "tick": 54,
+        "mode": "diving",
+        "grounded": false,
+        "groundBodyId": null,
+        "position": {
+          "x": -1.336,
+          "y": 2.633,
+          "z": -4.613
+        },
+        "velocity": {
+          "x": -5.363,
+          "y": 3.403,
+          "z": -7.373
+        },
+        "speedMs": 9.117,
+        "facingYaw": -2.422,
+        "queryCount": 2,
+        "slopeDeg": null,
+        "timers": {
+          "coyoteMs": 0,
+          "jumpBufferMs": 0,
+          "diveMs": 117,
+          "recoveryMs": 0,
+          "staggerMs": 0
+        },
+        "contacts": 0,
+        "courseCount": 27,
+        "stateSignature": "[\"diving\",false,[0.000008,1,0.000001],null,null,[0,0,0],-2.421593,0,0,0,116.666667,536.666667,0,0,316.666667,35,43,54]",
+        "camera": {
+          "yaw": 0.72,
+          "pitch": 0.38,
+          "distance": 8.4,
+          "renderedDistance": 8.4,
+          "occluded": false,
+          "eye": [4.284, 6.2, 1.94],
+          "target": [-0.86, 3.084, -3.925]
+        },
+        "physicsImpl": "WebAssembly",
+        "traceCount": 5,
+        "platforms": [
+          {
+            "id": "moving-platform",
+            "x": 11.601,
+            "y": 1.203
+          },
+          {
+            "id": "elevator-platform",
+            "x": 14,
+            "y": 3.171
+          }
+        ]
+      },
+      "afterLand": {
+        "tick": 154,
+        "mode": "grounded",
+        "grounded": true,
+        "groundBodyId": "character-controller-lab.course.step-medium",
+        "position": {
+          "x": -3.444,
+          "y": 1.287,
+          "z": -7.511
+        },
+        "velocity": {
+          "x": 0,
+          "y": -0.002,
+          "z": 0.003
+        },
+        "speedMs": 0.003,
+        "facingYaw": -2.422,
+        "queryCount": 1,
+        "slopeDeg": 30.924,
+        "timers": {
+          "coyoteMs": 120,
+          "jumpBufferMs": 0,
+          "diveMs": 0,
+          "recoveryMs": 0,
+          "staggerMs": 0
+        },
+        "contacts": 0,
+        "courseCount": 27,
+        "stateSignature": "[\"grounded\",true,[0,0.857847,0.513905],\"character-controller-lab.course.step-medium\",\"character-controller-lab.course.step-medium.collider\",[0,0,0],-2.421593,120,0,0,0,0,0,0,0,35,43,154]",
+        "camera": {
+          "yaw": 0.72,
+          "pitch": 0.38,
+          "distance": 8.4,
+          "renderedDistance": 8.4,
+          "occluded": false,
+          "eye": [1.699, 5.223, -1.646],
+          "target": [-3.444, 2.107, -7.511]
+        },
+        "physicsImpl": "WebAssembly",
+        "traceCount": 7,
+        "platforms": [
+          {
+            "id": "moving-platform",
+            "x": 12.9,
+            "y": 1.286
+          },
+          {
+            "id": "elevator-platform",
+            "x": 14,
+            "y": 3.621
+          }
+        ]
+      },
+      "floorOcclusion": {
+        "yaw": 0.72,
+        "pitch": -0.35,
+        "distance": 8.4,
+        "renderedDistance": 4.459,
+        "occluded": true,
+        "eye": [2.762, 0.28, 3.149],
+        "target": [0, 1.659, 0]
+      },
+      "slopeClimb": {
+        "tick": 201,
+        "mode": "grounded",
+        "grounded": true,
+        "groundBodyId": "character-controller-lab.course.walkable-slope",
+        "position": {
+          "x": -10.398,
+          "y": 1.624,
+          "z": -0.76
+        },
+        "velocity": {
+          "x": -3.366,
+          "y": 1.229,
+          "z": 3.41
+        },
+        "speedMs": 4.791,
+        "facingYaw": -0.851,
+        "queryCount": 2,
+        "slopeDeg": 20.054,
+        "timers": {
+          "coyoteMs": 120,
+          "jumpBufferMs": 0,
+          "diveMs": 0,
+          "recoveryMs": 0,
+          "staggerMs": 0
+        },
+        "contacts": 0,
+        "courseCount": 27,
+        "stateSignature": "[\"grounded\",true,[0.342898,0.939373,0],\"character-controller-lab.course.walkable-slope\",\"character-controller-lab.course.walkable-slope.collider\",[0,0,0],-0.850796,120,0,0,0,0,0,0,0,-1,-1,201]",
+        "camera": {
+          "yaw": 0.72,
+          "pitch": -0.35,
+          "distance": 8.4,
+          "renderedDistance": 5.851,
+          "occluded": true,
+          "eye": [-6.488, 0.334, 3.084],
+          "target": [-10.112, 2.34, -1.048]
+        },
+        "physicsImpl": "WebAssembly",
+        "traceCount": 4,
+        "platforms": [
+          {
+            "id": "moving-platform",
+            "x": 12.62,
+            "y": 1.312
+          },
+          {
+            "id": "elevator-platform",
+            "x": 14,
+            "y": 3.006
+          }
+        ]
+      },
+      "coyoteGap": {
+        "tick": 211,
+        "mode": "grounded",
+        "grounded": true,
+        "groundBodyId": "character-controller-lab.course.coyote-launch",
+        "position": {
+          "x": 3.7,
+          "y": 3.223,
+          "z": -10.2
+        },
+        "velocity": {
+          "x": 0,
+          "y": -0.159,
+          "z": 0
+        },
+        "speedMs": 0,
+        "facingYaw": 0,
+        "queryCount": 1,
+        "slopeDeg": 0,
+        "timers": {
+          "coyoteMs": 120,
+          "jumpBufferMs": 0,
+          "diveMs": 0,
+          "recoveryMs": 0,
+          "staggerMs": 0
+        },
+        "contacts": 0,
+        "courseCount": 27,
+        "stateSignature": "[\"grounded\",true,[-0.000001,1,0],\"character-controller-lab.course.coyote-launch\",\"character-controller-lab.course.coyote-launch.collider\",[0,0,0],0,120,0,0,0,0,0,0,0,-1,-1,211]",
+        "camera": {
+          "yaw": 0.72,
+          "pitch": -0.35,
+          "distance": 8.4,
+          "renderedDistance": 8.4,
+          "occluded": false,
+          "eye": [8.903, 1.17, -4.268],
+          "target": [3.7, 4.05, -10.2]
+        },
+        "physicsImpl": "WebAssembly",
+        "traceCount": 0,
+        "platforms": [
+          {
+            "id": "moving-platform",
+            "x": 12.487,
+            "y": 1.316
+          },
+          {
+            "id": "elevator-platform",
+            "x": 14,
+            "y": 2.826
+          }
+        ]
+      },
+      "platformStart": {
+        "tick": 212,
+        "mode": "grounded",
+        "grounded": true,
+        "groundBodyId": "character-controller-lab.course.proving-ground",
+        "position": {
+          "x": 7.4,
+          "y": 0.838,
+          "z": 1.2
+        },
+        "velocity": {
+          "x": 0,
+          "y": -0.159,
+          "z": 0
+        },
+        "speedMs": 0,
+        "facingYaw": 0,
+        "queryCount": 1,
+        "slopeDeg": 0,
+        "timers": {
+          "coyoteMs": 120,
+          "jumpBufferMs": 0,
+          "diveMs": 0,
+          "recoveryMs": 0,
+          "staggerMs": 0
+        },
+        "contacts": 0,
+        "courseCount": 27,
+        "stateSignature": "[\"grounded\",true,[0,1,0],\"character-controller-lab.course.proving-ground\",\"character-controller-lab.course.proving-ground.collider\",[0,0,0],0,120,0,0,0,0,0,0,0,-1,-1,212]",
+        "camera": {
+          "yaw": 0.72,
+          "pitch": -0.35,
+          "distance": 8.4,
+          "renderedDistance": 4.46,
+          "occluded": true,
+          "eye": [10.163, 0.28, 4.35],
+          "target": [7.4, 1.66, 1.2]
+        },
+        "physicsImpl": "WebAssembly",
+        "traceCount": 0,
+        "platforms": [
+          {
+            "id": "moving-platform",
+            "x": 12.472,
+            "y": 1.316
+          },
+          {
+            "id": "elevator-platform",
+            "x": 14,
+            "y": 2.808
+          }
+        ]
+      },
+      "platformStation": {
+        "tick": 232,
+        "mode": "grounded",
+        "grounded": true,
+        "groundBodyId": "character-controller-lab.course.proving-ground",
+        "position": {
+          "x": 7.4,
+          "y": 0.82,
+          "z": 1.2
+        },
+        "velocity": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "speedMs": 0,
+        "facingYaw": 0,
+        "queryCount": 1,
+        "slopeDeg": 0,
+        "timers": {
+          "coyoteMs": 120,
+          "jumpBufferMs": 0,
+          "diveMs": 0,
+          "recoveryMs": 0,
+          "staggerMs": 0
+        },
+        "contacts": 0,
+        "courseCount": 27,
+        "stateSignature": "[\"grounded\",true,[-0.000002,1,0],\"character-controller-lab.course.proving-ground\",\"character-controller-lab.course.proving-ground.collider\",[0,0,0],0,120,0,0,0,0,0,0,0,-1,-1,232]",
+        "camera": {
+          "yaw": 0.72,
+          "pitch": -0.35,
+          "distance": 8.4,
+          "renderedDistance": 4.407,
+          "occluded": true,
+          "eye": [10.13, 0.28, 4.312],
+          "target": [7.4, 1.641, 1.2]
+        },
+        "physicsImpl": "WebAssembly",
+        "traceCount": 0,
+        "platforms": [
+          {
+            "id": "moving-platform",
+            "x": 12.133,
+            "y": 1.323
+          },
+          {
+            "id": "elevator-platform",
+            "x": 14,
+            "y": 2.416
+          }
+        ]
+      },
+      "staggered": {
+        "tick": 237,
+        "mode": "staggered",
+        "grounded": true,
+        "groundBodyId": "character-controller-lab.course.proving-ground",
+        "position": {
+          "x": -4.6,
+          "y": 0.831,
+          "z": 11.8
+        },
+        "velocity": {
+          "x": 0,
+          "y": -0.159,
+          "z": 0
+        },
+        "speedMs": 0,
+        "facingYaw": 0,
+        "queryCount": 1,
+        "slopeDeg": 0.001,
+        "timers": {
+          "coyoteMs": 120,
+          "jumpBufferMs": 0,
+          "diveMs": 0,
+          "recoveryMs": 0,
+          "staggerMs": 553
+        },
+        "contacts": 0,
+        "courseCount": 27,
+        "stateSignature": "[\"staggered\",true,[-0.000015,1,0.000008],\"character-controller-lab.course.proving-ground\",\"character-controller-lab.course.proving-ground.collider\",[0,0,0],0,120,0,0,0,0,0,553.333333,0,-1,-1,237]",
+        "camera": {
+          "yaw": 0.72,
+          "pitch": -0.35,
+          "distance": 8.4,
+          "renderedDistance": 4.451,
+          "occluded": true,
+          "eye": [-1.843, 0.28, 14.943],
+          "target": [-4.6, 1.657, 11.8]
+        },
+        "physicsImpl": "WebAssembly",
+        "traceCount": 1,
+        "platforms": [
+          {
+            "id": "moving-platform",
+            "x": 12.036,
+            "y": 1.324
+          },
+          {
+            "id": "elevator-platform",
+            "x": 14,
+            "y": 2.315
+          }
+        ]
+      },
+      "afterImpulse": {
+        "tick": 247,
+        "mode": "staggered",
+        "grounded": false,
+        "groundBodyId": null,
+        "position": {
+          "x": -5.69,
+          "y": 1.247,
+          "z": 12.163
+        },
+        "velocity": {
+          "x": -5.43,
+          "y": 1.408,
+          "z": 1.81
+        },
+        "speedMs": 5.724,
+        "facingYaw": 0,
+        "queryCount": 1,
+        "slopeDeg": null,
+        "timers": {
+          "coyoteMs": 0,
+          "jumpBufferMs": 0,
+          "diveMs": 0,
+          "recoveryMs": 0,
+          "staggerMs": 387
+        },
+        "contacts": 0,
+        "courseCount": 27,
+        "stateSignature": "[\"staggered\",false,[-0.000015,1,0.000008],null,null,[0,0,0],0,0,0,0,0,0,0,386.666667,166.666667,-1,-1,247]",
+        "camera": {
+          "yaw": 0.72,
+          "pitch": -0.35,
+          "distance": 8.4,
+          "renderedDistance": 4.71,
+          "occluded": true,
+          "eye": [-2.343, 0.303, 15.347],
+          "target": [-5.26, 1.918, 12.02]
+        },
+        "physicsImpl": "WebAssembly",
+        "traceCount": 7,
+        "platforms": [
+          {
+            "id": "moving-platform",
+            "x": 11.827,
+            "y": 1.326
+          },
+          {
+            "id": "elevator-platform",
+            "x": 14,
+            "y": 2.11
+          }
+        ]
+      },
+      "cameraOrbit": {
+        "yaw": 0,
+        "pitch": -0.35,
+        "distance": 11.556,
+        "renderedDistance": 4.459,
+        "occluded": true,
+        "eye": [-4.6, 0.28, 15.988],
+        "target": [-4.6, 1.659, 11.8]
+      },
+      "blur": {
+        "tick": 253,
+        "mode": "grounded",
+        "grounded": true,
+        "groundBodyId": "character-controller-lab.course.proving-ground",
+        "position": {
+          "x": 0,
+          "y": 0.833,
+          "z": 0
+        },
+        "velocity": {
+          "x": 0,
+          "y": -0.159,
+          "z": 0
+        },
+        "speedMs": 0,
+        "facingYaw": 0,
+        "queryCount": 1,
+        "slopeDeg": 0.001,
+        "timers": {
+          "coyoteMs": 120,
+          "jumpBufferMs": 0,
+          "diveMs": 0,
+          "recoveryMs": 0,
+          "staggerMs": 0
+        },
+        "contacts": 0,
+        "courseCount": 27,
+        "stateSignature": "[\"grounded\",true,[0.000014,1,0.000014],\"character-controller-lab.course.proving-ground\",\"character-controller-lab.course.proving-ground.collider\",[0,0,0],0,120,0,0,0,0,0,0,0,-1,-1,253]",
+        "camera": {
+          "yaw": 0,
+          "pitch": -0.35,
+          "distance": 11.556,
+          "renderedDistance": 4.454,
+          "occluded": true,
+          "eye": [0, 0.28, 4.184],
+          "target": [0, 1.658, 0]
+        },
+        "physicsImpl": "WebAssembly",
+        "traceCount": 0,
+        "platforms": [
+          {
+            "id": "moving-platform",
+            "x": 11.693,
+            "y": 1.328
+          },
+          {
+            "id": "elevator-platform",
+            "x": 14,
+            "y": 1.987
+          }
+        ]
+      },
+      "quickTap": {
+        "tick": 254,
+        "mode": "airborne",
+        "grounded": false,
+        "groundBodyId": null,
+        "position": {
+          "x": 0,
+          "y": 0.943,
+          "z": 0
+        },
+        "velocity": {
+          "x": 0,
+          "y": 6.372,
+          "z": 0
+        },
+        "speedMs": 0,
+        "facingYaw": 0,
+        "queryCount": 1,
+        "slopeDeg": 0,
+        "timers": {
+          "coyoteMs": 0,
+          "jumpBufferMs": 0,
+          "diveMs": 0,
+          "recoveryMs": 0,
+          "staggerMs": 0
+        },
+        "contacts": 0,
+        "courseCount": 27,
+        "stateSignature": "[\"airborne\",false,[0,1,0],null,null,[0,0,0],0,0,0,150,0,0,0,0,0,254,-1,254]",
+        "camera": {
+          "yaw": 0,
+          "pitch": -0.35,
+          "distance": 11.556,
+          "renderedDistance": 4.459,
+          "occluded": true,
+          "eye": [0, 0.28, 4.188],
+          "target": [0, 1.675, 0]
+        },
+        "physicsImpl": "WebAssembly",
+        "traceCount": 2,
+        "platforms": [
+          {
+            "id": "moving-platform",
+            "x": 11.67,
+            "y": 1.328
+          },
+          {
+            "id": "elevator-platform",
+            "x": 14,
+            "y": 1.967
+          }
+        ]
+      }
+    }
+  },
+  "windows": {
+    "w1Parity": 1,
+    "backend": "wgpu-windows",
+    "jsEngine": "quickjs-ng",
+    "slots": {
+      "duringTinyCamp": 2,
+      "afterTinyCampDispose": 0,
+      "duringCC": 1,
+      "afterCCDispose": 0,
+      "afterLeakCycles": 0
+    },
+    "lifecycle": {
+      "bootCount": 13,
+      "disposeCount": 13,
+      "activeSessions": 0
+    },
+    "tinyCamp": {
+      "initial": {
+        "tick": 1,
+        "entities": 19,
+        "actors": 8,
+        "nodes": 213,
+        "preview": true,
+        "content": {
+          "packs": 1,
+          "types": 21,
+          "documents": 89,
+          "references": 313,
+          "assetsLoaded": 2,
+          "assetsFailed": 0
+        },
+        "roles": [
+          "campfire",
+          "monster",
+          "resource-node",
+          "road",
+          "storage",
+          "tower",
+          "worker",
+          "workshop"
+        ],
+        "workerBodyTints": [8376683, 8376683, 8376683, 8376683, 8376683]
+      },
+      "blank": null,
+      "afterSelect": {
+        "tick": 21,
+        "selection": "entity-8",
+        "card": "Worker 1",
+        "camera": "free"
+      },
+      "afterFollow": {
+        "tick": 31,
+        "camera": "follow",
+        "cameraX": 273.31,
+        "cameraY": 262.45
+      },
+      "focus": {
+        "before": 280.31,
+        "after": 280.31
+      },
+      "afterConfirm": {
+        "tick": 43,
+        "camera": "free",
+        "tcaTraceCount": 20,
+        "gasTraceCount": 8,
+        "objectiveProgress": 15,
+        "rules": [
+          "rule.sandbox.spawn_catalog_once",
+          "rule.sandbox.spawn_catalog_once",
+          "rule.sandbox.spawn_catalog_once",
+          "rule.sandbox.spawn_catalog_once",
+          "rule.sandbox.spawn_catalog_once",
+          "rule.sandbox.spawn_catalog_once",
+          "rule.sandbox.spawn_catalog_once",
+          "rule.sandbox.spawn_catalog_once",
+          "rule.sandbox.spawn_catalog_once",
+          "rule.sandbox.spawn_catalog_once",
+          "rule.sandbox.spawn_catalog_once",
+          "rule.sandbox.gas_overcharge",
+          "rule.sandbox.confirm_boost",
+          "rule.sandbox.camera_input_trace",
+          "rule.sandbox.gas_overcharge",
+          "rule.sandbox.confirm_boost",
+          "rule.sandbox.camera_input_trace",
+          "rule.sandbox.gas_overcharge",
+          "rule.sandbox.confirm_boost",
+          "rule.sandbox.camera_input_trace"
+        ],
+        "events": [
+          "sandbox.render_object_linked",
+          "renderer.object_created",
+          "sandbox.render_object_linked",
+          "renderer.object_created",
+          "sandbox.render_object_linked",
+          "renderer.object_created",
+          "sandbox.render_object_linked",
+          "renderer.object_created",
+          "sandbox.render_object_linked",
+          "renderer.object_created",
+          "sandbox.render_object_linked",
+          "renderer.object_created",
+          "sandbox.render_object_linked",
+          "renderer.object_created",
+          "sandbox.render_object_linked",
+          "renderer.object_created",
+          "sandbox.render_object_linked",
+          "input.action",
+          "input.action",
+          "input.action"
+        ]
+      },
+      "tabAndFilter": {
+        "tab": "rules",
+        "filter": "gas",
+        "filteredTimelineCount": 8
+      },
+      "automation": [
+        {
+          "id": "entity-0",
+          "role": "campfire",
+          "x": 50,
+          "y": 50,
+          "resource": 0
+        },
+        {
+          "id": "entity-1",
+          "role": "resource-node",
+          "x": 24,
+          "y": 34,
+          "resource": 23.62492893948881
+        },
+        {
+          "id": "entity-2",
+          "role": "resource-node",
+          "x": 76,
+          "y": 36,
+          "resource": 21.61299541872153
+        },
+        {
+          "id": "entity-3",
+          "role": "resource-node",
+          "x": 22,
+          "y": 74,
+          "resource": 22.798148034482946
+        },
+        {
+          "id": "entity-4",
+          "role": "storage",
+          "x": 38,
+          "y": 56,
+          "resource": 0
+        },
+        {
+          "id": "entity-5",
+          "role": "workshop",
+          "x": 66,
+          "y": 56,
+          "resource": 0
+        },
+        {
+          "id": "entity-6",
+          "role": "tower",
+          "x": 72,
+          "y": 78,
+          "resource": 0
+        },
+        {
+          "id": "entity-7",
+          "role": "monster",
+          "x": 86,
+          "y": 64,
+          "resource": 0,
+          "threat": 0.18
+        },
+        {
+          "id": "entity-8",
+          "role": "worker",
+          "x": 32.60507537695315,
+          "y": 45.473433835937506,
+          "task": "gather",
+          "resource": 0,
+          "battery": 98.92499999999976
+        },
+        {
+          "id": "entity-9",
+          "role": "worker",
+          "x": 60.312335871593476,
+          "y": 48.32602181517657,
+          "task": "gather",
+          "resource": 0,
+          "battery": 98.92499999999976
+        },
+        {
+          "id": "entity-10",
+          "role": "worker",
+          "x": 39.994873266253755,
+          "y": 65.00256336687315,
+          "task": "gather",
+          "resource": 0,
+          "battery": 98.92499999999976
+        },
+        {
+          "id": "entity-11",
+          "role": "worker",
+          "x": 34.13745777266525,
+          "y": 51.458955052923514,
+          "task": "gather",
+          "resource": 0,
+          "battery": 98.92499999999976
+        },
+        {
+          "id": "entity-12",
+          "role": "worker",
+          "x": 58.87610516631556,
+          "y": 53.735462506316026,
+          "task": "gather",
+          "resource": 0,
+          "battery": 98.92499999999976
+        },
+        {
+          "id": "entity-13",
+          "role": "road",
+          "x": 31,
+          "y": 45
+        },
+        {
+          "id": "entity-14",
+          "role": "road",
+          "x": 57,
+          "y": 46
+        },
+        {
+          "id": "entity-15",
+          "role": "road",
+          "x": 30,
+          "y": 65
+        },
+        {
+          "id": "entity-16",
+          "role": "road",
+          "x": 44,
+          "y": 53
+        },
+        {
+          "id": "entity-17",
+          "role": "road",
+          "x": 58,
+          "y": 53
+        },
+        {
+          "id": "entity-18",
+          "role": "road",
+          "x": 68,
+          "y": 57
+        }
+      ],
+      "saveLoad": {
+        "savedTickBefore": 43,
+        "saveStatus": "saved tick 43",
+        "saveStoreKind": "file",
+        "tickAfterAdvance": 58,
+        "tickAfterLoad": 43,
+        "loadStatus": "loaded Tiny Camp Local · tick 43",
+        "selectionAfterLoad": null,
+        "slotsCount": 1
+      },
+      "coldStartReload": {
+        "tickAfterColdLoad": 43,
+        "loadStatus": "loaded Tiny Camp Local · tick 43",
+        "matchesSavedTick": true
+      }
+    },
+    "characterLab": {
+      "reset": {
+        "tick": 4,
+        "mode": "grounded",
+        "grounded": true,
+        "groundBodyId": "character-controller-lab.course.proving-ground",
+        "position": {
+          "x": 0,
+          "y": 0.833,
+          "z": 0
+        },
+        "velocity": {
+          "x": 0,
+          "y": -0.159,
+          "z": 0
+        },
+        "speedMs": 0,
+        "facingYaw": 0,
+        "queryCount": 1,
+        "slopeDeg": 0.001,
+        "timers": {
+          "coyoteMs": 120,
+          "jumpBufferMs": 0,
+          "diveMs": 0,
+          "recoveryMs": 0,
+          "staggerMs": 0
+        },
+        "contacts": 0,
+        "courseCount": 27,
+        "stateSignature": "[\"grounded\",true,[0.000014,1,0.000014],\"character-controller-lab.course.proving-ground\",\"character-controller-lab.course.proving-ground.collider\",[0,0,0],0,120,0,0,0,0,0,0,0,-1,-1,4]",
+        "camera": {
+          "yaw": 0.72,
+          "pitch": 0.38,
+          "distance": 8.4,
+          "renderedDistance": 8.4,
+          "occluded": false,
+          "eye": [5.144, 4.773, 5.865],
+          "target": [0, 1.658, 0]
+        },
+        "physicsImpl": "Rust",
+        "traceCount": 0,
+        "platforms": [
+          {
+            "id": "moving-platform",
+            "x": 10.309,
+            "y": 1.154
+          },
+          {
+            "id": "elevator-platform",
+            "x": 14,
+            "y": 2.232
+          }
+        ]
+      },
+      "freeRun": {
+        "tick": 34,
+        "mode": "grounded",
+        "grounded": true,
+        "groundBodyId": "character-controller-lab.course.proving-ground",
+        "position": {
+          "x": 0.138,
+          "y": 0.82,
+          "z": -2.109
+        },
+        "velocity": {
+          "x": 0.325,
+          "y": 0,
+          "z": -4.969
+        },
+        "speedMs": 4.98,
+        "facingYaw": 3.076,
+        "queryCount": 2,
+        "slopeDeg": 0,
+        "timers": {
+          "coyoteMs": 120,
+          "jumpBufferMs": 0,
+          "diveMs": 0,
+          "recoveryMs": 0,
+          "staggerMs": 0
+        },
+        "contacts": 0,
+        "courseCount": 27,
+        "stateSignature": "[\"grounded\",true,[0,1,0],\"character-controller-lab.course.proving-ground\",\"character-controller-lab.course.proving-ground.collider\",[0,0,0],3.076194,120,0,0,0,0,0,0,0,-1,-1,34]",
+        "camera": {
+          "yaw": 0.72,
+          "pitch": 0.38,
+          "distance": 8.4,
+          "renderedDistance": 8.4,
+          "occluded": false,
+          "eye": [5.255, 4.756, 4.17],
+          "target": [0.111, 1.64, -1.694]
+        },
+        "physicsImpl": "Rust",
+        "traceCount": 0,
+        "platforms": [
+          {
+            "id": "moving-platform",
+            "x": 11.109,
+            "y": 1.184
+          },
+          {
+            "id": "elevator-platform",
+            "x": 14,
+            "y": 2.826
+          }
+        ]
+      },
+      "jumpStart": {
+        "tick": 42,
+        "mode": "airborne",
+        "grounded": false,
+        "groundBodyId": null,
+        "position": {
+          "x": 0.077,
+          "y": 1.613,
+          "z": -2.665
+        },
+        "velocity": {
+          "x": -1.031,
+          "y": 5.139,
+          "z": -3.466
+        },
+        "speedMs": 3.616,
+        "facingYaw": -2.422,
+        "queryCount": 3,
+        "slopeDeg": null,
+        "timers": {
+          "coyoteMs": 0,
+          "jumpBufferMs": 0,
+          "diveMs": 0,
+          "recoveryMs": 0,
+          "staggerMs": 0
+        },
+        "contacts": 0,
+        "courseCount": 27,
+        "stateSignature": "[\"airborne\",false,[0.000008,1,0.000001],null,null,[0,0,0],-2.421593,0,0,33.333333,0,0,0,0,116.666667,35,-1,42]",
+        "camera": {
+          "yaw": 0.72,
+          "pitch": 0.38,
+          "distance": 8.4,
+          "renderedDistance": 8.4,
+          "occluded": false,
+          "eye": [5.254, 5.183, 3.547],
+          "target": [0.11, 2.067, -2.318]
+        },
+        "physicsImpl": "Rust",
+        "traceCount": 4,
+        "platforms": [
+          {
+            "id": "moving-platform",
+            "x": 11.311,
+            "y": 1.192
+          },
+          {
+            "id": "elevator-platform",
+            "x": 14,
+            "y": 2.971
+          }
+        ]
+      },
+      "dive": {
+        "tick": 54,
+        "mode": "diving",
+        "grounded": false,
+        "groundBodyId": null,
+        "position": {
+          "x": -1.336,
+          "y": 2.633,
+          "z": -4.613
+        },
+        "velocity": {
+          "x": -5.363,
+          "y": 3.403,
+          "z": -7.373
+        },
+        "speedMs": 9.117,
+        "facingYaw": -2.422,
+        "queryCount": 2,
+        "slopeDeg": null,
+        "timers": {
+          "coyoteMs": 0,
+          "jumpBufferMs": 0,
+          "diveMs": 117,
+          "recoveryMs": 0,
+          "staggerMs": 0
+        },
+        "contacts": 0,
+        "courseCount": 27,
+        "stateSignature": "[\"diving\",false,[0.000008,1,0.000001],null,null,[0,0,0],-2.421593,0,0,0,116.666667,536.666667,0,0,316.666667,35,43,54]",
+        "camera": {
+          "yaw": 0.72,
+          "pitch": 0.38,
+          "distance": 8.4,
+          "renderedDistance": 8.4,
+          "occluded": false,
+          "eye": [4.284, 6.2, 1.94],
+          "target": [-0.86, 3.084, -3.925]
+        },
+        "physicsImpl": "Rust",
+        "traceCount": 5,
+        "platforms": [
+          {
+            "id": "moving-platform",
+            "x": 11.601,
+            "y": 1.203
+          },
+          {
+            "id": "elevator-platform",
+            "x": 14,
+            "y": 3.171
+          }
+        ]
+      },
+      "afterLand": {
+        "tick": 154,
+        "mode": "grounded",
+        "grounded": true,
+        "groundBodyId": "character-controller-lab.course.step-medium",
+        "position": {
+          "x": -3.444,
+          "y": 1.287,
+          "z": -7.511
+        },
+        "velocity": {
+          "x": 0,
+          "y": -0.002,
+          "z": 0.003
+        },
+        "speedMs": 0.003,
+        "facingYaw": -2.422,
+        "queryCount": 1,
+        "slopeDeg": 30.924,
+        "timers": {
+          "coyoteMs": 120,
+          "jumpBufferMs": 0,
+          "diveMs": 0,
+          "recoveryMs": 0,
+          "staggerMs": 0
+        },
+        "contacts": 0,
+        "courseCount": 27,
+        "stateSignature": "[\"grounded\",true,[0,0.857847,0.513905],\"character-controller-lab.course.step-medium\",\"character-controller-lab.course.step-medium.collider\",[0,0,0],-2.421593,120,0,0,0,0,0,0,0,35,43,154]",
+        "camera": {
+          "yaw": 0.72,
+          "pitch": 0.38,
+          "distance": 8.4,
+          "renderedDistance": 8.4,
+          "occluded": false,
+          "eye": [1.699, 5.223, -1.646],
+          "target": [-3.444, 2.107, -7.511]
+        },
+        "physicsImpl": "Rust",
+        "traceCount": 7,
+        "platforms": [
+          {
+            "id": "moving-platform",
+            "x": 12.9,
+            "y": 1.286
+          },
+          {
+            "id": "elevator-platform",
+            "x": 14,
+            "y": 3.621
+          }
+        ]
+      },
+      "floorOcclusion": {
+        "yaw": 0.72,
+        "pitch": -0.35,
+        "distance": 8.4,
+        "renderedDistance": 4.459,
+        "occluded": true,
+        "eye": [2.762, 0.28, 3.149],
+        "target": [0, 1.659, 0]
+      },
+      "slopeClimb": {
+        "tick": 201,
+        "mode": "grounded",
+        "grounded": true,
+        "groundBodyId": "character-controller-lab.course.walkable-slope",
+        "position": {
+          "x": -10.398,
+          "y": 1.625,
+          "z": -0.76
+        },
+        "velocity": {
+          "x": -3.366,
+          "y": 1.229,
+          "z": 3.41
+        },
+        "speedMs": 4.791,
+        "facingYaw": -0.851,
+        "queryCount": 2,
+        "slopeDeg": 20.056,
+        "timers": {
+          "coyoteMs": 120,
+          "jumpBufferMs": 0,
+          "diveMs": 0,
+          "recoveryMs": 0,
+          "staggerMs": 0
+        },
+        "contacts": 0,
+        "courseCount": 27,
+        "stateSignature": "[\"grounded\",true,[0.342942,0.939357,0.000006],\"character-controller-lab.course.walkable-slope\",\"character-controller-lab.course.walkable-slope.collider\",[0,0,0],-0.850796,120,0,0,0,0,0,0,0,-1,-1,201]",
+        "camera": {
+          "yaw": 0.72,
+          "pitch": -0.35,
+          "distance": 8.4,
+          "renderedDistance": 5.851,
+          "occluded": true,
+          "eye": [-6.488, 0.334, 3.084],
+          "target": [-10.112, 2.34, -1.048]
+        },
+        "physicsImpl": "Rust",
+        "traceCount": 4,
+        "platforms": [
+          {
+            "id": "moving-platform",
+            "x": 12.62,
+            "y": 1.312
+          },
+          {
+            "id": "elevator-platform",
+            "x": 14,
+            "y": 3.006
+          }
+        ]
+      },
+      "coyoteGap": {
+        "tick": 211,
+        "mode": "grounded",
+        "grounded": true,
+        "groundBodyId": "character-controller-lab.course.coyote-launch",
+        "position": {
+          "x": 3.7,
+          "y": 3.223,
+          "z": -10.2
+        },
+        "velocity": {
+          "x": 0,
+          "y": -0.159,
+          "z": 0
+        },
+        "speedMs": 0,
+        "facingYaw": 0,
+        "queryCount": 1,
+        "slopeDeg": 0,
+        "timers": {
+          "coyoteMs": 120,
+          "jumpBufferMs": 0,
+          "diveMs": 0,
+          "recoveryMs": 0,
+          "staggerMs": 0
+        },
+        "contacts": 0,
+        "courseCount": 27,
+        "stateSignature": "[\"grounded\",true,[-0.000001,1,0],\"character-controller-lab.course.coyote-launch\",\"character-controller-lab.course.coyote-launch.collider\",[0,0,0],0,120,0,0,0,0,0,0,0,-1,-1,211]",
+        "camera": {
+          "yaw": 0.72,
+          "pitch": -0.35,
+          "distance": 8.4,
+          "renderedDistance": 8.4,
+          "occluded": false,
+          "eye": [8.903, 1.17, -4.268],
+          "target": [3.7, 4.05, -10.2]
+        },
+        "physicsImpl": "Rust",
+        "traceCount": 0,
+        "platforms": [
+          {
+            "id": "moving-platform",
+            "x": 12.487,
+            "y": 1.316
+          },
+          {
+            "id": "elevator-platform",
+            "x": 14,
+            "y": 2.826
+          }
+        ]
+      },
+      "platformStart": {
+        "tick": 212,
+        "mode": "grounded",
+        "grounded": true,
+        "groundBodyId": "character-controller-lab.course.proving-ground",
+        "position": {
+          "x": 7.4,
+          "y": 0.838,
+          "z": 1.2
+        },
+        "velocity": {
+          "x": 0,
+          "y": -0.159,
+          "z": 0
+        },
+        "speedMs": 0,
+        "facingYaw": 0,
+        "queryCount": 1,
+        "slopeDeg": 0,
+        "timers": {
+          "coyoteMs": 120,
+          "jumpBufferMs": 0,
+          "diveMs": 0,
+          "recoveryMs": 0,
+          "staggerMs": 0
+        },
+        "contacts": 0,
+        "courseCount": 27,
+        "stateSignature": "[\"grounded\",true,[0,1,0],\"character-controller-lab.course.proving-ground\",\"character-controller-lab.course.proving-ground.collider\",[0,0,0],0,120,0,0,0,0,0,0,0,-1,-1,212]",
+        "camera": {
+          "yaw": 0.72,
+          "pitch": -0.35,
+          "distance": 8.4,
+          "renderedDistance": 4.46,
+          "occluded": true,
+          "eye": [10.163, 0.28, 4.35],
+          "target": [7.4, 1.66, 1.2]
+        },
+        "physicsImpl": "Rust",
+        "traceCount": 0,
+        "platforms": [
+          {
+            "id": "moving-platform",
+            "x": 12.472,
+            "y": 1.316
+          },
+          {
+            "id": "elevator-platform",
+            "x": 14,
+            "y": 2.808
+          }
+        ]
+      },
+      "platformStation": {
+        "tick": 232,
+        "mode": "grounded",
+        "grounded": true,
+        "groundBodyId": "character-controller-lab.course.proving-ground",
+        "position": {
+          "x": 7.4,
+          "y": 0.82,
+          "z": 1.2
+        },
+        "velocity": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "speedMs": 0,
+        "facingYaw": 0,
+        "queryCount": 1,
+        "slopeDeg": 0,
+        "timers": {
+          "coyoteMs": 120,
+          "jumpBufferMs": 0,
+          "diveMs": 0,
+          "recoveryMs": 0,
+          "staggerMs": 0
+        },
+        "contacts": 0,
+        "courseCount": 27,
+        "stateSignature": "[\"grounded\",true,[-0.000002,1,0],\"character-controller-lab.course.proving-ground\",\"character-controller-lab.course.proving-ground.collider\",[0,0,0],0,120,0,0,0,0,0,0,0,-1,-1,232]",
+        "camera": {
+          "yaw": 0.72,
+          "pitch": -0.35,
+          "distance": 8.4,
+          "renderedDistance": 4.407,
+          "occluded": true,
+          "eye": [10.13, 0.28, 4.312],
+          "target": [7.4, 1.641, 1.2]
+        },
+        "physicsImpl": "Rust",
+        "traceCount": 0,
+        "platforms": [
+          {
+            "id": "moving-platform",
+            "x": 12.133,
+            "y": 1.323
+          },
+          {
+            "id": "elevator-platform",
+            "x": 14,
+            "y": 2.416
+          }
+        ]
+      },
+      "staggered": {
+        "tick": 237,
+        "mode": "staggered",
+        "grounded": true,
+        "groundBodyId": "character-controller-lab.course.proving-ground",
+        "position": {
+          "x": -4.6,
+          "y": 0.831,
+          "z": 11.8
+        },
+        "velocity": {
+          "x": 0,
+          "y": -0.159,
+          "z": 0
+        },
+        "speedMs": 0,
+        "facingYaw": 0,
+        "queryCount": 1,
+        "slopeDeg": 0.001,
+        "timers": {
+          "coyoteMs": 120,
+          "jumpBufferMs": 0,
+          "diveMs": 0,
+          "recoveryMs": 0,
+          "staggerMs": 553
+        },
+        "contacts": 0,
+        "courseCount": 27,
+        "stateSignature": "[\"staggered\",true,[-0.000015,1,0.000008],\"character-controller-lab.course.proving-ground\",\"character-controller-lab.course.proving-ground.collider\",[0,0,0],0,120,0,0,0,0,0,553.333333,0,-1,-1,237]",
+        "camera": {
+          "yaw": 0.72,
+          "pitch": -0.35,
+          "distance": 8.4,
+          "renderedDistance": 4.451,
+          "occluded": true,
+          "eye": [-1.843, 0.28, 14.943],
+          "target": [-4.6, 1.657, 11.8]
+        },
+        "physicsImpl": "Rust",
+        "traceCount": 1,
+        "platforms": [
+          {
+            "id": "moving-platform",
+            "x": 12.036,
+            "y": 1.324
+          },
+          {
+            "id": "elevator-platform",
+            "x": 14,
+            "y": 2.315
+          }
+        ]
+      },
+      "afterImpulse": {
+        "tick": 247,
+        "mode": "staggered",
+        "grounded": false,
+        "groundBodyId": null,
+        "position": {
+          "x": -5.69,
+          "y": 1.247,
+          "z": 12.163
+        },
+        "velocity": {
+          "x": -5.43,
+          "y": 1.408,
+          "z": 1.81
+        },
+        "speedMs": 5.724,
+        "facingYaw": 0,
+        "queryCount": 1,
+        "slopeDeg": null,
+        "timers": {
+          "coyoteMs": 0,
+          "jumpBufferMs": 0,
+          "diveMs": 0,
+          "recoveryMs": 0,
+          "staggerMs": 387
+        },
+        "contacts": 0,
+        "courseCount": 27,
+        "stateSignature": "[\"staggered\",false,[-0.000015,1,0.000008],null,null,[0,0,0],0,0,0,0,0,0,0,386.666667,166.666667,-1,-1,247]",
+        "camera": {
+          "yaw": 0.72,
+          "pitch": -0.35,
+          "distance": 8.4,
+          "renderedDistance": 4.71,
+          "occluded": true,
+          "eye": [-2.343, 0.303, 15.347],
+          "target": [-5.26, 1.918, 12.02]
+        },
+        "physicsImpl": "Rust",
+        "traceCount": 7,
+        "platforms": [
+          {
+            "id": "moving-platform",
+            "x": 11.827,
+            "y": 1.326
+          },
+          {
+            "id": "elevator-platform",
+            "x": 14,
+            "y": 2.11
+          }
+        ]
+      },
+      "cameraOrbit": {
+        "yaw": 0,
+        "pitch": -0.35,
+        "distance": 11.556,
+        "renderedDistance": 4.459,
+        "occluded": true,
+        "eye": [-4.6, 0.28, 15.988],
+        "target": [-4.6, 1.659, 11.8]
+      },
+      "blur": {
+        "tick": 253,
+        "mode": "grounded",
+        "grounded": true,
+        "groundBodyId": "character-controller-lab.course.proving-ground",
+        "position": {
+          "x": 0,
+          "y": 0.833,
+          "z": 0
+        },
+        "velocity": {
+          "x": 0,
+          "y": -0.159,
+          "z": 0
+        },
+        "speedMs": 0,
+        "facingYaw": 0,
+        "queryCount": 1,
+        "slopeDeg": 0.001,
+        "timers": {
+          "coyoteMs": 120,
+          "jumpBufferMs": 0,
+          "diveMs": 0,
+          "recoveryMs": 0,
+          "staggerMs": 0
+        },
+        "contacts": 0,
+        "courseCount": 27,
+        "stateSignature": "[\"grounded\",true,[0.000014,1,0.000014],\"character-controller-lab.course.proving-ground\",\"character-controller-lab.course.proving-ground.collider\",[0,0,0],0,120,0,0,0,0,0,0,0,-1,-1,253]",
+        "camera": {
+          "yaw": 0,
+          "pitch": -0.35,
+          "distance": 11.556,
+          "renderedDistance": 4.454,
+          "occluded": true,
+          "eye": [0, 0.28, 4.184],
+          "target": [0, 1.658, 0]
+        },
+        "physicsImpl": "Rust",
+        "traceCount": 0,
+        "platforms": [
+          {
+            "id": "moving-platform",
+            "x": 11.693,
+            "y": 1.328
+          },
+          {
+            "id": "elevator-platform",
+            "x": 14,
+            "y": 1.987
+          }
+        ]
+      },
+      "quickTap": {
+        "tick": 254,
+        "mode": "airborne",
+        "grounded": false,
+        "groundBodyId": null,
+        "position": {
+          "x": 0,
+          "y": 0.943,
+          "z": 0
+        },
+        "velocity": {
+          "x": 0,
+          "y": 6.372,
+          "z": 0
+        },
+        "speedMs": 0,
+        "facingYaw": 0,
+        "queryCount": 1,
+        "slopeDeg": 0,
+        "timers": {
+          "coyoteMs": 0,
+          "jumpBufferMs": 0,
+          "diveMs": 0,
+          "recoveryMs": 0,
+          "staggerMs": 0
+        },
+        "contacts": 0,
+        "courseCount": 27,
+        "stateSignature": "[\"airborne\",false,[0,1,0],null,null,[0,0,0],0,0,0,150,0,0,0,0,0,254,-1,254]",
+        "camera": {
+          "yaw": 0,
+          "pitch": -0.35,
+          "distance": 11.556,
+          "renderedDistance": 4.459,
+          "occluded": true,
+          "eye": [0, 0.28, 4.188],
+          "target": [0, 1.675, 0]
+        },
+        "physicsImpl": "Rust",
+        "traceCount": 2,
+        "platforms": [
+          {
+            "id": "moving-platform",
+            "x": 11.67,
+            "y": 1.328
+          },
+          {
+            "id": "elevator-platform",
+            "x": 14,
+            "y": 1.967
+          }
+        ]
+      }
+    }
+  }
+}

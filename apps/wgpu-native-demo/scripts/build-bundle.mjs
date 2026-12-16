@@ -6,7 +6,7 @@ import { build } from "vite";
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const appRoot = resolve(scriptDir, "..");
 const repoRoot = resolve(appRoot, "../..");
-const entryPoint = resolve(appRoot, "src/entry-native.ts");
+const entryPoint = resolve(appRoot, "native/ts/entry-native.ts");
 const outDir = resolve(appRoot, "dist");
 
 const tsconfigBase = JSON.parse(readFileSync(resolve(repoRoot, "tsconfig.base.json"), "utf8"));

@@ -13,6 +13,7 @@ import {
   WGPU_BUILTIN_MESH_ID,
   WGPU_CAMERA_STRIDE,
   WGPU_INSTANCE_STRIDE,
+  WGPU_ROUNDED_MESH_ID,
   type WgpuColorRgba,
   type WgpuMeshKind,
   type WgpuNativeHostBridge,
@@ -29,6 +30,8 @@ const SUPPORTED_OBJECT_TYPES = [
   "cube",
   "pillar",
   "plane",
+  "sphere",
+  "capsule",
   "container",
   "group",
   "debug.square"
@@ -144,10 +147,8 @@ export function createWgpuRenderer(options: WgpuRendererOptions): WgpuRendererAd
         meshKind: props.meshId === WGPU_BUILTIN_MESH_ID ? resolveMeshKind(type, props) : "mesh"
       };
     }
-    return {
-      meshId: WGPU_BUILTIN_MESH_ID,
-      meshKind: resolveMeshKind(type, props)
-    };
+    const meshKind = resolveMeshKind(type, props);
+    return { meshId: builtinMeshId(meshKind), meshKind };
   };
 
   const nativeApi: WgpuRendererNative = {
@@ -174,7 +175,7 @@ export function createWgpuRenderer(options: WgpuRendererOptions): WgpuRendererAd
         nextMeshId = options.meshRegistry.requireMeshId(target.assetId);
         nextMeshKind ??= "mesh";
       } else if (nextMeshId === undefined) {
-        nextMeshId = WGPU_BUILTIN_MESH_ID;
+        nextMeshId = builtinMeshId(nextMeshKind);
       }
       store.moveMesh(objectId, nextMeshId, nextMeshKind, nextAssetId);
       requestSubmit();
@@ -211,7 +212,12 @@ export function createWgpuRenderer(options: WgpuRendererOptions): WgpuRendererAd
               meshId: options.meshRegistry.requireMeshId(state.assetId),
               meshKind: state.meshKind ?? "mesh"
             }
-          : state;
+          : state.meshId === undefined &&
+              state.meshKind !== undefined &&
+              (builtinMeshId(state.meshKind) === WGPU_ROUNDED_MESH_ID ||
+                store.require(objectId).meshId === WGPU_ROUNDED_MESH_ID)
+            ? { ...state, meshId: builtinMeshId(state.meshKind) }
+            : state;
       store.applyState(objectId, resolvedState);
       requestSubmit();
     },
@@ -231,6 +237,24 @@ export function createWgpuRenderer(options: WgpuRendererOptions): WgpuRendererAd
     },
     setMaterialPreset(preset) {
       options.bridge()?.setMaterialPreset?.(preset);
+    },
+    setLighting(lighting) {
+      options.bridge()?.setLighting?.(lighting);
+    },
+    submitDrawList2d(drawList) {
+      options.bridge()?.submitDrawList2d?.(drawList);
+    },
+    submitAnimationPoses(poses) {
+      options.bridge()?.submitAnimationPoses?.(poses);
+    },
+    loadTextureBytes(assetId, bytes, textureOptions) {
+      return options.bridge()?.loadTextureBytes?.(assetId, bytes, textureOptions);
+    },
+    unloadTexture(assetId) {
+      options.bridge()?.unloadTexture?.(assetId);
+    },
+    frameStats() {
+      return options.bridge()?.getFrameStats?.();
     },
     hostInfo() {
       return options.bridge()?.getHostInfo?.();
@@ -431,13 +455,47 @@ function applyWgpuCommand(
 
 function resolveMeshKind(type: string, props: Record<string, unknown>): WgpuMeshKind {
   const propMesh = props.mesh;
-  if (propMesh === "cube" || propMesh === "pillar" || propMesh === "plane" || propMesh === "mesh") {
+  if (
+    propMesh === "cube" ||
+    propMesh === "pillar" ||
+    propMesh === "plane" ||
+    propMesh === "mesh" ||
+    propMesh === "sphere" ||
+    propMesh === "capsule"
+  ) {
     return propMesh;
   }
-  if (type === "pillar") return "pillar";
-  if (type === "plane") return "plane";
+  if (type === "pillar" || type === "plane" || type === "sphere" || type === "capsule") return type;
   if (type === "model") return "mesh";
   return "cube";
+}
+
+function builtinMeshId(kind: WgpuMeshKind | undefined): number {
+  return kind === "sphere" || kind === "capsule" ? WGPU_ROUNDED_MESH_ID : WGPU_BUILTIN_MESH_ID;
+}
+
+function parseHexColor(raw: string, alphaOverride: number | undefined): WgpuColorRgba | undefined {
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith("#")) return undefined;
+  const hex = trimmed.slice(1);
+  if (hex.length === 3 || hex.length === 4) {
+    const r = Number.parseInt(hex[0]! + hex[0]!, 16);
+    const g = Number.parseInt(hex[1]! + hex[1]!, 16);
+    const b = Number.parseInt(hex[2]! + hex[2]!, 16);
+    const a =
+      hex.length === 4 ? Number.parseInt(hex[3]! + hex[3]!, 16) / 255 : (alphaOverride ?? 1);
+    if (Number.isNaN(r) || Number.isNaN(g) || Number.isNaN(b) || Number.isNaN(a)) return undefined;
+    return [r / 255, g / 255, b / 255, a];
+  }
+  if (hex.length === 6 || hex.length === 8) {
+    const r = Number.parseInt(hex.slice(0, 2), 16);
+    const g = Number.parseInt(hex.slice(2, 4), 16);
+    const b = Number.parseInt(hex.slice(4, 6), 16);
+    const a = hex.length === 8 ? Number.parseInt(hex.slice(6, 8), 16) / 255 : (alphaOverride ?? 1);
+    if (Number.isNaN(r) || Number.isNaN(g) || Number.isNaN(b) || Number.isNaN(a)) return undefined;
+    return [r / 255, g / 255, b / 255, a];
+  }
+  return undefined;
 }
 
 function resolveColor(
@@ -454,6 +512,10 @@ function resolveColor(
   ) {
     const a = typeof raw[3] === "number" ? raw[3] : (alphaOverride ?? 1);
     return [raw[0], raw[1], raw[2], a];
+  }
+  if (typeof raw === "string") {
+    const parsed = parseHexColor(raw, alphaOverride);
+    if (parsed) return parsed;
   }
   if (typeof raw === "number" && Number.isFinite(raw)) {
     const hex = Math.trunc(raw) >>> 0;

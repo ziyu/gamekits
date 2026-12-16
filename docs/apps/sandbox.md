@@ -14,7 +14,7 @@ Sandbox 的演示设计必须优先易懂：基础概念应该像普通小型游
 
 ## 多场景验证台
 
-Sandbox 外壳只负责场景发现、选择、懒加载、启动状态和错误边界，不持有 gameplay world、模块 handle 或第三方 runtime。场景通过独立入口装配自己的 App Host、profile、DataRegistry、World、GameRuntime、UI 和 dispose 生命周期；切换场景等价于退出当前小型应用并启动另一个应用，不能复用上一场景的可变运行态。
+Sandbox 外壳负责场景发现、选择、懒加载、启动状态和错误边界。场景工厂提供未启动的 App Host、业务状态和资源释放回调。窗口会话驱动器完成启动与切换，等待旧会话的服务和独占 World 释放后再创建新会话。场景之间不共享可变玩法状态。
 
 这一结构用于隔离验证条件，避免为了测试一个模块而被另一个大型演示的业务状态干扰。它也约束后续扩展：
 
@@ -22,13 +22,15 @@ Sandbox 外壳只负责场景发现、选择、懒加载、启动状态和错误
 - 场景目录可以包含自己的 DataPack、组件、game module、表现和测试，但游戏特有概念不能上推到通用 package。
 - 场景必须通过 package 公共协议和标准 GameModule/App Host 装配能力，不能复制底层 runtime 或绕开 core。
 - 原始 trace、服务状态和性能细节进入 GameKits DevTools；场景 UI 只展示玩家或测试者完成操作所需的目标、状态和结果。
-- 场景清单采用懒加载，未选择的场景不进入当前页面的启动与执行路径。
+- Web 与 Native 共享清单指定的应用根组件与八个场景的 TSX。场景目录和挂载表独立于宿主生成的窗口入口。
 - 场景选择可由外壳导航和稳定的 `scene` URL 参数表达，便于自动化测试、问题复现和直接分享。
+
+`corepack pnpm dev:sandbox` 启动 NSH Web 开发表面，端口为 5173。`corepack pnpm --filter sandbox build` 将静态站点生成至 `apps/sandbox/dist`。原 Web 对照从固定提交构建，宿主、资源及 profile 装配边界见 [ADR 0073](../adr/0073-shared-nsh-sandbox-entry.md)。
 
 ## 场景：Character Controller Lab
 
 Character Controller Lab 是 `@gamekits/character-controller` 的可玩集成测试场，不承担通用 Physics 查询、掉落物或多人预测演示。
-它使用 Sandbox 的独立惰性场景入口，通过 Three Driver 创建视觉 runtime，并以真实 Rapier3D PhysicsScene 驱动一个动态 capsule。
+场景以同一 NSH 入口在 Web 与 Native 运行，共用课程、角色尺寸和标牌定义，由目标 profile 提供 wgpu 绘制端口。
 角色每个 fixed tick 都走公共 `compileCharacterMotorDefinition → observeCharacterEnvironment → stepCharacterMotor → PhysicsScene`
 路径；场景不能直接设置 native Rapier velocity，也不能复制 coyote、jump buffer、dive、stagger 或 recovery 状态机。
 
@@ -52,6 +54,9 @@ dispose 后只允许保留无 trace/contact 的终态快照。
 综合场地元素、公共 query、高刷新率 presentation 到 fixed tick 的离散输入保留、jump/dive sequence 去重、stagger/recovery、
 external impulse 与 dispose 清理。Physics 3D Lab 仍保留通用
 Physics facade 和 controller course fixture；两者互为补充，不能通过共享 app-local timer 或 native controller 形成第二套实现。
+
+横移与升降平台的固定步进重放从 Motion Yard 地面出发。每个轨迹检查登台、连续支撑、相对漂移、平台速度、主动离台和回到园区地面。
+平台位移和支撑计数都从公共 Physics 与 motor snapshot 读取。
 
 ## 场景：Projectile Combat Field
 
@@ -463,9 +468,11 @@ Sandbox 必须有一套长期维护的长链路集成测试，用来证明 Tiny 
 
 Combat 的公共职责、协议与 adapter 边界以 [`../modules/combat.md`](../modules/combat.md) 为准。训练场只拥有场景布局、测试对象、按钮文案和视觉表现等应用内容；任何可被其他游戏复用的交付、关系判定、物理查询、projectile 生命周期或 trace 能力都必须留在对应 core/package。
 
+NSH Web 与 Native 运行同一控制台、训练场 Canvas2D 绘制和 Combat Range App Host 配置，Rapier profile 分别提供 WASM 与 Rust 求解器。
+
 ## 场景：Audio Lab
 
-`Audio Lab` 是 Game Audio 的独立听觉验证场景。它通过独立 App Host 组合 Phaser Driver、AssetManager 和 GameAudio，直接使用 `audio.music`、`audio.sfx`、`audio.dialogue`、`audio.mix` 与 `audio.spatial` 公共领域 API，不允许直接调用 Phaser Sound 或创建平行的 Web Audio 播放器。
+`Audio Lab` 是 Game Audio 的独立听觉验证场景。独立 App Host 组合 AssetManager 和 GameAudio。旧 Web 通过 Phaser Driver 接入，NSH 使用 Web Audio 或共享原生 PCM backend。两套页面都通过 `audio.music`、`audio.sfx`、`audio.dialogue`、`audio.mix` 与 `audio.spatial` 操作同一套场景控制器。
 
 场景必须让测试者能实际听见并观察以下差异：
 
@@ -476,7 +483,7 @@ Combat 的公共职责、协议与 adapter 边界以 [`../modules/combat.md`](..
 - Spatial：保留恒定增益左右声像与正前方距离衰减两个独立校准，再提供可拖动 Listener/Emitter 的二维组合场；二维场必须同时显示坐标、欧氏距离、方位角、pan、线性 gain 和 dB，明确标出 min/max distance，并使用独立连续测试音验证稳定 identity、持续 loop handle 和实时 transform 更新。
 - Lifecycle：浏览器用户手势 unlock、App Host tick、output suspend/resume、逻辑 playback instance、native playback count、事件与 diagnostics。
 
-测试台使用场景本地、确定性生成的短 WAV fixture，经 AssetManager 和 Phaser asset loader 进入同一个 Driver runtime。fixture 只用于离线验证资源加载、分类控制器和 Backend 执行链，不进入通用 package，也不替代真实游戏的音频内容生产。页面必须明确标注合成的 radio line，避免把测试音误认为正式对白资产。
+测试台使用场景本地、确定性生成的 14 项短 WAV，通过 AssetManager 交给各 profile 的 backend。NSH 构建从原生成器打包 PCM，加载时校验字节长度和 SHA-256。合成 radio line 在页面中明确标注。
 
 Audio Lab 的 UI 是低频测试控制台：每个按钮必须对应一个明确的公共 API 行为；当前 Music/Dialogue 状态、SFX 统计、Bus effective volume、Spatial pan/距离/衰减读数、逻辑/原生实例数和最近 lifecycle/diagnostic 必须同时可见。完整原始对象仍不得泄漏到 UI。
 
@@ -484,7 +491,7 @@ Audio 的公共职责、领域 API 与 Backend 边界以 [`../modules/audio.md`]
 
 ## 场景：Animator Lab
 
-`Animator Lab` 是 Animator Core 与真实 Renderer Driver 的独立表现验证场景。它通过独立 App Host 组合 DataRegistry、Asset、Phaser Driver、Renderer、标准 Animator GameModule 和 DevTools；测试者只通过 Animator Handle 修改语义参数、提交 one-shot 或同步 Gameplay Phase，不能直接调用 Phaser Animation 或在 UI 中维护平行动画状态机。
+`Animator Lab` 是 Animator Core 与真实 Renderer Driver 的独立表现验证场景。独立 App Host 组合 DataRegistry、Asset、Renderer、标准 Animator GameModule 和 DevTools。旧 Web 选择 Phaser，NSH 选择 WGPU 的 2D renderer。测试者只通过 Animator Handle 修改语义参数、提交 one-shot 或同步 Gameplay Phase。
 
 场景使用一个含 `body` 与 `action` 两个 RenderNode 的复合 RenderObject，让不同 Animator layer 绑定到不同节点，并覆盖以下可观察行为：
 
@@ -495,7 +502,7 @@ Audio 的公共职责、领域 API 与 Backend 边界以 [`../modules/audio.md`]
 - Gameplay Phase：按指定进度恢复 authority phase，验证 phase mapping、normalized time、seek frame、取消以及 graph 重新接管。
 - Reset/lifecycle：generation reset 清理 phase、one-shot queue、marker 视图与参数；场景退出时依次解绑 controller、销毁 RenderObject 并释放 Host/Driver runtime。
 
-场景本地使用确定性生成的 spritesheet fixture，经 `asset.definition` 和 Phaser asset loader 进入 Driver 持有的同一个 runtime。fixture、Signal Runner 造型、自动检查序列和控制面板都属于 Sandbox 内容，不进入 Animator 或 Renderer 公共包。主面板只展示完成验证所需的当前 layer、clip、marker 和有界 trace 摘要；完整 Driver、Asset、Renderer、GameRuntime 与 Animator 状态仍由标准 DevTools 数据源提供。
+场景本地确定性生成的 13 格图集经 `asset.definition` 加载到当前 Driver。Signal Runner 图集、自动检查序列和控制面板归 Sandbox。主面板显示当前 layer、clip、marker 和有界 trace 摘要，标准 DevTools 数据源提供完整状态。
 
 Animator 的公共职责、层/one-shot/phase 协议与 Driver 边界以 [`../modules/animator.md`](../modules/animator.md) 为准。Animator Lab 的 headless 测试必须覆盖同一份 DataPack 的 graph、排队/打断、marker、phase seek 和 generation reset；浏览器 smoke test 另外证明真实 Phaser adapter 能把公共 playback frame 应用到两个 RenderNode。
 
@@ -571,4 +578,4 @@ Navigation Lab 的地形和玩法语义属于 Sandbox。对于需要比较相同
 - Sandbox 内容按 Tiny Camp 真实业务概念组织，但不要把 Worker、Campfire、Monster、Recipe 等演示概念写入核心模块文档或公共 API。
 - Sandbox UI 只消费 snapshot、diagnostics 和低频状态；当前 selection、follow target、inspector tab、timeline filter 和 save/load 按钮状态属于 workbench state，不写入 GameRuntime 或普通进度存档。
 - 场景点击、confirm、camera action 都通过 Input action/scope 进入系统，不绕过 Input 直接改玩法状态。点击空白应明确清空 selection，而不是触发默认兜底选中。
-- 交互 UI 使用 React 或 DOM builder + `textContent`，不要用 `innerHTML` 拼接按钮、Inspector、Modal、Tip 或场景对象卡片。
+- 交互界面通过共享 NSH TSX 控件呈现。平台资源、窗口、输入、剪贴板与导出通过宿主 profile 提供。

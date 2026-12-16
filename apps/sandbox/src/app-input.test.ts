@@ -5,7 +5,6 @@ import {
   SANDBOX_SCENE_CLICK_ACTION_ID,
   type SandboxInputContext
 } from "./app-input";
-import type { SandboxUiHandles } from "./ui/render-sandbox";
 
 describe("sandbox input", () => {
   it("routes viewport primary clicks through the scene click action", () => {
@@ -38,48 +37,24 @@ describe("sandbox input", () => {
   });
 });
 
-function createFakeUi(): SandboxUiHandles {
+function createFakeUi(): SandboxInputContext["ui"] {
   const element = createFakeElement();
-  const divElement = element as unknown as HTMLDivElement;
   return {
-    root: element,
-    reactRoot: {} as SandboxUiHandles["reactRoot"],
     uiRuntime: {
       setFocus: () => undefined
-    } as unknown as SandboxUiHandles["uiRuntime"],
+    },
     stage: {
       ...element,
       contains: (node: Node) => node === element,
       getBoundingClientRect: () => ({ width: 100, height: 100, left: 0, top: 0 })
-    } as unknown as SandboxUiHandles["stage"],
-    devtoolsRoot: element,
+    } as unknown as HTMLElement,
     rendererRoot: {
       ...element,
       focus: () => undefined,
       getBoundingClientRect: () => ({ width: 100, height: 100, left: 0, top: 0 })
-    } as unknown as SandboxUiHandles["rendererRoot"],
-    threePreviewRoot: element as HTMLDivElement,
-    sceneOverlay: element,
-    status: divElement,
-    objectiveLabel: element,
-    objectiveStatus: element,
-    objectiveProgress: element,
-    objectiveProgressBar: element,
-    objectiveDetail: element,
-    entityCount: element,
-    tick: element,
-    modules: element,
-    systems: element,
+    } as unknown as HTMLElement,
     inputAction: createFakeElement(),
-    inputContext: createFakeElement(),
-    cameraPosition: element,
-    cameraZoom: element,
-    cameraMode: element,
-    selectedActor: element,
-    inspectorTabs: [],
-    inspectorBody: element,
-    timelineFilters: [],
-    timelineList: element
+    inputContext: createFakeElement()
   };
 }
 

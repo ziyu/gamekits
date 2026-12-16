@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SANDBOX_RENDER_SIZE, type SandboxSnapshot } from "./game";
+import { SANDBOX_RENDER_SIZE, type SandboxSnapshot } from "./scenes/tiny-camp/game";
 import { resolveSandboxSceneClickTarget } from "./scene-hit-test";
 
 describe("sandbox scene hit test", () => {

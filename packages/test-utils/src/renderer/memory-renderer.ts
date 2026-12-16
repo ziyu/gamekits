@@ -165,6 +165,45 @@ export function createMemoryRenderer(id = "memory-renderer"): MemoryRendererAdap
     },
     command(objectId, command) {
       const object = requireObject(objectId);
+      if (command.type === "target.state") {
+        const target = (
+          command.target === undefined ? object : requireNode(object, command.target)
+        ) as MemoryRenderObject | MemoryRenderNode;
+        const state = (command.args ?? {}) as {
+          transform?: RenderTransform;
+          alpha?: number;
+          visible?: boolean;
+          props?: Record<string, unknown>;
+        };
+        if (state.transform) {
+          const nextTransform: RenderTransform = { ...target.transform };
+          if (state.transform.position) {
+            nextTransform.position = {
+              ...nextTransform.position,
+              ...state.transform.position
+            };
+          }
+          if (state.transform.rotation) {
+            nextTransform.rotation = {
+              ...nextTransform.rotation,
+              ...state.transform.rotation
+            };
+          }
+          if (state.transform.scale) {
+            nextTransform.scale = {
+              ...nextTransform.scale,
+              ...state.transform.scale
+            };
+          }
+          target.transform = nextTransform;
+        }
+        if (state.alpha !== undefined) target.alpha = state.alpha;
+        if (state.visible !== undefined) target.visible = state.visible;
+        if (state.props) {
+          target.props = { ...target.props, ...state.props };
+        }
+        return;
+      }
       if (command.type !== "animation.play") {
         throw new Error(`Unsupported render command: ${command.type}`);
       }

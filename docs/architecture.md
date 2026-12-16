@@ -27,87 +27,97 @@ Core-first 不表示把第三方底层能力重写进 core。Room、matchmaker�
 
 ## 总体分层
 
+从底层向上看，基础协议支撑会话运行时与内容管理，各领域在其上定义稳定能力。业务使用这些能力，具体后端实现这些能力。两者都依赖协议，只有装配入口需要同时知道应用需求和目标实现。
+
 ```txt
-Game App
-  ↓
-App Host / Service Lifecycle
-  ↓
-Drivers / App Services
-  ↓
-Game Modules / DataPack
-  ↓
-Gameplay Framework
-  ↓
-Core Runtime
-  ↓
-Drivers / Adapters / Libraries
+                    应用定义、内容、场景、视图
+                             │ 声明需求
+                             ▼
+           目标装配入口（清单、profile、生成的宿主入口）
+                 │ 选择实现                 │ 组装服务
+                 ▼                          ▼
+        Driver / Adapter                 App Host
+                 │ 实现                     │ 提供服务、安装模块
+                 └──────→ 领域协议 ←─────── 游戏模块
+                             │
+                   运行时、内容与基础协议
 ```
+
+图中展示装配关系。源码依赖按[依赖方向](#依赖方向)检查，资源释放按[生命周期归属](#生命周期归属)检查。判断一个包的层次，先看它定义什么语义、持有什么状态以及替换哪项技术会迫使它变化。包名后缀、是否发布、是否用于测试都不能单独决定层次。
 
 ## 包结构
 
-长期包结构方向如下：
+以下按主要职责归类，包名省略 `@gamekits/`。一个包可以提供不同消费者使用的子路径，例如 `navigation-core/backend` 面向后端作者，`navigation-core/testing` 面向测试。子路径不另算一层。
 
-```txt
-packages/
-  app-host/
+### 基础协议
 
-  core/
-  event-bus/
-  game-runtime/
-  world/
-  world-koota/
+- `core` 提供错误、Result、时钟、随机数、注册表与 GameModule 基础约定。
+- `event-bus` 提供事件分发和订阅。订阅者负责解绑。
+- `world` 定义实体、组件、查询和可选的检查点协议，隔离具体 ECS。
 
-  renderer-core/
-  renderer-phaser/
+### 运行时与内容基础
 
-  input-core/
-  input-dom/
-  input-tauri/
+- `game-runtime` 借用 World，组织时钟、系统、事件与 GameModule 的安装、推进和清理。
+- `data` 负责 DataType、DataPack、引用、校验、来源追踪与定义发布。
+- `asset` 管理资源请求、缓存、作用域、预算和释放，将实际读取、解码与后端上传委托给 loader。
 
-  camera-core/
+### 应用服务与跨模块协议
 
-  physics-core/
-  character-controller/
-  physics-rapier2d/
-  physics-rapier3d/
-  physics-matter/
+- `platform-core` 定义平台服务、权限、能力查询、文件、路径、存储与窗口操作。
+- `driver-core` 定义外部运行时生命周期、能力、适配器集合与 Driver 注册表。
+- `renderer-core` 定义 RenderObject、RenderNode、RenderCommand 和渲染适配器。
+- `input-core` 归一化输入，按 Action、Context 和 Scope 路由。
+- `ui-core` 管理面板、窗口、命令、焦点和 UI 快照，不规定组件树与样式。
+- `audio-core` 管理音乐、音效、对白、混音和播放实例，通过 `/backend` 对接输出。
+- `save` 管理存档信封、槽位、迁移、存储与会话贡献者，提供文件、键值与内存存储实现。
+- `multiplayer-core` 定义连接、命令、权威、复制、预测、回滚和会话桥接语义。
+- `devtools` 管理诊断数据源、追踪、性能采样、命令和面板投影。
 
-  combat/
-  ai-core/
-  navigation-core/
-  navigation-graph/
-  navigation-grid/
-  navigation-navmesh/
-  navigation-recast/
-  animator-core/
-  audio-core/
+### 游戏会话与玩法领域
 
-  platform-core/
-  platform-web/
-  platform-tauri/
+- `camera-core` 管理镜头状态、投影、控制器和 rig。驱动器将镜头状态同步到渲染后端。
+- `physics-core` 管理物理场景、命令、接触、查询、插值和预测，定义求解器接入协议。
+- `character-controller` 将角色意图和物理查询结果转换为运动状态与命令。
+- `navigation-core` 管理导航布局、请求、路径、路线场、修订、缓存、调度和 Handle。
+- `animator-core` 管理动画图、过渡、层和标记，通过 `/playback` 输出播放帧。
+- `tca` 负责触发、条件与动作规则。
+- `gas` 负责 Actor、能力、效果、Cue 和 Clue，复用 TCA 与 World。
+- `combat` 组合能力与物理事实，处理关系、命中、效果传递和弹体。
+- `ai-core` 负责感知、记忆、目标、任务、预算和追踪，通过协议使用物理与导航。
 
-  driver-core/
-  driver-phaser/
-  driver-three/
+### 具体实现层
 
-  data/
-  workspace/
-  asset/
-  tca/
-  gas/
-  multiplayer-core/
-  multiplayer-memory/
-  multiplayer-colyseus/
-  ui-core/
-  react-ui/
-  save/
-  save-indexeddb/
-  devtools/
-  devtools-ui/
-  test-utils/
-```
+这一层包含驱动、适配器、特定表示所需的内容实现和各 UI 技术栈。具体实现可以独立于某个第三方库，例如 NavMesh 的内容格式。不同后端可以共用同一格式，其他导航方式无需依赖它。
 
-说明：
+- `world-koota` 将 Koota 映射为 World 和检查点能力。
+- `platform-web`、`platform-tauri`、`platform-nsh` 分别对接浏览器、Tauri 与 NSH 的平台能力。
+- `input-dom` 提供 DOM 与浏览器手柄输入源。NSH 视口事件由 `nsh-ui/input` 对接。
+- `driver-phaser` 持有 Phaser 运行时，`renderer-phaser` 在它提供的 Scene 上实现渲染映射。
+- `driver-three` 持有 Three.js 渲染器和场景，提供资源、镜头与动画等适配器。
+- `driver-wgpu` 通过宿主桥接入绘制目标，提供渲染、镜头、资源和输入适配器。
+- `physics-rapier2d`、`physics-rapier3d` 分别接入二维和三维 Rapier，`physics-rapier-native` 映射注入的原生场景。
+- `navigation-graph`、`navigation-grid` 分别实现稀疏路线图与规则栅格后端。
+- `navigation-navmesh` 实现三角网格源数据、构建参数、区域标注和校验。`navigation-recast` 消费这些数据，负责烘焙、查询与原生资源。分工见 [Navigation](modules/navigation.md#navmesh-与-recast-backend)。
+- `save-indexeddb` 负责浏览器存档事务与修订冲突检查。
+- `multiplayer-memory` 实现进程内会话与消息回环，`multiplayer-colyseus` 对接 Colyseus 客户端与服务端。两者都实现多人后端协议。
+- 私有 `ui-kit` 提供默认主题，定义控件内容、会话、视口和诊断覆盖层的视图契约。普通窗口可独立使用控件，目标生成入口按能力清单绑定实现，原语类型随目标编译器解析。见 [ADR 0077](adr/0077-ui-kit-controls.md)。
+- `react-ui` 与 `nsh-ui` 分别提供 React 与 NSH 的控件、视图和交互绑定。`devtools-ui` 提供 React 工具界面，私有 NSH profile 装配窗口诊断覆盖层。
+
+### 应用组合层
+
+- `app-host` 将应用定义、profile、服务依赖和 GameModule 工厂组合为应用实例，负责配置、服务生命周期和诊断。目标入口选择具体实现，App Host 依据协议管理实例。
+- `apps/*` 持有业务定义、玩法、内容、交互、主题与应用专属表现。具体后端的演示或定制表现可以显式选择实现，依赖范围限于相应的集成代码。
+
+### 创作与测试工具
+
+- `workspace` 负责创作文件、目录、修订和冲突。`/browser`、`/node` 分别承载对应的 I/O。
+- `test-utils` 提供事件记录、内存夹具与协议一致性测试。各领域的 `/testing` 入口和测试探针不进入生产依赖图。
+
+### 工作区包之外的宿主与构建
+
+`scripts/nsh` 根据清单选择目标实现、权限与编译特性，生成窗口入口。`native/gamekits-nsh` 按需接入 `native/viewport-wgpu`、`native/gamekits-rapier`、`native/gamekits-audio` 和 Detour。前三个库各自负责绘制、求解和音频输出，不拥有 NSH 窗口。`apps/wgpu-native-demo/native` 是演示专属的 `gamekits-wgpu-host`，与共享插件分开维护。
+
+### 跨包约束
 
 - `@gamekits/fx` 不作为独立业务包规划；Effect 可作为 Asset/Data/Save/Platform/Editor 等基础设施包内部实现选择。
 - `@gamekits/animator-core` 只负责语义 Animator graph、controller、layer、transition、marker 和 playback snapshot；clip/mixer、粒子和 native object 仍由 Renderer Adapter / Driver 执行。它不把后端完整动画 API 包装进 Core。
@@ -122,51 +132,61 @@ packages/
 
 Sandbox 的长期演示设计见 `docs/apps/sandbox.md`。具体工作流状态、任务拆分和验收证据放在任务系统、PR 或 `docs/implementation/`。
 
+窗口应用提供根组件、清单和场景工厂。框架目标入口负责创建窗口、装配平台和按需提供视口、输入源、资源、物理、导航、音频、存档与导出。场景通过生成的 `@app/profile` 使用按清单选择的 `AppProfile.adapters` 工厂。共享业务不导入宿主 SDK、目标实现或插件句柄。应用可以自定义控件与绘制，扩展边界见 [UI 模块](modules/ui.md#共享视图与自定义表现)。入口和资源边界见 [ADR 0073](adr/0073-shared-nsh-sandbox-entry.md)。
+
+NSH 窗口信号经 `platform-nsh` 传入 `nsh-ui` 的会话驱动器。每个窗口统一调度活动会话的时钟和切换，`app-host` 独占服务生命周期并保持平台无关。见 [ADR 0075](adr/0075-nsh-session-lifecycle.md)。
+
+`fixtures/nsh-conformance` 独立验证 NSH 宿主。私有 `nsh-ui` 接受 profile 注入的视口，不选择游戏图形后端；NSH 与 wgpu 的可选接线见 [ADR 0068](adr/0068-optional-nsh-viewport.md)。
+
+NSH 原生物理通过独立的 `physics-rapier` feature 装配，`@gamekits/physics-core` 不反向依赖宿主或 Rust；边界见 [ADR 0069](adr/0069-native-rapier-scenes.md)。
+
 `apps/multiplayer-demo` 是 Multiplayer 的独立验证应用，用本地 Colyseus backend 跑通 host authority、client command、GameRuntime bridge 和可见 diagnostics。它不是 Sandbox 子面板，也不把 demo command 上推为 `multiplayer-core` 协议。
 
 `apps/multiplayer-outpost-siege-demo` 是全框架综合验证应用。它在 Room-owned server authority 下组合 App Host、Data/Asset、World、Physics、Combat、TCA/GAS、AI/Navigation、Multiplayer、Animator、Phaser Driver、Input/Camera/Renderer/Audio、React UI、Save、Platform 和 DevTools，验证数据驱动、实体化、物理化多人战斗以及完整资源、存档、诊断和负载链路。它与 Multiplayer Demo 的最小回归职责分离，玩法、Schema 和 app-specific orchestration 保持 app-local；其他 renderer/physics/navigation backend 变体继续由专属 Lab 和 conformance test 验证。
 
-真实游戏验证应用放在 `docs/apps/` 下维护长期设计。Abyss Delve 是当前计划的真实游戏验证应用，用常见肉鸽暗黑-like 设计验证完整框架组合，但它的职业、怪物、掉落、房间和 UI 概念不作为核心协议来源。
+`apps/multiplayer-physics-arena-demo` 验证三维多人权威模拟、预测和校正。`apps/wgpu-native-demo` 验证独立原生宿主与 WGPU Driver 的接入。
+
+`apps/abyss-delve` 用真实游戏验证框架组合。职业、怪物、掉落、房间和 UI 概念保留在应用内。各应用的长期设计见 `docs/apps/`。
 
 单项能力实验台也放在 `docs/apps/` 下维护长期设计，例如 Three Demo 验证 Three Driver，Physics 2D / 3D Lab 验证 Physics Core / Rapier adapter 与 renderer 的协作。能力实验台可以显式选择对应 adapter / driver，但不能把实验专属概念推入核心协议。
 
 ## 依赖方向
 
-依赖只能从具体层指向抽象层：
+箭头表示源码依赖。以下列出决定分层的关键关系，完整依赖以包清单、源码及各目标构建图为准。
 
 ```txt
-apps/* → packages/*
-app-host → core / event-bus / game-runtime / platform-core / data / asset / renderer-core / audio-core / input-core / camera-core / physics-core / combat / ai-core / navigation-core / animator-core / save / multiplayer-core
-adapter packages → facade packages
-driver packages → core protocol packages / external runtime
-game-runtime → core / world / event-bus
+game-runtime → core / event-bus / world
+asset → data → core
+gas → tca / world / save
+combat → gas / physics-core
+ai-core → navigation-core / physics-core
+character-controller → physics-core
+animator-core → asset / renderer-core
+
 world-koota → world / core / koota
-input-dom/input-tauri → input-core
-physics-core → core / event-bus / game-runtime / world / data / save
-character-controller → core / data / physics-core
-physics-rapier2d → physics-core / core / @dimforge/rapier2d-compat
-physics-rapier3d → physics-core / core / @dimforge/rapier3d-compat
-physics-matter → physics-core / core / matter-js
-driver-phaser → driver-core / renderer-core / renderer-phaser / input-core / camera-core / physics-core / animator-core / audio-core / asset / core / phaser
-driver-three → driver-core / renderer-core / input-core / camera-core / animator-core / audio-core / asset / core / three
-platform-web/platform-tauri → platform-core
-asset → data / core
-tca → core / data / event-bus / game-runtime / save
-gas → core / data / event-bus / game-runtime / tca / world / save
-combat → core / data / event-bus / game-runtime / world / physics-core / gas
-ai-core → core / data / event-bus / game-runtime / world / physics-core / navigation-core / save
-navigation-core → core / data / game-runtime
-navigation-graph/navigation-grid/navigation-navmesh → navigation-core/backend / data / backend-owned contracts
+platform-web / platform-tauri / platform-nsh → platform-core
+input-dom / nsh-ui/input → input-core
+driver-phaser → driver-core / renderer-phaser / phaser
+driver-three / driver-wgpu → driver-core / renderer-core / camera-core / asset
+physics-rapier2d / physics-rapier3d / physics-rapier-native → physics-core
+navigation-graph / navigation-grid → navigation-core/backend / data
+navigation-navmesh → navigation-core (NavigationPoint) / data
 navigation-recast → navigation-core/backend / navigation-navmesh / recast-navigation
-animator-core → core / data / event-bus / game-runtime / asset / renderer-core
-audio-core → core / asset
-multiplayer-core → core / event-bus / game-runtime
-multiplayer backend packages → multiplayer-core / platform-core / backend-owned runtime
-react-ui → ui-core
+multiplayer-memory / multiplayer-colyseus → multiplayer-core
+save-indexeddb → save / core
+react-ui / nsh-ui → ui-core
+nsh-ui → ui-kit → app-host / devtools / input-core / ui-core（类型）
 devtools-ui → devtools / ui-core / react-ui
-save → core / platform-core
-save-indexeddb → save / core / native IndexedDB
+NSH DevTools profile → devtools / ui-core / nsh-ui / devtools-ui 的纯 TS 焦点桥
+
+app-host → 服务协议 / 领域模块工厂 / game-runtime
+目标入口 → 应用定义 / app-host / 所选实现
 ```
+
+- 业务通过协议使用能力。领域可以组合其他领域的稳定语义，例如 Combat 消费 Physics 和 GAS。需要新能力时，先查询对应协议和已有工厂。
+- 具体实现依赖它实现的协议。多项能力共用一个外部运行时时，Driver 持有实例，各适配器借用它提供的部分。只有某一种表示需要的数据和校验留在相应实现层。
+- 组合入口用 `GameAppDefinition` 声明服务依赖，通过 `AppProfile` 提供实现和工厂。音频、存档等可独立使用的能力分别选择。按需引入具体 SDK、原生插件和构建权限。
+- 检查依赖时同时查看导入、公开类型和实际打包结果。重新导出具体 SDK 类型、用 `Pick` 或 `Omit` 裁剪它们、替换构建别名，都不能单独证明调用方可以更换实现。目标专属类型留在适配器内。
 
 禁止方向：
 
@@ -229,51 +249,12 @@ App Host 可以提供“标准游戏模块”装配入口，但标准游戏模�
 - 定义稳定协议、数据结构、controller、helper 或 conformance test。
 - 可被 App Service 或 Game Module 使用，但自身不决定启动边界。
 
-长期 package 归属：
+### 生命周期归属
 
-| Package                                                                                  | 归属                                          | 说明                                                                                                                                                                                       |
-| ---------------------------------------------------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `@gamekits/app-host`                                                                     | App Service / composition                     | 应用组合、service lifecycle、config、diagnostics。                                                                                                                                         |
-| `@gamekits/platform-core`                                                                | App Service facade                            | 平台能力协议。                                                                                                                                                                             |
-| `@gamekits/platform-web` / `@gamekits/platform-tauri`                                    | App Service adapter                           | Web/Tauri 平台能力实现。                                                                                                                                                                   |
-| `@gamekits/driver-core`                                                                  | App Service facade                            | 外部 runtime 统一集成协议、adapter map、native boundary、snapshot。                                                                                                                        |
-| `@gamekits/driver-phaser` / `@gamekits/driver-three`                                     | App Service driver                            | 统一持有 Phaser / Three runtime，并暴露 renderer、asset、input、camera、可选 physics adapter。                                                                                             |
-| `@gamekits/data`                                                                         | App Service                                   | 全局内容数据注册、校验、来源追踪。                                                                                                                                                         |
-| `@gamekits/asset`                                                                        | App Service                                   | 资源声明读取、加载状态、adapter 委托。                                                                                                                                                     |
-| `@gamekits/renderer-core`                                                                | App Service facade                            | 渲染对象协议。                                                                                                                                                                             |
-| `@gamekits/renderer-phaser`                                                              | App Service adapter                           | Phaser render object 映射；由 Phaser Driver 绑定共享 runtime，不独立创建 Phaser。                                                                                                          |
-| `@gamekits/input-core`                                                                   | App Service facade + gameplay bridge toolkit  | raw input 归一化、action/context/scope；具体玩法绑定由 GameModule 使用。                                                                                                                   |
-| `@gamekits/input-dom` / `@gamekits/input-tauri`                                          | App Service adapter                           | DOM/Web Gamepad/Tauri 输入来源接入；Phaser runtime input 来源由 Phaser Driver 暴露。                                                                                                       |
-| `@gamekits/camera-core`                                                                  | Game Module toolkit                           | CameraController、CameraRig、camera system/action helper；不作为 App Host 标准服务。                                                                                                       |
-| `@gamekits/physics-core`                                                                 | Game Module toolkit                           | 统一 Physics facade、body/collider/query/contact 协议、标准 physics module helper。                                                                                                        |
-| `@gamekits/character-controller`                                                         | Game Module toolkit                           | 玩家/AI 共用的 backend-neutral locomotion intent、pure motor、Data 与 diagnostics；通过 Physics 协议输出 patch/command，不拥有输入、AI、表现或多人生命周期。                               |
-| `@gamekits/physics-rapier2d` / `@gamekits/physics-rapier3d` / `@gamekits/physics-matter` | Game Module backend adapter                   | 独立物理库 adapter；Rapier 按 2D / 3D 分包，第三方类型不进入 physics-core 或 gameplay 公共 API。                                                                                           |
-| `@gamekits/combat`                                                                       | Game Module toolkit                           | 通用 effect delivery、target relationship、hit resolution、projectile/hitscan/area executor，以及 kinematic projectile record/reconciliation/presentation transition；不定义具体游戏数值。 |
-| `@gamekits/ai-core`                                                                      | Game Module toolkit                           | 感知记忆、Utility goal、Task lifecycle、预算调度和 trace；不拥有 World、Physics、Navigation backend 或游戏行为。                                                                           |
-| `@gamekits/ai-core/testing`                                                              | Test support                                  | AI runtime conformance 与 framework-neutral memory fixture；不进入业务默认入口。                                                                                                           |
-| `@gamekits/navigation-core`                                                              | Game Module toolkit / facade                  | Path/shared route-field query、layout factory、agent profile、dynamic blocker/cost、异步 request budget 和稳定 Handle。                                                                    |
-| `@gamekits/navigation-core/backend`                                                      | Backend port                                  | submit/poll/cancel/release、revision、route-field sample 和 layout factory；只供 adapter/driver 实现者使用。                                                                               |
-| `@gamekits/navigation-core/testing`                                                      | Test support                                  | Memory/Deferred Backend、conformance 和 framework-neutral fixture；不进入业务默认入口。                                                                                                    |
-| `@gamekits/navigation-graph` / `@gamekits/navigation-grid`                               | Game Module backend adapter                   | 稀疏 authored route 与规则 raster；native node/cell/request token 不进入 Core root API。                                                                                                   |
-| `@gamekits/navigation-navmesh`                                                           | Backend authoring contract                    | GameKits-owned triangle source、build profile、area metadata 和 DataType；不实现具体 baker/query runtime。                                                                                 |
-| `@gamekits/navigation-recast`                                                            | Game Module backend adapter                   | 通过 `recast-navigation` 生成/查询 NavMesh，持有 WASM/native lifecycle；第三方类型不进入 Core 或 gameplay。                                                                                |
-| `@gamekits/animator-core`                                                                | Game Module toolkit                           | 语义 Animator graph、controller、layer、transition、marker 和 playback snapshot；具体 clip/mixer 由 Renderer/Driver adapter 执行。                                                         |
-| `@gamekits/animator-core/playback`                                                       | Playback adapter port                         | Driver/Adapter 实现者使用的 backend-neutral playback frame、batch、reset 和 snapshot 协议；不进入 gameplay 默认入口。                                                                      |
-| `@gamekits/animator-core/testing`                                                        | Test support                                  | Memory Playback Adapter、runtime conformance 和测试类型；不进入业务默认入口。                                                                                                              |
-| `@gamekits/audio-core`                                                                   | App Service facade + presentation bridge      | GameAudio 领域 facade；分别提供 Music、SFX、可选 Dialogue、Mix、Spatial 和共享 Playback 语义，具体 native channel/DSP/runtime 由 Adapter/Driver 持有。                                     |
-| `@gamekits/tca`                                                                          | Game Module                                   | 数据驱动规则 runtime，通过标准 GameModule 无痛安装。                                                                                                                                       |
-| `@gamekits/gas`                                                                          | Game Module                                   | 通用 Actor/Ability/Effect runtime；热状态落在 World component，复用 TCA。                                                                                                                  |
-| `@gamekits/multiplayer-core`                                                             | 混合：App Service facade + Game Module bridge | GameKits 侧连接 facade、语义 command、local/remote authority binding、标准复制 helper、diagnostics 和 bridge；不拥有 provider room/matchmaker/reconnect/state-sync engine 或具体玩法逻辑。 |
-| `@gamekits/multiplayer-memory`                                                           | Test backend adapter                          | 本地 loopback 和 deterministic conformance fixture；不代表生产多人 backend。                                                                                                               |
-| `@gamekits/multiplayer-colyseus`                                                         | App Service backend adapter                   | 首个成熟多人 backend adapter；Colyseus 拥有 Room、matchmaking、state sync、reconnect 和 transport，并可提供不包含 app 玩法/Schema 的 typed room-side server/runtime bridge。               |
-| `@gamekits/ui-core`                                                                      | App/UI toolkit                                | UI 状态、window、focus 协议；gameplay 不直接依赖 React。                                                                                                                                   |
-| `@gamekits/react-ui`                                                                     | App/UI adapter                                | React UI 实现。                                                                                                                                                                            |
-| `@gamekits/save`                                                                         | 混合：App Service + Game Module bridge        | 存储 adapter 和 profile 是应用服务；snapshot capture/restore 是游戏模块桥接。                                                                                                              |
-| `@gamekits/devtools`                                                                     | App Service / tooling                         | 观察 Host、Data、Physics、TCA、GAS、Multiplayer、profiler，不进入 gameplay loop。                                                                                                          |
-| `@gamekits/devtools-ui`                                                                  | App/tooling UI package                        | DevTools launcher、shell、标准面板；依赖 DevTools runtime，不进入 gameplay loop。                                                                                                          |
-| `@gamekits/world`                                                                        | Runtime facade                                | ECS facade；基础 `GameWorld` 保持最小 CRUD/query，可选 `CheckpointGameWorld` 提供稳定 identity restore。                                                                                   |
-| `@gamekits/world-koota`                                                                  | Runtime adapter                               | Koota adapter；实现基础 facade 与可选稳定 identity checkpoint capability。                                                                                                                 |
-| `@gamekits/core` / `@gamekits/event-bus` / `@gamekits/game-runtime`                      | Core Runtime                                  | 薄内核、事件、GameModule lifecycle。                                                                                                                                                       |
+- 窗口入口拥有系统事件订阅与帧时钟。窗口会话驱动器串行交接未启动的 Host，多视口共用一次逻辑推进。失焦取消游戏输入，后台暂停，恢复时重置首帧时间。
+- App Host 按依赖顺序启动服务，按反序清理。Driver 管理共享外部运行时和绘制资源。视图绑定已创建的表面，卸载视图只释放自己的订阅和引用。
+- GameRuntime 管理 GameModule、系统和模拟时钟。活动物理场景、导航请求、镜头、规则与能力跟随会话结束。连接和存储服务可供会话借用，多人命令桥及存档贡献者随会话清理。
+- 切场先取消旧帧，再等待 `host.stop()`、`host.dispose()` 和创建方的 `release()`，最后才能启动新会话。构造失败由创建方清理尚未交出的资源。交接细节见 [ADR 0075](adr/0075-nsh-session-lifecycle.md)。
 
 创建 Koota world 的 app/session 持有 `KootaGameWorld.dispose()` 的释放责任；GameRuntime 借用 `GameWorld`
 执行系统，不销毁注入的世界。具体生命周期与释放后的访问约束见 `docs/modules/world.md` 和 ADR 0062。
@@ -296,6 +277,7 @@ App Host 可以提供“标准游戏模块”装配入口，但标准游戏模�
 - Audio：`docs/modules/audio.md`
 - Platform：`docs/modules/platform.md`
 - Data：`docs/modules/data.md`
+- Workspace：`docs/modules/workspace.md`
 - Assets：`docs/modules/assets.md`
 - TCA：`docs/modules/tca.md`
 - GAS：`docs/modules/gas.md`
@@ -381,6 +363,8 @@ AI Core 负责 perception memory、Utility goal selection、Task state machine�
 
 Navigation 的游戏侧 root、Backend port 和 testing fixture 使用独立入口。Backend 使用 submit/poll/cancel/release 生命周期，使同步 Graph 与异步 Worker/Navmesh 共用同一 Handle；大群体通过共享 route field 采样方向，不为每个 agent 复制完整路径。Core 只拥有 field 协议、公共 route identity、调度、revision/stale、retain/release 委托、trace 和 Backend-neutral portal traversal sample；Graph node、Grid cell、NavMesh polygon、反向搜索、endpoint 投影和 field native state 由具体 Backend 持有。Portal sample 只报告稳定 id 与方向正确的 entry/exit，实际传送、跳跃、攀爬、Physics/authority 更新和动画属于调用方。可复用搜索算法只能进入不依赖 gameplay 的 Backend toolkit，不能要求所有 Backend 向 Core 暴露统一拓扑。具体公共协议、包内依赖、field 所有权和 portal traversal 分别见 ADR 0036、ADR 0037、ADR 0040、ADR 0041。
 
+Navigation Handle 可对同一保留路线有序批量采样。NSH Linux 可通过框架原生插件装配同源 Detour field 投影，数据所有权和生命周期仍由 Navigation Core 与 Recast adapter 按既有边界管理。见 [ADR 0074](adr/0074-native-nsh-detour-field-projection.md)。
+
 普通实时 agent 默认使用 Utility + interruptible task model，不强制 GOAP。GOAP、HTN、行为树、Yuka graph/search 或其他第三方实现只能通过 AI/Navigation adapter extension 接入，不能接管 World、Physics 或 GameRuntime lifecycle。
 
 详细设计见 `docs/modules/ai.md`、`docs/modules/navigation.md` 和 `docs/adr/0031-gameplay-foundation-packages-and-agent-ai.md`。
@@ -395,7 +379,7 @@ Audio Core 的首层 API 按游戏音频领域拆分：MusicPlayer 管理音乐�
 
 ### Platform
 
-Platform 隔离 Web/Tauri/未来平台差异。文件、窗口、权限、路径、存储和系统能力都通过 platform-core。
+Platform 隔离浏览器、Tauri 和 NSH 等环境差异。文件、窗口、权限、路径、存储和系统能力都通过 platform-core。
 
 `@gamekits/platform-web` 的 memory profile helper 只为 headless、SSR 和 deterministic composition 提供显式隔离的 memory fs/storage；它不读取 browser storage，也不替代未来生产 Node/server platform adapter。调用方可以覆盖 runtime id，并通过同一个 PlatformRuntime 协议注入 AppProfile。
 
@@ -403,13 +387,13 @@ Platform 隔离 Web/Tauri/未来平台差异。文件、窗口、权限、路径
 
 ### UI
 
-UI 分为 headless 的 `ui-core` 和具体 React 实现 `react-ui`。UI Core 只定义 panel、window、command、focus 和 snapshot 协议；React UI 负责 shell、host、组件、样式基础设施和 DOM focus bridge。
+`ui-core` 只定义 panel、window、command、focus 和 snapshot 协议。`react-ui` 与 `nsh-ui` 分别绑定各自的视图技术。应用可以复用状态和命令，同时独立设计界面、交互和绘制方式。
 
 React 不进入 GameRuntime 主循环，不订阅每帧 ECS position，也不直接驱动 Renderer patch。Gameplay 包、GameModule 和 Sandbox game modules 不应直接 import React、shadcn/ui、Base UI 或 DOM panel implementation。
 
 UI focus 必须能和 Input Scope / Context 协作，确保文本输入、Inspector、DevTools、modal 聚焦时不会误触发 gameplay/camera input。
 
-UI style/theme 属于 React UI / app 层，不进入 `ui-core`。游戏应能定义自己的主题、CSS variables、组件库和视觉语言；`react-ui` 提供默认工具型样式和组织方式，但不把某个具体游戏皮肤上推成框架协议。
+应用按需复用视图组合与交互规则。共享契约只依赖宿主无关的类型，具体 UI 适配器和应用集成代码负责组件树、样式、自绘与原生扩展。`ui-view` 表示这一可选职责层，应用无需通过统一渲染入口访问 `ui-core`。取舍与独立成包的条件见 [ADR 0076](adr/0076-window-ui-extension-boundaries.md)。
 
 `@gamekits/react-ui` 的默认实现以 Tailwind CSS 作为样式基础、GSAP 作为低频 UI 动效基础，并推荐 shadcn/ui 作为组件 recipe 最佳实践。这些依赖不能泄漏到 `ui-core`、GameRuntime、gameplay module、DataType、TCA/GAS 协议或 renderer adapter。
 
@@ -417,7 +401,7 @@ UI style/theme 属于 React UI / app 层，不进入 `ui-core`。游戏应能定
 
 ### DevTools UI
 
-DevTools 的运行时协议和可视化实现必须拆开。`@gamekits/devtools` 只负责 data source、trace、diagnostic、profiler、panel metadata 和 command；`@gamekits/devtools-ui` 负责 DevTools launcher、shell、标准面板、DevTools focus bridge 和 React 渲染实现。
+`@gamekits/devtools` 负责 data source、trace、diagnostic、profiler、panel metadata 和 command。`@gamekits/devtools-ui` 公开 React launcher、shell、标准面板与焦点桥。窗口入口通过 `@gamekits/ui-kit/devtools` 选择私有 NSH 覆盖层。
 
 `@gamekits/react-ui` 不承载 DevTools 专用面板。它只提供通用 panel/window/modal/style/focus 基础设施，供 `@gamekits/devtools-ui` 和普通游戏 UI 复用。App Host 可以在 `devtools: true` 时注册 DevTools runtime、标准 sources 和 UI panel metadata，但不直接 import 或渲染 `@gamekits/devtools-ui`。
 

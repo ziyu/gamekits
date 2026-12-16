@@ -13,6 +13,7 @@ export const ANIMATOR_LAB_BINDING_ID = "sandbox.animator-lab.signal-runner.bindi
 export const ANIMATOR_LAB_GRAPH_ID = "sandbox.animator-lab.signal-runner.graph";
 
 const FRAME_SIZE = 64;
+const FRAME_COUNT = 13;
 
 export function createAnimatorLabDataRegistry(): DataRegistry {
   const registry = createDataRegistry();
@@ -42,6 +43,7 @@ export const ANIMATOR_LAB_PACK: DataPack = {
         preload: true,
         source: { type: "url", url: createSignalRunnerSpritesheetUrl() },
         frame: { width: FRAME_SIZE, height: FRAME_SIZE },
+        metadata: { width: FRAME_SIZE * FRAME_COUNT, height: FRAME_SIZE },
         animations: [
           {
             id: "animator-lab.idle",
@@ -253,7 +255,6 @@ function clipId(name: string): string {
 }
 
 function createSignalRunnerSpritesheetUrl(): string {
-  const frameCount = 13;
   const frames = [
     bodyFrame(0, { bob: 1, arm: 0, leg: 0 }),
     bodyFrame(1, { bob: -1, arm: 1, leg: 0 }),
@@ -269,8 +270,8 @@ function createSignalRunnerSpritesheetUrl(): string {
     calibrationFrame(11, 2),
     `<g transform="translate(${12 * FRAME_SIZE} 0)" />`
   ].join("");
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${frameCount * FRAME_SIZE}" height="${FRAME_SIZE}" viewBox="0 0 ${frameCount * FRAME_SIZE} ${FRAME_SIZE}">${frames}</svg>`;
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${FRAME_COUNT * FRAME_SIZE}" height="${FRAME_SIZE}" viewBox="0 0 ${FRAME_COUNT * FRAME_SIZE} ${FRAME_SIZE}">${frames}</svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
 
 function bodyFrame(frame: number, pose: { bob: number; arm: number; leg: number }): string {

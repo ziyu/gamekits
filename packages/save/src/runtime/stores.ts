@@ -9,7 +9,11 @@ export type PlatformStorageSaveStoreOptions = {
   prefix?: string;
 };
 
-export { createPlatformFileSaveStore, type PlatformFileSaveStoreOptions } from "./file-store";
+export {
+  createPlatformFileSaveStore,
+  type PlatformFileSaveStoreDiagnostic,
+  type PlatformFileSaveStoreOptions
+} from "./file-store";
 
 export function createMemorySaveStore(
   initialEntries: Array<{

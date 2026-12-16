@@ -181,6 +181,9 @@ export function createNavigationRuntime(
     sampleRoute(routeId, point) {
       return routes.sample(routeId, point, backend.revision());
     },
+    sampleRouteBatch(routeId, points) {
+      return routes.sampleBatch(routeId, points, backend.revision());
+    },
     releaseRoute(routeId) {
       if (routes.release(routeId)) {
         pushTrace("route", "navigation.route_released", { routeId });

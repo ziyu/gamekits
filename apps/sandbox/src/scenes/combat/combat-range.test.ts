@@ -1,3 +1,4 @@
+import { onTestFinished } from "vitest";
 import {
   CombatProjectileComponent,
   createCombatHandle,
@@ -134,6 +135,7 @@ describe("Combat range scene", () => {
 function createHarness() {
   const registry = createCombatRangeDataRegistry();
   const world = createKootaWorld();
+  onTestFinished(world.dispose);
   const eventBus = createEventBus();
   const gas = createGasHandle({ id: "sandbox.combat-range.test.gas" });
   const physics = createPhysicsHandle({ id: "sandbox.combat-range.test.physics" });

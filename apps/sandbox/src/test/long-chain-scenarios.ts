@@ -4,7 +4,7 @@ import {
   SANDBOX_RENDER_SIZE,
   type SandboxEntitySnapshot,
   type SandboxSnapshot
-} from "../sandbox-game";
+} from "../scenes/tiny-camp/game";
 import { resolveSandboxSceneClickTarget } from "../scene-hit-test";
 import type { SandboxTestHarness } from "./sandbox-harness";
 
