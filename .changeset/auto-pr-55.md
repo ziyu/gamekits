@@ -1,6 +1,5 @@
 ---
 "@gamekits/devtools": minor
-"@gamekits/devtools-ui": minor
 "@gamekits/navigation-core": minor
 "@gamekits/navigation-recast": minor
 "@gamekits/renderer-core": minor
