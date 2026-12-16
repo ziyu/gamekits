@@ -3,30 +3,18 @@ export type { AppSession, SessionObserver } from "./app-session";
 export { GameViewport } from "./GameViewport";
 export type { ViewportRendererStatus, ViewportSession } from "@gamekits/ui-kit/contract";
 export { WindowContext, ViewportImage } from "./window";
-export {
-  Badge,
-  Button,
-  Checkbox,
-  Collapsible,
-  DockPanel,
-  Metric,
-  Modal,
-  Panel,
-  ScrollList,
-  Slider,
-  Stack,
-  Tabs,
-  TextField,
-  type BadgeTone,
-  type ButtonProps,
-  type ButtonVariant,
-  type DockPosition,
-  type StackProps,
-  type TabItem,
-  type TextFieldProps
-} from "./primitives";
-export { GAMEKITS_DARK_THEME, NshThemeContext, useNshTheme, type NshThemeTokens } from "./theme";
-export { useUiFocusScope, useUiSnapshot } from "./ui-runtime";
+export * from "./controls";
+export { NshThemeContext, useNshTheme, type NshThemeTokens } from "./theme";
+import type { JSX } from "nsh";
+import type {
+  AppSession,
+  AppSessionsProps as Sessions,
+  SessionViewProps as Session
+} from "@gamekits/ui-kit/contract";
+export type AppSessionsProps = Sessions<JSX.Element>;
+export type SessionViewProps<T extends AppSession> = Session<T, JSX.Element>;
+export type { GameViewportProps } from "./GameViewport";
+export type { ViewportImageProps } from "./window";
 export {
   createNshInputSource,
   projectViewportPoint,

@@ -342,11 +342,21 @@ UI 可以作为可选 App Service 进入 App Host lifecycle：
 
 App Host 可以在 snapshot 中展示 UI shell 状态、已注册 panel、打开窗口、focus scope 和 UI diagnostics。GameRuntime 不直接拥有 UI service。React UI 的 theme/style 状态可以由 app shell 或 DevTools 额外展示，但不属于 `ui-core` snapshot。
 
+### 窗口控件与主题
+
+`@gamekits/ui-kit/contract` 定义 `UiValue<T>`、`ThemeTokens`、选项、树节点、表列、通知和会话等宿主无关类型。`bindings.json` 是生成入口的名字清单。根入口提供原语、信号、清理与 JSX 类型。`@gamekits/ui-kit/controls` 提供控件和对应的 `*Props`，普通窗口即可使用。`runtime.sessions` 另外启用会话和视口组件，诊断覆盖层还需要 `runtime.devtools` 和剪贴板权限。绑定边界见 [ADR 0077](../adr/0077-ui-kit-controls.md)。
+
+`ThemeProvider` 的 `value` 接受 `GAMEKITS_LIGHT_THEME`、`GAMEKITS_DARK_THEME` 或同结构主题。未提供时使用暗色。`useTheme()` 返回当前上下文的稳定对象，在样式绑定内读取 `colors`、`space`、`radius`、`fontSize`、`controlHeight` 和 `disabledOpacity`。只替换主题值，保留窗口、会话、焦点和控件本地状态。`ThemeContext.Provider` 可用于静态上下文。
+
+两套默认值也可从无宿主依赖的 `@gamekits/ui-kit/theme` 取得。`Button` 的子内容可替换文字，`label` 仍提供无障碍名称。`Select` 可传入 `trigger`，它和 `ComboBox` 都通过 `renderItem` 接受自定义选项。`TableColumn.renderCell` 接收行访问器，按键复用单元格时用 `row()` 读取最新数据，排序使用 `value`。`Modal`、`Drawer`、`AlertDialog` 的 `renderHeader` 接收关闭函数，返回空值可省略标题栏，`title` 仍供辅助技术读取。需要自定义窗口结构时可以直接组合原语。
+
+`TextField`、`TextArea` 和 `NumberField` 在传入 `uiRuntime` 时同步文本焦点。`Modal`、`AlertDialog` 和 `Drawer` 使用宿主对话框限制 Tab 范围和恢复触发器焦点，`onClose` 负责同步受控开关。`Select`、`ComboBox`、`RadioGroup`、`Tabs`、菜单和 `Tree` 复用宿主键盘语义。表格按行键选择，排序保留业务行身份。`createToastQueue()` 的实例归窗口或页面，`Toast` 只为可见通知计时，`durationMs: 0` 表示手动关闭。
+
 ### NSH 会话与视口
 
 目标入口在窗口内绑定平台观察接口与表面组件。应用在窗口内提供一个 `AppSessions`，只传入可选的 UI Runtime 与子视图。`SessionView` 和 `useAppSession` 共用它的驱动器。驱动器等待旧会话释放后创建新会话，启动成功才交给视图。失焦取消游戏输入，后台暂停帧并停止服务，恢复时重新计算首帧时间。视口布局变化只更新输入坐标和渲染尺寸。
 
-NSH 编译器只将直接从 SDK 导入的原语编译为内建节点。目标绑定 `View`、`Text` 和 `Image` 时，属性展开须保留响应式访问器并排除 `children`。子树只由内建节点插入一次，否则读取属性时也会挂载会话，切换后可见视图和活动会话可能分离。
+NSH 编译器只将直接从 SDK 导入的原语编译为内建节点。目标绑定 `View`、`Text`、`Image` 和 `Scroll` 时，属性展开须保留响应式访问器并排除 `children`。子树只由内建节点插入一次，否则读取属性时也会挂载会话，切换后可见视图和活动会话可能分离。
 
 场景提供未启动的 AppHost 和业务状态。`advance` 可变换模拟步长或跳过模拟，`beforeTick` 与 `afterTick` 围绕一次逻辑更新运行，视图按帧读取快照。`GameViewport` 通过 `ViewportSession` 借用 `ViewportSurface` 和可选的输入源，`ViewportImage` 只显示表面。业务无需传递平台槽号或读取窗口状态。创建槽的 driver 负责关闭槽，多视口共享同一会话。测试可以通过 `SessionObserverContext` 观察实际 Host 的启动和释放。
 
@@ -384,6 +394,7 @@ DevTools 和 Editor 可以复用同一套窗口、面板、focus 和 command 协
 ### 模块集成
 
 - 窗口应用在清单中声明所需能力并导出根组件。目标入口挂载窗口、建立平台观察和会话上下文，按需提供视口、输入与诊断组件。应用不负责创建平台或订阅宿主生命周期。
+- 使用 `corepack pnpm nsh test --app fixtures/ui-kit-gallery --target web` 或 `--target linux` 验证生成类型、主题和交互。将 `test` 换为 `dev` 可交互浏览原语、控件、禁用态和浮层。测试宿主 API 仅从测试入口导入。
 - UI Core 定义窗口、面板、modal、tip、focus、command 和 snapshot 协议；React UI 负责组件、主题、样式和动画实现。不要把 Tailwind、GSAP、shadcn、Radix 等概念放进 UI Core。
 - UI service 集成应由 App Host/app shell 负责 mount/unmount、style provider、focus bridge、input scope bridge、panel registration 和 diagnostics。
 - UI focus 必须反馈给 Input Scope。modal、text input、DevTools、Inspector 聚焦时，gameplay/camera action 不应穿透。
@@ -393,6 +404,7 @@ DevTools 和 Editor 可以复用同一套窗口、面板、focus 和 command 协
 ### 模块使用
 
 - 优先复用选择、命令与焦点语义。只在需要相同界面时共享组件。默认控件无法表达目标体验时，可直接组合基础原语、自绘或使用已注入的专属组件。
+- `UiValue` 接受受控属性或读取函数。用稳定 ID 表示选项和表行，在回调内更新业务状态。`ScrollArea` 和 `ScrollList` 通过 `ref` 的 `scrollTo` 定位。`ProgressBar` 接受 0 到 100，省略值时显示不确定进度。
 - 交互 UI 使用 React/组件系统或显式 DOM builder。不要用 `innerHTML`、HTML 字符串模板或 `insertAdjacentHTML` 实现游戏 UI、Editor UI 或 DevTools UI。
 - UI 状态保存选择、展开、筛选、窗口位置和用户偏好；World/GAS/TCA/Data/Asset 的 source of truth 留在对应系统，通过 snapshot 或 selector 读取。
 - GSAP 只用于低频 UI 动效，例如 modal、panel、toast、timeline 强调；不要用 UI 动画时钟驱动 gameplay tick 或 renderer object movement。

@@ -100,7 +100,7 @@ Core-first 不表示把第三方底层能力重写进 core。Room、matchmaker�
 - `navigation-navmesh` 实现三角网格源数据、构建参数、区域标注和校验。`navigation-recast` 消费这些数据，负责烘焙、查询与原生资源。分工见 [Navigation](modules/navigation.md#navmesh-与-recast-backend)。
 - `save-indexeddb` 负责浏览器存档事务与修订冲突检查。
 - `multiplayer-memory` 实现进程内会话与消息回环，`multiplayer-colyseus` 对接 Colyseus 客户端与服务端。两者都实现多人后端协议。
-- 私有 `ui-kit` 定义窗口会话、视口和诊断覆盖层的视图契约。目标生成入口绑定实现，原语类型随目标编译器解析。
+- 私有 `ui-kit` 提供默认主题，定义控件内容、会话、视口和诊断覆盖层的视图契约。普通窗口可独立使用控件，目标生成入口按能力清单绑定实现，原语类型随目标编译器解析。见 [ADR 0077](adr/0077-ui-kit-controls.md)。
 - `react-ui` 与 `nsh-ui` 分别提供 React 与 NSH 的控件、视图和交互绑定。`devtools-ui` 提供 React 工具界面，私有 NSH profile 装配窗口诊断覆盖层。
 
 ### 应用组合层

@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./contract": "./src/contract.ts",
+    "./theme": "./src/theme.ts",
     "./bindings": "./bindings.json"
   },
   "dependencies": {

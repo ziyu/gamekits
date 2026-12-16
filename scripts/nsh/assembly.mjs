@@ -22,9 +22,11 @@ export function assembleProfile(stage, plan, web) {
     "elements",
     [
       "export { " + ui.containers.join(", ") + ' } from "@gamekits/nsh-profile/elements";',
+      "export type { " + ui.containerTypes.join(", ") + ' } from "@gamekits/nsh-profile/elements";',
       "export { " + ui.elements.join(", ") + ' } from "nsh";',
       "export type { " + ui.types.join(", ") + ' } from "nsh";',
-      "export { " + ui.inputs.join(", ") + ' } from "nsh/base";'
+      "export { " + ui.inputs.join(", ") + ' } from "nsh/base";',
+      "export type { " + ui.inputTypes.join(", ") + ' } from "nsh/base";'
     ].join("\n")
   );
   emit(
@@ -49,14 +51,18 @@ export function assembleProfile(stage, plan, web) {
             '", {props:["slot"]}) };'
         : "export const surfaceBinding = {};"
     );
+  }
+  if (plan.window) {
+    modules["@gamekits/ui-kit/theme"] = resolve("packages/ui-kit/src/theme.ts");
+    const controls = runtime.sessions ? [...ui.controls, ...ui.sessions] : ui.controls;
+    const types = runtime.sessions ? [...ui.controlTypes, ...ui.sessionTypes] : ui.controlTypes;
+    const backend = runtime.sessions ? "@gamekits/nsh-ui" : "@gamekits/nsh-ui/controls";
     emit(
       "@gamekits/ui-kit/controls",
       "controls",
       [
-        "export { " +
-          ui.controls.join(", ") +
-          ', NshThemeContext as ThemeContext, useNshTheme as useTheme } from "@gamekits/nsh-ui";',
-        "export type { " + ui.controlTypes.join(", ") + ' } from "@gamekits/nsh-ui";'
+        `export { ${controls.join(", ")} } from "${backend}";`,
+        `export type { ${types.join(", ")} } from "${backend}";`
       ].join("\n")
     );
   }

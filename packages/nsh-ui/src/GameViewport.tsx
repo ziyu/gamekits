@@ -17,7 +17,7 @@ import { ViewportImage } from "./window";
 import { useWindowFocus } from "./AppSessions";
 import { useUiFocusScope } from "./ui-runtime";
 
-export function GameViewport(props: {
+export type GameViewportProps = {
   session: ViewportSession;
   label: string;
   captureKeys: readonly string[];
@@ -26,7 +26,9 @@ export function GameViewport(props: {
   testID?: string;
   style?: StyleProp<ViewStyle>;
   children?: JSX.Element;
-}) {
+};
+
+export function GameViewport(props: GameViewportProps) {
   const interactive = props.interactive !== false;
   const session = props.session;
   const input = session.input as NshInputSource | undefined;

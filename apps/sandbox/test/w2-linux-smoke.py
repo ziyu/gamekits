@@ -44,9 +44,25 @@ def capture(pid, evidence):
     def record_pan(side):
         x, y, width, height = w1.wait_for(
             lambda: w1.control_bounds(application, "Stereo pan position", b"slider"),
-            label="stereo pan track"
+            label="stereo pan thumb"
         )
-        x11.click(x + (2 if side == "left" else width - 2), y + height // 2)
+        # Native sliders expose the thumb to AT-SPI. Drag it to the adjacent step button
+        # so the pointer crosses the end of the rail, independent of the panel width.
+        action = "Decrease" if side == "left" else "Increase"
+        edge, _, button_width, _ = w1.wait_for(
+            lambda: w1.control_bounds(application, f"{action} Stereo pan position", b"button"),
+            label=f"{action} pan button"
+        )
+        start = x + width // 2
+        end = edge + button_width if side == "left" else edge
+        center = y + height // 2
+        x11.move(start, center)
+        x11.button(True)
+        try:
+            x11.move((start + end) // 2, center)
+            x11.move(end, center)
+        finally:
+            x11.button(False)
         text("Stereo pan set to -" if side == "left" else "Stereo pan set to +")
         time.sleep(0.5)
         with (evidence / f"linux-pan-{side}.raw").open("wb") as raw:

@@ -11,12 +11,10 @@ export function useUiSnapshot(uiRuntime: UiRuntime): Accessor<UiRuntimeSnapshot>
 }
 
 export function useUiFocusScope(uiRuntime: UiRuntime): Accessor<UiFocusScope> {
-  const scope = signal<UiFocusScope>(uiRuntime.snapshot().focus.scope);
+  const scope = signal<UiFocusScope>(uiRuntime.focus().scope);
   const unsubscribe = uiRuntime.subscribe(() => {
-    const next = uiRuntime.snapshot().focus.scope;
-    if (next !== scope()) {
-      scope.set(next);
-    }
+    // A synchronous subscriber runs inside the publisher's effect. Signal.set already skips equal values.
+    scope.set(uiRuntime.focus().scope);
   });
   cleanup(() => unsubscribe());
   return scope;

@@ -13,7 +13,8 @@ export function useWindowBindings() {
   return bindings;
 }
 
-export function ViewportImage(props: { surface: ViewportSurface }) {
+export type ViewportImageProps = { surface: ViewportSurface };
+export function ViewportImage(props: ViewportImageProps) {
   const { Surface } = useWindowBindings();
   const { surface } = props;
   if (!Surface || !("slot" in surface) || typeof surface.slot !== "number")

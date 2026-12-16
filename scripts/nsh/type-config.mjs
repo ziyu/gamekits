@@ -12,6 +12,7 @@ export function writeTypeConfig(stage, plan, profiles, assets) {
     "gamekits-nsh": [sdk + "/gamekits-nsh.d.ts"],
     "fs/promises": [sdk + "/fs/promises.d.ts"],
     "@gamekits/nsh-ui": ["packages/nsh-ui/src/index.ts"],
+    "@gamekits/nsh-ui/controls": ["packages/nsh-ui/src/controls.ts"],
     ...Object.fromEntries(Object.entries(profiles).map(([key, path]) => [key, [path]])),
     ...(plan.domainEntry ? { "@app/domain": [plan.domainEntry] } : {}),
     ...Object.fromEntries(
