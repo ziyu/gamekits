@@ -1,5 +1,5 @@
 import type { JSX } from "@gamekits/ui-kit";
-import { SessionView } from "@gamekits/ui-kit/controls";
+import { SessionView } from "@gamekits/ui-kit/sessions";
 import { openCombatLab, type SandboxShellController } from "@app/domain";
 import { sandboxSceneCatalog, type SandboxSceneId } from "../scenes/catalog";
 import { TinyCampView } from "../scenes/tiny-camp/TinyCampView";

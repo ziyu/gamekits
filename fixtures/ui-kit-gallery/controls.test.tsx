@@ -95,3 +95,18 @@ test("custom cells and dialog headers retain selection and keyboard focus", asyn
   await app.press("id:dismiss-report");
   await app.waitUntil(() => !app.shows("id:done"));
 });
+
+for (const theme of ["dark", "light"]) {
+  test(`restore and scroll Team to the last actionable row (${theme})`, async () => {
+    const app = await open("./App.tsx", desktop);
+    if (theme === "light") await app.press("id:theme");
+    await app.press("id:restore-name");
+    await app.waitFor("Preview Untitled.kit");
+    await app.press("id:section-data");
+    const box = app.layout("id:team-list");
+    expect(box?.height).toBe(140);
+    await app.scroll("id:team-list", 180);
+    await app.press("id:team-list >> label:Summit");
+    await app.waitFor("Selected Summit");
+  });
+}

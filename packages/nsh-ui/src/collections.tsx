@@ -19,6 +19,7 @@ import type {
   TreeNode,
   UiValue
 } from "@gamekits/ui-kit/contract";
+import { createTableBehavior, tableNavigationKeys } from "@gamekits/ui-kit/behavior";
 import { Collapsible, type BadgeTone } from "./primitives";
 import { IconButton } from "./buttons";
 import { readValue, toneColors } from "./values";
@@ -41,48 +42,35 @@ export function EmptyState(props: EmptyStateProps) {
     </View>
   );
 }
+
 export type TableColumn<Row> = ColumnContract<Row, JSX.Element>;
 export type TableProps<Row> = TableContract<Row, JSX.Element>;
 export function Table<Row>(props: TableProps<Row>) {
   const t = useNshTheme();
-  const sort = signal<{ id: string; direction: number } | null>(null);
+  const revision = signal(0);
+  const behavior = createTableBehavior(props, () => revision.update((n) => n + 1));
   const rows = computed(() => {
-    const order = sort();
-    const column = order && props.columns.find((c) => c.id === order.id && c.sortable);
-    if (!column || !order) return props.rows;
-    return [...props.rows].sort((a, b) => {
-      const left = column.value(a),
-        right = column.value(b);
-      return order.direction * (left < right ? -1 : left > right ? 1 : 0);
-    });
+    revision();
+    return behavior.rows();
   });
-  const current = computed(() => readValue(props.selected ?? null));
-  const active = computed(
-    () =>
-      rows().find((row) => props.rowKey(row) === current() && !props.disabled?.(row)) ??
-      rows().find((row) => !props.disabled?.(row))
-  );
+  const sort = computed(() => {
+    revision();
+    return behavior.order();
+  });
+  const current = computed(() => {
+    revision();
+    return behavior.selected();
+  });
+  const active = computed(() => {
+    revision();
+    return behavior.activeId(rows());
+  });
   const refs = new Map<string, ViewRef>();
   function navigate(key: string) {
-    const list = rows();
-    const step = key === "ArrowUp" || key === "End" ? -1 : 1;
-    let index =
-      key === "Home"
-        ? 0
-        : key === "End"
-          ? list.length - 1
-          : list.findIndex((row) => row === active()) + step;
-    while (index >= 0 && index < list.length) {
-      const row = list[index]!;
-      if (!props.disabled?.(row)) {
-        props.onSelect?.(row);
-        const view = refs.get(props.rowKey(row));
-        view?.focus();
-        view?.reveal({ vertical: "nearest" });
-        return;
-      }
-      index += step;
-    }
+    const id = behavior.navigate(key, rows());
+    const view = id === null ? undefined : refs.get(id);
+    view?.focus();
+    view?.reveal({ vertical: "nearest" });
   }
   return (
     <View
@@ -108,15 +96,7 @@ export function Table<Row>(props: TableProps<Row>) {
                 padding: t.space.sm
               }}
               focusVisibleStyle={{ borderColor: t.colors.borderFocus, borderWidth: 1 }}
-              {...(column().sortable
-                ? {
-                    onPress: () =>
-                      sort.update((s) => ({
-                        id: column().id,
-                        direction: s?.id === column().id ? -s.direction : 1
-                      }))
-                  }
-                : {})}
+              onPress={() => behavior.sortBy(column().id)}
             >
               <Text
                 style={{
@@ -135,7 +115,11 @@ export function Table<Row>(props: TableProps<Row>) {
         </Each>
       </View>
       <If when={!rows().length}>
-        <EmptyState title={props.emptyText ?? "No rows"} />
+        {props.renderEmpty ? (
+          props.renderEmpty()
+        ) : (
+          <EmptyState title={props.emptyText ?? "No rows"} />
+        )}
       </If>
       <Each of={rows()} key={props.rowKey}>
         {(row, index) => {
@@ -152,19 +136,14 @@ export function Table<Row>(props: TableProps<Row>) {
               }}
               role="row"
               testID={`${props.testID ?? "row"}-${id}`}
-              focusable={!!props.onSelect && row() === active()}
+              focusable={!!props.onSelect && id === active()}
+              onFocus={() => behavior.focus(id)}
               disabled={disabled()}
               accessibilityState={{ selected: selected(), disabled: disabled() }}
-              {...(props.onSelect
-                ? {
-                    onPress: () => {
-                      if (!disabled()) props.onSelect?.(row());
-                    }
-                  }
-                : {})}
-              captureKeys={["ArrowDown", "ArrowUp", "Home", "End"]}
+              {...(props.onSelect ? { onPress: () => behavior.select(row()) } : {})}
+              captureKeys={props.onSelect ? tableNavigationKeys : []}
               onKeyDown={({ key }) => {
-                if (["ArrowDown", "ArrowUp", "Home", "End"].includes(key)) navigate(key);
+                if (props.onSelect) navigate(key);
               }}
               style={{
                 flexDirection: "row",
@@ -179,36 +158,40 @@ export function Table<Row>(props: TableProps<Row>) {
               focusVisibleStyle={{ borderColor: t.colors.borderFocus }}
               disabledStyle={{ opacity: t.disabledOpacity }}
             >
-              <Each of={props.columns} key={(c) => c.id}>
-                {(column) => {
-                  const render = column().renderCell;
-                  return render ? (
-                    <View
-                      role="cell"
-                      style={{
-                        ...(column().width ? { width: column().width! } : { flex: 1 }),
-                        padding: t.space.sm
-                      }}
-                    >
-                      {render(row)}
-                    </View>
-                  ) : (
-                    <Text
-                      role="cell"
-                      style={{
-                        numberOfLines: 1,
-                        ...(column().width ? { width: column().width! } : { flex: 1 }),
-                        textAlign: column().align ?? "left",
-                        padding: t.space.sm,
-                        color: t.colors.textPrimary,
-                        fontSize: t.fontSize.sm
-                      }}
-                    >
-                      {String(column().value(row()))}
-                    </Text>
-                  );
-                }}
-              </Each>
+              {props.renderRow ? (
+                props.renderRow(row, selected)
+              ) : (
+                <Each of={props.columns} key={(c) => c.id}>
+                  {(column) => {
+                    const render = column().renderCell;
+                    return render ? (
+                      <View
+                        role="cell"
+                        style={{
+                          ...(column().width ? { width: column().width! } : { flex: 1 }),
+                          padding: t.space.sm
+                        }}
+                      >
+                        {render(row)}
+                      </View>
+                    ) : (
+                      <Text
+                        role="cell"
+                        style={{
+                          numberOfLines: 1,
+                          ...(column().width ? { width: column().width! } : { flex: 1 }),
+                          textAlign: column().align ?? "left",
+                          padding: t.space.sm,
+                          color: t.colors.textPrimary,
+                          fontSize: t.fontSize.sm
+                        }}
+                      >
+                        {String(column().value(row()))}
+                      </Text>
+                    );
+                  }}
+                </Each>
+              )}
             </View>
           );
         }}

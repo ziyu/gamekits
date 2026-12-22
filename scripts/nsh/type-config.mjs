@@ -12,8 +12,11 @@ export function writeTypeConfig(stage, plan, profiles, assets) {
     "gamekits-nsh": [sdk + "/gamekits-nsh.d.ts"],
     "fs/promises": [sdk + "/fs/promises.d.ts"],
     "@gamekits/nsh-ui": ["packages/nsh-ui/src/index.ts"],
-    "@gamekits/nsh-ui/controls": ["packages/nsh-ui/src/controls.ts"],
-    ...Object.fromEntries(Object.entries(profiles).map(([key, path]) => [key, [path]])),
+    ...Object.fromEntries(
+      Object.entries(profiles)
+        .filter(([key]) => !key.startsWith("#ui-"))
+        .map(([key, path]) => [key, [path]])
+    ),
     ...(plan.domainEntry ? { "@app/domain": [plan.domainEntry] } : {}),
     ...Object.fromEntries(
       Object.entries(assets)
@@ -23,7 +26,11 @@ export function writeTypeConfig(stage, plan, profiles, assets) {
   });
   const files = [
     sdk + "/nsh/globals.d.ts",
+    resolve("scripts/nsh/profiles/ui-host.d.ts"),
     resolve(stage, "App.tsx"),
+    ...Object.entries(profiles)
+      .filter(([key]) => key.startsWith("#ui-"))
+      .map(([, path]) => path),
     ...plan.declarations,
     ...plan.probes,
     plan.domainEntry,

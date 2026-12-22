@@ -1,4 +1,4 @@
-import { computed, Text, View, type JSX, type StyleProp, type ViewRef, type ViewStyle } from "nsh";
+import { computed, Text, View, type JSX, type StyleProp, type ViewStyle } from "nsh";
 import {
   Checkbox as NativeCheckbox,
   Radio as NativeRadio,
@@ -8,6 +8,7 @@ import {
   Tabs as NativeTabs
 } from "nsh/base";
 import type { ButtonProps as ButtonContract, Choice, UiValue } from "@gamekits/ui-kit/contract";
+import { createPressBehavior } from "@gamekits/ui-kit/behavior";
 import { useNshTheme } from "./theme";
 import { readValue } from "./values";
 import { Spinner } from "./progress";
@@ -29,11 +30,11 @@ export function Button(props: ButtonProps) {
 }
 function renderButton(props: ButtonProps | IconButtonProps) {
   const t = useNshTheme();
-  let trigger: ViewRef;
+  const press = createPressBehavior(props);
+  if (props.renderRoot) return props.renderRoot(press);
   const size = () => props.size ?? "md";
   const active = computed(() => readValue(props.active ?? false));
-  const busy = computed(() => readValue(props.loading ?? false));
-  const disabled = computed(() => busy() || readValue(props.disabled ?? false));
+  const busy = () => press.accessibilityState.busy;
   const primary = () => active() || props.variant === "primary";
   const color = () =>
     primary()
@@ -51,22 +52,15 @@ function renderButton(props: ButtonProps | IconButtonProps) {
   }
   return (
     <View
-      ref={(ref) => {
-        trigger = ref;
-      }}
-      {...(props.testID ? { testID: props.testID } : {})}
-      role="button"
-      focusable={!disabled()}
-      disabled={disabled()}
-      accessibilityLabel={props.accessibilityLabel ?? ("label" in props ? props.label : "")}
-      accessibilityState={{ disabled: disabled(), busy: busy(), pressed: active() }}
-      onPressDown={() => {
-        // Focus before a press opens a dialog so the host can restore its trigger.
-        if (!disabled()) trigger.focus();
-      }}
-      onPress={() => {
-        if (!disabled()) props.onPress();
-      }}
+      ref={press.ref}
+      testID={press.testID}
+      role={press.role}
+      focusable={press.focusable}
+      disabled={press.disabled}
+      accessibilityLabel={press.accessibilityLabel}
+      accessibilityState={press.accessibilityState}
+      onPressDown={press.onPressDown}
+      onPress={press.onPress}
       style={[
         {
           flexDirection: "row",

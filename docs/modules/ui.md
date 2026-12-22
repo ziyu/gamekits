@@ -11,7 +11,7 @@ UI 是应用层能力，不是 GameRuntime 的一部分。它负责低频 HUD、
 - `@gamekits/ui-core`
 - `@gamekits/react-ui`
 - `@gamekits/devtools-ui`
-- `@gamekits/ui-kit`（私有窗口视图契约，绑定由目标生成）。
+- `@gamekits/ui-kit`（共享窗口视图、主题与交互行为）。
 - `@gamekits/nsh-ui`（私有 NSH 控件、窗口会话和视口绑定，见[后端装配边界](../adr/0068-optional-nsh-viewport.md)）。
 
 核心原则：
@@ -344,11 +344,11 @@ App Host 可以在 snapshot 中展示 UI shell 状态、已注册 panel、打开
 
 ### 窗口控件与主题
 
-`@gamekits/ui-kit/contract` 定义 `UiValue<T>`、`ThemeTokens`、选项、树节点、表列、通知和会话等宿主无关类型。`bindings.json` 是生成入口的名字清单。根入口提供原语、信号、清理与 JSX 类型。`@gamekits/ui-kit/controls` 提供控件和对应的 `*Props`，普通窗口即可使用。`runtime.sessions` 另外启用会话和视口组件，诊断覆盖层还需要 `runtime.devtools` 和剪贴板权限。绑定边界见 [ADR 0077](../adr/0077-ui-kit-controls.md)。
+`@gamekits/ui-kit` 提供布局、文本、图片、绘图、受控输入、键控列表、信号与清理。共享 TSX 使用 `jsxImportSource: "@gamekits/ui-kit"`，从包导入 `If`、`Each` 和组件所需的 Props、事件或引用类型。应用本地组件无需登记。`/controls` 提供默认控件，`/theme` 与 `/behavior` 可独立使用。`/sessions` 和 `/devtools` 的运行绑定按窗口清单装配。见 [ADR 0078](../adr/0078-ui-kit-public-entry.md)。
 
 `ThemeProvider` 的 `value` 接受 `GAMEKITS_LIGHT_THEME`、`GAMEKITS_DARK_THEME` 或同结构主题。未提供时使用暗色。`useTheme()` 返回当前上下文的稳定对象，在样式绑定内读取 `colors`、`space`、`radius`、`fontSize`、`controlHeight` 和 `disabledOpacity`。只替换主题值，保留窗口、会话、焦点和控件本地状态。`ThemeContext.Provider` 可用于静态上下文。
 
-两套默认值也可从无宿主依赖的 `@gamekits/ui-kit/theme` 取得。`Button` 的子内容可替换文字，`label` 仍提供无障碍名称。`Select` 可传入 `trigger`，它和 `ComboBox` 都通过 `renderItem` 接受自定义选项。`TableColumn.renderCell` 接收行访问器，按键复用单元格时用 `row()` 读取最新数据，排序使用 `value`。`Modal`、`Drawer`、`AlertDialog` 的 `renderHeader` 接收关闭函数，返回空值可省略标题栏，`title` 仍供辅助技术读取。需要自定义窗口结构时可以直接组合原语。
+`Button.renderRoot` 将焦点、激活、忙碌和禁用绑定交给自定义根，独立控件也可直接使用 `createPressBehavior`。`Panel` 可分别组合 `header`、`actions`、子内容和 `footer`。`Table` 接受 `renderRow`、`renderCell` 和 `renderEmpty`，排序读取列值，选择和键盘焦点按行 ID 保留。自定义布局可直接使用 `createTableBehavior`。`Select` 与 `ComboBox` 支持渲染选项，弹窗的 `renderHeader` 接受关闭函数。
 
 `TextField`、`TextArea` 和 `NumberField` 在传入 `uiRuntime` 时同步文本焦点。`Modal`、`AlertDialog` 和 `Drawer` 使用宿主对话框限制 Tab 范围和恢复触发器焦点，`onClose` 负责同步受控开关。`Select`、`ComboBox`、`RadioGroup`、`Tabs`、菜单和 `Tree` 复用宿主键盘语义。表格按行键选择，排序保留业务行身份。`createToastQueue()` 的实例归窗口或页面，`Toast` 只为可见通知计时，`durationMs: 0` 表示手动关闭。
 
@@ -394,7 +394,7 @@ DevTools 和 Editor 可以复用同一套窗口、面板、focus 和 command 协
 ### 模块集成
 
 - 窗口应用在清单中声明所需能力并导出根组件。目标入口挂载窗口、建立平台观察和会话上下文，按需提供视口、输入与诊断组件。应用不负责创建平台或订阅宿主生命周期。
-- 使用 `corepack pnpm nsh test --app fixtures/ui-kit-gallery --target web` 或 `--target linux` 验证生成类型、主题和交互。将 `test` 换为 `dev` 可交互浏览原语、控件、禁用态和浮层。测试宿主 API 仅从测试入口导入。
+- 使用 `corepack pnpm nsh test --app fixtures/ui-kit-gallery --target web` 或 `--target linux` 验证目标实现、主题和交互。共享组件另用标准 TypeScript 配置和独立实现验证公开契约。测试宿主 API 仅从测试入口导入。
 - UI Core 定义窗口、面板、modal、tip、focus、command 和 snapshot 协议；React UI 负责组件、主题、样式和动画实现。不要把 Tailwind、GSAP、shadcn、Radix 等概念放进 UI Core。
 - UI service 集成应由 App Host/app shell 负责 mount/unmount、style provider、focus bridge、input scope bridge、panel registration 和 diagnostics。
 - UI focus 必须反馈给 Input Scope。modal、text input、DevTools、Inspector 聚焦时，gameplay/camera action 不应穿透。

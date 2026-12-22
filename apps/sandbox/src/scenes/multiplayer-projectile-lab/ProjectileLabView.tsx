@@ -1,4 +1,6 @@
 import {
+  If,
+  Each,
   Canvas,
   cleanup,
   effect,
@@ -8,6 +10,7 @@ import {
   View,
   type ViewRef
 } from "@gamekits/ui-kit";
+import { useAppSession } from "@gamekits/ui-kit/sessions";
 import {
   Badge,
   Button,
@@ -17,7 +20,6 @@ import {
   ScrollList,
   Slider,
   Stack,
-  useAppSession,
   useUiFocusScope
 } from "@gamekits/ui-kit/controls";
 import type { DevToolsRuntime } from "@gamekits/devtools";

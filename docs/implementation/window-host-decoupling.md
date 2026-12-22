@@ -1,6 +1,6 @@
 # 窗口应用与宿主解耦评审
 
-状态为 Active。窗口应用已切换到按清单生成的目标入口。以下区分宿主解耦与后续自定义 UI 工作。
+状态为 Active。窗口应用已切换到按清单生成的目标入口。下文分别记录宿主迁移、独立背包候选和原始评审范围。
 
 长期分层见[架构设计](../architecture.md#包结构)。决策和调研来源见 [ADR 0076](../adr/0076-window-ui-extension-boundaries.md)，交互与扩展契约见 [UI 模块](../modules/ui.md#共享视图与自定义表现)。
 
@@ -13,7 +13,15 @@
 - `apps/sandbox/test/lifecycle-boundary.test.ts` 检查应用源码和窗口生命周期边界。`fixtures/nsh-conformance/verify-graphs.mjs` 在 Web 和 Linux 各五个生产目标生成后核对输入、权限、插件与最小 Cargo 依赖。
 - 使用 `sandbox` 的工作区构建先建立包依赖。运行 `corepack pnpm nsh test --app sandbox --target web` 和 Linux 对应命令，覆盖真实场景、固定回放、八场景切换及二十轮回收。验证日志和限制随本轮任务报告保存。
 
-## 后续 UI 工作
+## 独立背包候选
+
+PR #55 基线 `01eb708`。`apps/field-pack` 的生产清单只声明窗口能力。背包、物品图形和操作来自该应用，样例有九个带稳定 ID 的物品堆。Web 与 Linux 使用同一生产入口。启动命令为 `corepack pnpm nsh field-pack web dev`，原生构建使用 `corepack pnpm nsh field-pack linux build`。
+
+- `corepack pnpm exec tsc -p apps/field-pack` 检查无 SDK 的消费端。`apps/field-pack/test/dom-consumer.test.mjs` 用独立 DOM Button 运行生产 `PackActions.tsx`，并检验 DOM 表格的键控节点、焦点、导航、空态和清理。该实现覆盖命令栏及集合契约。
+- `corepack pnpm nsh field-pack web test` 和对应的 `linux test` 覆盖拖放与键盘交换、消费冷却、模态输入、焦点恢复和卸载重挂。Gallery 验证两种主题下的恢复操作及 Team 滚动区域最后一项。
+- 变更涉及的公开入口及宿主装配决定见 [ADR 0078](../adr/0078-ui-kit-public-entry.md)。
+
+## 原始 UI 评审范围
 
 1. **焦点与生命周期**。从 `packages/ui-core/src/runtime/runtime.ts` 和 `packages/ui-core/test/ui-runtime.test.ts` 开始。`close` 会将当前目标清为 `none`，`unregisterPanel` 会移除面板但没有恢复焦点。覆盖嵌套弹窗、重复打开、非栈顶卸载、迟到的失焦事件、窗口失焦和 `clear`。同时检查 `openPanels[].focused`、`focus()`、缓存快照与通知次数。
 2. **两套视图绑定**。`packages/nsh-ui/src/primitives.tsx` 的 `Button` 固定渲染 `label`，`Panel` 的操作区依赖标题。保留文字用法，加入自定义子内容与可替换区域。`TextField` 和 `Modal` 要在关闭、受控隐藏和卸载时释放各自的焦点。`packages/react-ui/src/runtime/components.tsx` 的 `renderPanel` 只替换正文，增加完整外框替换路径，覆盖面板、窗口和弹窗。验证自定义根节点的关闭行为、焦点和键盘操作。

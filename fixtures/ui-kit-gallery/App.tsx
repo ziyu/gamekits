@@ -1,4 +1,4 @@
-import { computed, signal, Text, View, type ScrollRef } from "@gamekits/ui-kit";
+import { If, Each, Canvas, computed, signal, Text, View, type ScrollRef } from "@gamekits/ui-kit";
 import {
   Accordion,
   AlertDialog,
@@ -243,7 +243,24 @@ function Controls(props: DemoProps) {
             />
             <Tooltip label="Restore default name" delay={250}>
               <IconButton
-                icon="↺"
+                testID="restore-name"
+                icon={
+                  <Canvas
+                    style={{ width: 18, height: 18 }}
+                    draw={(ctx) => {
+                      ctx.strokeStyle = t.colors.textPrimary;
+                      ctx.lineWidth = 2;
+                      ctx.beginPath();
+                      ctx.arc(9, 9, 6, -Math.PI * 0.72, Math.PI * 1.05);
+                      ctx.stroke();
+                      ctx.beginPath();
+                      ctx.moveTo(2, 3);
+                      ctx.lineTo(2, 8);
+                      ctx.lineTo(7, 8);
+                      ctx.stroke();
+                    }}
+                  />
+                }
                 accessibilityLabel="Restore name"
                 onPress={() => name.set("Untitled")}
               />
@@ -446,7 +463,7 @@ function Collections(props: Pick<DemoProps, "report">) {
       </SplitPane>
       <Grid columns="repeat(auto-fit, minmax(260px, 1fr))" gap={16}>
         <Panel title="Team">
-          <ScrollList style={{ height: 140, flex: 0 }}>
+          <ScrollList testID="team-list" style={{ height: 140, flexGrow: 0, flexShrink: 0 }}>
             <Each of={records} key={(r) => r.id}>
               {(r) => (
                 <ListItem
@@ -454,7 +471,10 @@ function Collections(props: Pick<DemoProps, "report">) {
                   label={r().name}
                   description={`${r().count} objects`}
                   selected={selected() === r().id}
-                  onPress={() => selected.set(r().id)}
+                  onPress={() => {
+                    selected.set(r().id);
+                    props.report(`Selected ${r().name}`);
+                  }}
                 />
               )}
             </Each>

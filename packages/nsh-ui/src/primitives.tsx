@@ -106,6 +106,8 @@ export function Panel(props: {
   title?: string;
   subtitle?: string;
   actions?: JSX.Element;
+  header?: JSX.Element;
+  footer?: JSX.Element;
   style?: StyleProp<ViewStyle>;
   children?: JSX.Element;
   testID?: string;
@@ -128,7 +130,7 @@ export function Panel(props: {
         props.style
       ]}
     >
-      {props.title ? (
+      {props.title || props.subtitle || "header" in props || "actions" in props ? (
         <View
           style={{
             display: "flex",
@@ -138,26 +140,31 @@ export function Panel(props: {
             gap: 8
           }}
         >
-          <View style={{ gap: 2, flex: 1 }}>
-            <Text
-              style={{
-                color: theme.colors.textPrimary,
-                fontSize: theme.fontSize.md,
-                fontWeight: "700"
-              }}
-            >
-              {props.title}
-            </Text>
-            {props.subtitle ? (
-              <Text style={{ color: theme.colors.textMuted, fontSize: theme.fontSize.xs }}>
-                {props.subtitle}
+          {"header" in props ? (
+            props.header
+          ) : props.title || props.subtitle ? (
+            <View style={{ gap: 2, flex: 1 }}>
+              <Text
+                style={{
+                  color: theme.colors.textPrimary,
+                  fontSize: theme.fontSize.md,
+                  fontWeight: "700"
+                }}
+              >
+                {props.title}
               </Text>
-            ) : null}
-          </View>
+              {props.subtitle ? (
+                <Text style={{ color: theme.colors.textMuted, fontSize: theme.fontSize.xs }}>
+                  {props.subtitle}
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
           {props.actions}
         </View>
       ) : null}
       {props.children}
+      {props.footer}
     </View>
   );
 }

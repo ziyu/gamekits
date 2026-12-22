@@ -1,3 +1,5 @@
+import type { UiElement } from "./elements";
+import type { PressBinding } from "./behavior";
 import type { AppHost } from "@gamekits/app-host";
 import type { DevToolsRuntime } from "@gamekits/devtools";
 import type { InputSourceAdapter } from "@gamekits/input-core";
@@ -84,6 +86,7 @@ export type ButtonProps<Element, Style> = {
   label: string;
   children?: Element;
   onPress: () => void;
+  renderRoot?: (binding: PressBinding) => Element;
   variant?: ButtonVariant;
   size?: ControlSize;
   active?: UiValue<boolean>;
@@ -141,7 +144,7 @@ export type MenuEntry =
   | { separator: true; id: string };
 export type TreeNode = Choice & { readonly children?: readonly TreeNode[] };
 export type ToastMessage = { message: string; tone?: StatusTone; durationMs?: number };
-export type TableColumn<Row, Element = never> = {
+export type TableColumn<Row, Element = UiElement> = {
   id: string;
   label: string;
   value: (row: Row) => string | number;
@@ -161,5 +164,7 @@ export type TableProps<Row, Element> = {
   disabled?: (row: Row) => boolean;
   zebra?: boolean;
   emptyText?: string;
+  renderRow?: (row: () => Row, selected: () => boolean) => Element;
+  renderEmpty?: () => Element;
   testID?: string;
 };

@@ -1,11 +1,6 @@
-import { signal, Text, View, type JSX } from "@gamekits/ui-kit";
-import {
-  AppSessions,
-  Badge,
-  GAMEKITS_DARK_THEME,
-  ThemeContext,
-  ScrollList
-} from "@gamekits/ui-kit/controls";
+import { If, Each, signal, Text, View, type JSX } from "@gamekits/ui-kit";
+import { AppSessions } from "@gamekits/ui-kit/sessions";
+import { Badge, GAMEKITS_DARK_THEME, ThemeContext, ScrollList } from "@gamekits/ui-kit/controls";
 import { DevToolsOverlay } from "@gamekits/ui-kit/devtools";
 import type { PlatformRuntime } from "@gamekits/platform-core";
 import { createSandboxShellController, prepareScene } from "@app/domain";

@@ -222,7 +222,7 @@ function renderScroll(props: ScrollListProps, list: boolean) {
   return (
     <Scroll
       {...new Proxy(props, scrollAttributes)}
-      style={[{ flex: 1, minWidth: 0, minHeight: 0 }, props.style]}
+      style={[{ flexGrow: 1, flexShrink: 1, minWidth: 0, minHeight: 0 }, props.style]}
       contentStyle={[
         {
           flexDirection: props.horizontal ? "row" : "column",

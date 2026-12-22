@@ -1,4 +1,4 @@
-import { Dialog, Input, signal, Text, View } from "@gamekits/ui-kit";
+import { If, Dialog, Input, signal, Text, View } from "@gamekits/ui-kit";
 import type { FieldControls } from "./types";
 function Key(p: { id: string; label: string; act: () => void }) {
   return (

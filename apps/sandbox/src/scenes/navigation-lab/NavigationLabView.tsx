@@ -1,13 +1,6 @@
-import { Canvas, signal, Text, View } from "@gamekits/ui-kit";
-import {
-  Badge,
-  Button,
-  Metric,
-  Panel,
-  ScrollList,
-  Stack,
-  useAppSession
-} from "@gamekits/ui-kit/controls";
+import { If, Each, Canvas, signal, Text, View } from "@gamekits/ui-kit";
+import { useAppSession } from "@gamekits/ui-kit/sessions";
+import { Badge, Button, Metric, Panel, ScrollList, Stack } from "@gamekits/ui-kit/controls";
 import { DevToolsOverlay } from "@gamekits/ui-kit/devtools";
 import type { PlatformRuntime } from "@gamekits/platform-core";
 import type { UiRuntime } from "@gamekits/ui-core";

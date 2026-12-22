@@ -108,8 +108,7 @@ const requiredProfiles = {
       }
     });
     builder.onResolve({ filter: /^@gamekits\/ui-kit\// }, ({ path }) => {
-      if (!profiles[path] && path !== "@gamekits/ui-kit/contract")
-        throw Error(app + " (" + target + ") has no binding for " + path);
+      if (!profiles[path]) throw Error(app + " (" + target + ") has no binding for " + path);
     });
     builder.onResolve({ filter: /^@gamekits\/nsh-profile\/devtools$/ }, () => {
       if (!manifest.capabilities.clipboard) {
@@ -151,7 +150,6 @@ const alias = {
   ...Object.fromEntries(Object.entries(profiles).map(([key, path]) => [key, rel(path)])),
   ...(domainEntry ? { "@app/domain": "./domain.js" } : {}),
   "@gamekits/nsh-ui": rel("packages/nsh-ui/src/index.ts"),
-  "@gamekits/nsh-ui/controls": rel("packages/nsh-ui/src/controls.ts"),
   "@gamekits/nsh-ui/input": rel("packages/nsh-ui/src/input/nsh-input-source.ts"),
   "@gamekits/platform-nsh": rel("packages/platform-nsh/src/index.ts"),
   "@gamekits/platform-core": rel("packages/platform-core/src/index.ts"),

@@ -1,6 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import ui from "../../packages/ui-kit/bindings.json" with { type: "json" };
+import kit from "../../packages/ui-kit/package.json" with { type: "json" };
 
 // The TS checker, domain bundler and UI compiler all resolve these same files.
 export function assembleProfile(stage, plan, web) {
@@ -16,25 +16,15 @@ export function assembleProfile(stage, plan, web) {
   };
   const select = (name) => bind(name, name + (web ? ".web.ts" : ".native.ts"));
   emit("@gamekits/nsh-profile/target", "target", plan.targetSource);
-  bind("elements", "elements.tsx");
-  emit(
-    "@gamekits/ui-kit",
-    "elements",
-    [
-      "export { " + ui.containers.join(", ") + ' } from "@gamekits/nsh-profile/elements";',
-      "export type { " + ui.containerTypes.join(", ") + ' } from "@gamekits/nsh-profile/elements";',
-      "export { " + ui.elements.join(", ") + ' } from "nsh";',
-      "export type { " + ui.types.join(", ") + ' } from "nsh";',
-      "export { " + ui.inputs.join(", ") + ' } from "nsh/base";',
-      "export type { " + ui.inputTypes.join(", ") + ' } from "nsh/base";'
-    ].join("\n")
-  );
-  emit(
-    "@gamekits/ui-kit/jsx-runtime",
-    "jsx-runtime",
-    'export type { JSX } from "nsh/jsx-runtime";'
-  );
+  for (const [entry, source] of Object.entries(kit.exports)) {
+    if (entry === "./sessions" && !runtime.sessions) continue;
+    if (entry === "./devtools" && !runtime.devtools) continue;
+    if (entry === "./controls" && !plan.window) continue;
+    modules[kit.name + entry.slice(1)] = resolve("packages/ui-kit", source);
+  }
+  modules["#ui-primitives"] = resolve("scripts/nsh/profiles/elements.tsx");
   if (runtime.sessions) {
+    modules["#ui-sessions"] = resolve("packages/nsh-ui/src/sessions.ts");
     bind("window", "window.tsx");
     const factory = web ? "nativeComponent" : "gpuView";
     const view = runtime.viewport === "wgpu" ? "gamekits.wgpu" : "gamekits.viewport";
@@ -53,25 +43,14 @@ export function assembleProfile(stage, plan, web) {
     );
   }
   if (plan.window) {
-    modules["@gamekits/ui-kit/theme"] = resolve("packages/ui-kit/src/theme.ts");
-    const controls = runtime.sessions ? [...ui.controls, ...ui.sessions] : ui.controls;
-    const types = runtime.sessions ? [...ui.controlTypes, ...ui.sessionTypes] : ui.controlTypes;
-    const backend = runtime.sessions ? "@gamekits/nsh-ui" : "@gamekits/nsh-ui/controls";
-    emit(
-      "@gamekits/ui-kit/controls",
-      "controls",
-      [
-        `export { ${controls.join(", ")} } from "${backend}";`,
-        `export type { ${types.join(", ")} } from "${backend}";`
-      ].join("\n")
-    );
+    modules["#ui-controls"] = resolve("packages/nsh-ui/src/controls.ts");
   }
   if (runtime.devtools) {
     bind("devtools", "devtools/DevToolsOverlay.tsx");
     emit(
-      "@gamekits/ui-kit/devtools",
+      "#ui-devtools",
       "devtools",
-      'import {DevToolsOverlayNsh} from "@gamekits/nsh-profile/devtools";\nimport type {DevToolsOverlayProps} from "@gamekits/ui-kit/contract";\nexport const DevToolsOverlay: (props:DevToolsOverlayProps)=>import("nsh").JSX.Element = DevToolsOverlayNsh;'
+      'export { DevToolsOverlayNsh as DevToolsOverlay } from "@gamekits/nsh-profile/devtools";'
     );
   }
   const imports = ['import type {AppProfile} from "@gamekits/app-host";'];

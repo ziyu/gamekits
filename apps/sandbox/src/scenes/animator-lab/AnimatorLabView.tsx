@@ -1,15 +1,6 @@
-import { Canvas, cleanup, effect, signal, Text, View } from "@gamekits/ui-kit";
-import {
-  Badge,
-  Button,
-  Metric,
-  Panel,
-  ScrollList,
-  Slider,
-  Stack,
-  useAppSession,
-  ViewportImage
-} from "@gamekits/ui-kit/controls";
+import { If, Each, Canvas, cleanup, effect, signal, Text, View } from "@gamekits/ui-kit";
+import { useAppSession, ViewportImage } from "@gamekits/ui-kit/sessions";
+import { Badge, Button, Metric, Panel, ScrollList, Slider, Stack } from "@gamekits/ui-kit/controls";
 import { DevToolsOverlay } from "@gamekits/ui-kit/devtools";
 import type { UiRuntime } from "@gamekits/ui-core";
 import { openAnimatorLab } from "@app/domain";

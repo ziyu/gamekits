@@ -1,9 +1,9 @@
-import { computed, signal, Text, View, type JSX } from "@gamekits/ui-kit";
+import { If, Each, computed, signal, Text, View, type JSX } from "@gamekits/ui-kit";
+import { GameViewport } from "@gamekits/ui-kit/sessions";
 import {
   Badge,
   Button,
   DockPanel,
-  GameViewport,
   Metric,
   Modal,
   Panel,

@@ -1,5 +1,5 @@
-import { Dialog, Input, signal, Text, View } from "@gamekits/ui-kit";
-import { AppSessions, GameViewport, SessionView } from "@gamekits/ui-kit/controls";
+import { If, Dialog, Input, signal, Text, View } from "@gamekits/ui-kit";
+import { AppSessions, GameViewport, SessionView } from "@gamekits/ui-kit/sessions";
 import { createSurvey, loadPhysics, type PhysicsBackends } from "@app/domain";
 import { FieldPanel } from "../services/FieldPanel";
 
