@@ -79,7 +79,7 @@ try {
   stepTo(21);
   const selected = sandbox.snapshot({ selectedActorId: worker.actorId, selectedEntityId: worker.id });
   stepTo(31);
-  eventBus.emit("input.action", { actionId: "confirm", phase: "pressed", source: "sandbox.ui", actorId: worker.actorId }, "sandbox.input");
+  eventBus.emit("input.action", { actionId: "game.confirm", phase: "pressed", source: "sandbox.ui", actorId: worker.actorId }, "sandbox.input");
   stepTo(41);
   const afterConfirm = sandbox.snapshot();
   tinyCamp = {

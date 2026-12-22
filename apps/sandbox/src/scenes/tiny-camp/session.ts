@@ -335,11 +335,11 @@ function createCamp(
   };
 
   const triggerConfirm = () => {
-    inputAction = "confirm";
+    inputAction = "game.confirm";
     sandbox?.runtime.eventBus.emit(
       "input.action",
       {
-        actionId: "confirm",
+        actionId: inputAction,
         phase: "pressed",
         source: "sandbox.ui",
         actorId: selectedActorId ?? readSnapshot().selected?.actorId
@@ -349,7 +349,7 @@ function createCamp(
     options.devtools.pushTrace({
       kind: "input",
       source: "sandbox.tiny-camp",
-      label: "confirm",
+      label: inputAction,
       severity: "info"
     });
     options.onChange();

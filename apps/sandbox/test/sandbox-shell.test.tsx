@@ -45,6 +45,9 @@ test("W1 Tiny Camp gameplay, inspector tabs, timeline filter, Chinese input moda
 
   // Trigger Confirm GAS action and verify timeline filter + all 5 inspector tabs
   await app.press("id:tc-confirm-btn");
+  await app.press("id:tc-inspector-tabs-rules");
+  await app.waitFor("rule.sandbox.confirm_boost [PASSED] input.action · 2 actions");
+  await app.waitFor("rule.sandbox.gas_overcharge [PASSED] input.action · 1 actions");
   await app.press("id:tc-timeline-filter-gas");
   await app.press("id:tc-timeline-filter-all");
 
