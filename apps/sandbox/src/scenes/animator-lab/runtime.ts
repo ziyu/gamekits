@@ -178,7 +178,7 @@ export function createAnimatorLabController(options: {
         generation: options.state.generation
       });
       options.animator.setParameter(CONTROLLER_ID, "speed", options.state.speed);
-      options.state.notice = "Controller bound to Phaser nodes: body + action.";
+      options.state.notice = "Controller bound to render nodes: body + action.";
       running = true;
     },
     advance(deltaMs) {

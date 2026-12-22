@@ -1,0 +1,13 @@
+{
+  "name": "field-pack",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@gamekits/ui-core": "workspace:*",
+    "@gamekits/ui-kit": "workspace:*"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.1"
+  }
+}

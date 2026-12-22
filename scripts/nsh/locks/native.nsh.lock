@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "packages": [
+    {
+      "name": "gamekits-nsh",
+      "version": "0.1.0",
+      "path": "./../../../../native/gamekits-nsh",
+      "module": "gamekits-nsh"
+    }
+  ]
+}

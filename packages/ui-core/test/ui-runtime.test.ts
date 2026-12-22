@@ -51,6 +51,32 @@ describe("createUiRuntime", () => {
     expect(calls).toBe(1);
   });
 
+  it("removes detached focus owners and panel targets from a nested modal history", () => {
+    const ui = createUiRuntime();
+    ui.setFocus({ scope: "game", target: "world" });
+    ui.registerPanel({ id: "inspector", kind: "panel", title: "Inspector" });
+    ui.open("inspector");
+    const first = ui.holdFocus({ scope: "modal" });
+    const field = ui.holdFocus({ scope: "text-input" });
+    const second = ui.holdFocus({ scope: "modal" });
+    const top = ui.focus();
+    first();
+    field();
+    ui.unregisterPanel("inspector");
+    ui.setFocus({ scope: "none" });
+    expect(ui.focus()).toBe(top);
+    second();
+    second();
+    expect(ui.focus()).toEqual({ scope: "game", target: "world" });
+    ui.registerPanel({ id: "confirm", kind: "modal", title: "Confirm" });
+    ui.open("confirm");
+    const close = ui.holdFocus({ scope: "modal" });
+    close();
+    expect(ui.openPanels()[0]?.focused).toBe(true);
+    ui.close("confirm");
+    expect(ui.focus().scope).toBe("game");
+  });
+
   it("returns a stable snapshot reference until state changes", () => {
     const ui = createUiRuntime();
     const emptySnapshot = ui.snapshot();

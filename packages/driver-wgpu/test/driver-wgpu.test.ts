@@ -2,6 +2,7 @@ import { createAssetManager } from "@gamekits/asset";
 import { createCameraController3D } from "@gamekits/camera-core";
 import { createInputRouter } from "@gamekits/input-core";
 import { describe, expect, it } from "vitest";
+import { createNshWgpuHostBridge } from "../../../scripts/nsh/profiles/wgpu-bridge";
 import {
   createWgpuDriver,
   WGPU_BATCH_STRIDE,
@@ -9,7 +10,6 @@ import {
   WGPU_CAMERA_STRIDE,
   WGPU_INSTANCE_STRIDE,
   WGPU_MESH_KIND_ID,
-  type WgpuNativeHostBridge,
   type WgpuNativeInputEvent,
   type WgpuSurfaceHandle,
   type WgpuUiAction
@@ -552,5 +552,106 @@ describe("@gamekits/driver-wgpu", () => {
     expect(native.pollUiActions()).toEqual([{ type: "ui.toggle_pause" }]);
 
     driver.dispose();
+  });
+
+  it("supports skinning poseSlot, 2D DrawList, lighting, textures, and NSH binary bridge", async () => {
+    const calls: string[] = [];
+    let closedSlot = -1;
+    let lastCameraLen = 0;
+    let lastInstLen = 0;
+    let lastDraw2d = "";
+    let lastPoses = "";
+    let lastLighting = "";
+    const bridge = createNshWgpuHostBridge({
+      backendName: "wgpu-test",
+      jsEngine: "quickjs",
+      open: () => 7,
+      close: (slot) => {
+        closedSlot = slot;
+      },
+      submitFrame: (_slot, cam, inst, count) => {
+        calls.push(`frame:${count}`);
+        lastCameraLen = cam.byteLength;
+        lastInstLen = inst.byteLength;
+      },
+      submitDrawList2d: (_slot, json) => {
+        lastDraw2d = json;
+      },
+      submitAnimationPoses: (_slot, json) => {
+        lastPoses = json;
+      },
+      setLighting: (_slot, json) => {
+        lastLighting = json;
+      },
+      loadTextureBytes: (_slot, assetId, _bytes, _mime, width, height) =>
+        JSON.stringify({ assetId, width: width || 16, height: height || 16 }),
+      unloadTexture: (_slot, assetId) => {
+        calls.push(`unloadTex:${assetId}`);
+      },
+      stats: () => JSON.stringify({ format: "Bgra8Unorm", drawCalls3d: 1, drawCalls2d: 1 })
+    });
+
+    const driver = createWgpuDriver({ bridge });
+    await driver.boot({ width: 800, height: 600 });
+    driver.start?.();
+
+    const adapters = driver.adapters();
+    const native = adapters.renderer.native();
+    const objId = adapters.renderer.createObject({ type: "mesh", props: { color: "#44ccff" } });
+    native.applyObjectState(objId, { poseSlot: 3, visible: true });
+    const objBase = native.getSlot(objId) * WGPU_INSTANCE_STRIDE;
+    // rot_vis.w encodes poseSlot + 2 (= 5) for GPU skinning shader, and hex string color parses accurately
+    expect(native.instanceBuffer()[objBase + 7]).toBe(5);
+    expect(native.instanceBuffer()[objBase + 12]).toBeCloseTo(0x44 / 255, 4);
+    expect(native.instanceBuffer()[objBase + 13]).toBeCloseTo(0xcc / 255, 4);
+    expect(native.instanceBuffer()[objBase + 14]).toBeCloseTo(1, 4);
+    expect(native.instanceBuffer()[objBase + 15]).toBeCloseTo(1, 4);
+    native.submitAnimationPoses([
+      { poseSlot: 3, meshId: 1, layers: [{ clipName: "run", timeSec: 0.25, weight: 1 }] }
+    ]);
+    expect(JSON.parse(lastPoses)[0].poseSlot).toBe(3);
+
+    native.setLighting({
+      clear: [0.05, 0.08, 0.12, 1],
+      keyDirection: [0.4, 0.8, 0.4, 0],
+      fillDirection: [-0.5, 0.3, -0.7, 0],
+      keyColor: [3, 2.8, 2.5, 0],
+      fillColor: [0.8, 1.2, 1.8, 0],
+      sky: [0.3, 0.5, 0.7, 1],
+      ground: [0.1, 0.1, 0.15, 1],
+      fog: [0.05, 0.08, 0.12, 1],
+      fogRange: [60, 140, 0.6, 0]
+    });
+    expect(JSON.parse(lastLighting).clear).toEqual([0.05, 0.08, 0.12, 1]);
+
+    native.submitDrawList2d({
+      viewport: {
+        logicalWidth: 800,
+        logicalHeight: 600,
+        cameraX: 400,
+        cameraY: 300,
+        zoom: 1,
+        backgroundColor: [0.05, 0.08, 0.12, 1]
+      },
+      commands: [{ op: "circle", x: 400, y: 300, radius: 24, fill: [0.2, 0.9, 0.6, 1] }]
+    });
+    expect(JSON.parse(lastDraw2d).commands).toHaveLength(1);
+    const assets = createAssetManager({ adapter: adapters.assetLoader });
+    assets.register({
+      id: "sprite.worker",
+      type: "image",
+      source: { type: "memory", data: new Uint8Array(16) },
+      metadata: { mimeType: "image/rgba", width: 2, height: 2 }
+    });
+    await assets.load("sprite.worker");
+    expect(native.frameStats()?.format).toBe("Bgra8Unorm");
+
+    native.flush();
+    expect(lastCameraLen).toBe(WGPU_CAMERA_STRIDE * 4);
+    expect(lastInstLen).toBe(WGPU_INSTANCE_STRIDE * 4);
+
+    driver.dispose?.();
+    expect(calls).toContain("unloadTex:sprite.worker");
+    expect(closedSlot).toBe(7);
   });
 });

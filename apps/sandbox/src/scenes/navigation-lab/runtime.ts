@@ -161,17 +161,30 @@ export function advanceNavigationLabState(
   settleBurstRequests(state, navigation);
   const stressStepStartedAt = state.stress?.status === "running" ? monotonicNow() : undefined;
 
-  for (const agent of state.agents) {
-    const route = state.activeRoutes.find((candidate) => candidate.routeId === agent.routeId);
-    const progress = state.progress.update({
-      agentId: agent.id,
-      routeId: agent.routeId,
-      position: agent.position,
-      elapsedMs,
-      arrivalDistance: 0.12,
-      progressEpsilon: agent.loopOrigin === undefined ? 0.08 : 0.01,
-      stuckAfterMs: agent.loopOrigin === undefined ? 1200 : 60_000
-    });
+  const sharedField = state.activeRoute?.kind === "field" ? state.activeRoute : undefined;
+  const samples =
+    sharedField && state.agents.length > 0
+      ? navigation.sampleRouteBatch(
+          sharedField.routeId,
+          state.agents.map((agent) => agent.position)
+        )
+      : undefined;
+  for (let index = 0; index < state.agents.length; index += 1) {
+    const agent = state.agents[index]!;
+    const route =
+      sharedField ?? state.activeRoutes.find((candidate) => candidate.routeId === agent.routeId);
+    const progress = state.progress.update(
+      {
+        agentId: agent.id,
+        routeId: agent.routeId,
+        position: agent.position,
+        elapsedMs,
+        arrivalDistance: 0.12,
+        progressEpsilon: agent.loopOrigin === undefined ? 0.08 : 0.01,
+        stuckAfterMs: agent.loopOrigin === undefined ? 1200 : 60_000
+      },
+      samples?.[index]
+    );
     agent.progress = progress.status;
     if (progress.sample.status !== "valid") {
       agent.direction = { x: 0, y: 0 };
@@ -827,10 +840,9 @@ function createFieldVectors(state: NavigationLabState, navigation: NavigationHan
   if (state.activeRoute?.kind !== "field") {
     return [];
   }
-  return state.scenario.fieldSamplePoints.map((point) => ({
-    point: { ...point },
-    sample: navigation.sampleRoute(state.activeRoute!.routeId, point)
-  }));
+  const points = state.scenario.fieldSamplePoints;
+  const samples = navigation.sampleRouteBatch(state.activeRoute.routeId, points);
+  return points.map((point, index) => ({ point: { ...point }, sample: samples[index]! }));
 }
 
 function releaseActiveRoute(state: NavigationLabState, navigation: NavigationHandle): void {

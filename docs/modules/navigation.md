@@ -11,7 +11,7 @@ Navigation 是路径、共享路线场与可通行空间的 facade / Game Module
 - `@gamekits/navigation-core/testing`：conformance、Memory/Deferred Backend 和 fixture。
 - `@gamekits/navigation-graph`：authored graph Backend 与 layout factory。
 - `@gamekits/navigation-grid`：规则格网 Backend、`navigation.grid` DataType 与 layout factory。
-- `@gamekits/navigation-navmesh`：Backend-neutral triangle/build source、area metadata 与 DataType。
+- `@gamekits/navigation-navmesh` 属于具体实现层，提供 NavMesh 专属的源数据格式、DataType 和校验。
 - `@gamekits/navigation-recast`：Recast/Detour WebAssembly adapter、NavMesh generator/query runtime 与 tooling boundary。
 - 可选 Backend：navcat、原生/远程 baker、Worker-backed adapter 等。
 
@@ -44,9 +44,8 @@ game / AI / Editor
        ↓
 NavigationHandle / NavigationQueries
 
-Graph/Grid/Navmesh adapter
-       ↓
-@gamekits/navigation-core/backend
+navigation-graph / navigation-grid / navigation-recast → navigation-core/backend
+navigation-recast → navigation-navmesh → navigation-core (NavigationPoint) / data
 ```
 
 业务代码不 import Backend subpath。Adapter 不 import App Host、AI、Physics Backend、Renderer 或具体游戏。
@@ -110,6 +109,8 @@ Backend 使用 `submitPath/pollPath/cancelPath/releasePath`。同步 Backend 可
 完成结果返回 `NavigationRoute` union。游戏只持有 Core `routeId`；Backend route key、node/poly、heap 或 native handle 不进入公共 API。
 
 `sampleRoute(routeId, point)` 返回 route 上的投影点、next point、preferred direction、distance-to-route 和 remaining distance。Path 由 Core sampler 处理；field 由 Backend sampler 处理。调用方完成、换路或移除 agent 时显式 `releaseRoute()`。
+
+`sampleRouteBatch(routeId, points)` 按输入顺序返回同一保留路线在当前 revision 下的采样结果。Core 检查路线状态，对 field 优先调用 Backend 的可选批量接口。没有批量接口时沿用单点采样。推进同一 agent 时可将已得到的 sample 传给 progress tracker，复用本次观测。
 
 离散 portal/off-mesh connection 不能伪装成连续地面 segment。下一步需要 traversal 时，valid sample 额外返回 `{ kind: "portal", portalId, entryPoint, exitPoint }`，并让 `nextPoint` 指向 entry。Point path 在 route 的 `traversals` 中标记对应 point index；Core sampler 不把 entry→exit 的 chord 当作可投影地面。Backend 负责返回自己真实投影后的方向正确 endpoint，调用方负责抵达 entry 后执行传送、跳跃、攀爬、开门或 authority policy，再从 exit 的新观测位置继续采样。具体决策见 ADR 0041。
 
@@ -198,9 +199,13 @@ Grid origin 表示 `(0, 0)` cell center，未声明的 cell 是不可通行空�
 
 ## NavMesh 与 Recast Backend
 
-NavMesh source package 使用普通可序列化数据表达 triangle geometry、agent build profile、area 标注和 off-mesh connection authoring。它不导出 Recast poly ref、WASM handle、query filter 或 native tile。
+`navigation-navmesh` 实现 `navigation.navmesh-source` 内容类型。`NavigationNavMeshSource` 保存顶点、三角形、区域标注、构建参数和元数据。`createNavigationNavMeshDataType()` 检查坐标、顶点索引、退化或重复的三角形及构建参数。内容工具可独立校验这些数据，无需加载求解器。Graph、Grid 和共享查询 API 都无需认识这种格式。
+
+组合层注册源数据类型和 Recast 工厂。`navigation-core` 的 layout 通过 `DataRef` 指向源数据，并定义跨后端通用的区域和 portal。`navigation-recast` 的工厂解析引用，将 portal 映射为 off-mesh connection。多边形引用、查询过滤器、WASM 句柄和原生 tile 只在适配器内使用。详见 [ADR 0039](../adr/0039-recast-navmesh-backend-and-authored-graph-boundary.md)。
 
 Recast adapter 负责显式异步初始化、single/tiled NavMesh generation、projection、polygon corridor path、共享 polygon route field、area filter/cost、off-mesh connection、tiled rebuild 和 native dispose。静态关卡优先离线/Editor 烘焙；程序化地图和测试可以 runtime generation，浏览器中的昂贵 generation 应放入 Worker。没有显式 portal cost 时，point path 可以直接使用 Detour corridor query；存在已启用且带显式 cost 的 portal 时，adapter 必须先用 GameKits cost 语义选择准确的 native polygon corridor，再把该 corridor 交给 Detour straight-path/funnel 生成几何，不能让 Detour 以 endpoint 物理距离替代 authored traversal cost。
+
+NSH 原生构建可通过 Emscripten 加载钩子使用同一 Recast WASM 编译出的 JavaScript kernel，见 [ADR 0072](../adr/0072-recast-aot-for-nsh.md)。启用原生 Detour 投影后，adapter 每批传递同一 field 的点坐标与当前通行 flags，原生插件持有同源 artifact 导入的 mesh 和 query，并随 adapter 释放。烘焙、路径、路线场成本和失效仍使用共有实现，见 [ADR 0074](../adr/0074-native-nsh-detour-field-projection.md)。
 
 Navigation 的有效 area cost 语义是 `(profile override ?? layout base cost) × dynamic multiplier`，允许小于 `1` 的优惠区域。若具体寻路库的启发式要求原生 traversal multiplier 不小于 `1`，Adapter 必须在单次 query 内按所有可通行区域的最小有效 cost 做等比例归一化，保持路线排序不变；公共 result cost、cost limit、debug 和数据协议仍使用未归一化的 GameKits 有效 cost，不能泄漏第三方库的数值限制。
 

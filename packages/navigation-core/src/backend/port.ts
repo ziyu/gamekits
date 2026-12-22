@@ -111,6 +111,12 @@ export type NavigationBackendAdapter = {
     profile: NavigationAgentProfileDefinition
   ): NavigationBackendRouteSample;
   retainRoute?(routeKey: string): void;
+  /** Ordered samples for one field at the same revision. */
+  sampleRouteBatch?(
+    routeKey: string,
+    points: readonly NavigationPoint[],
+    profile: NavigationAgentProfileDefinition
+  ): readonly NavigationBackendRouteSample[];
   releaseRoute?(routeKey: string): void;
   updateObstacle?(update: NavigationObstacleUpdate): NavigationObstacleUpdateResult;
   snapshot(): NavigationBackendSnapshot;

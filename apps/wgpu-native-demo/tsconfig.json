@@ -2,10 +2,10 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "outDir": "dist",
-    "rootDir": "src",
+    "rootDir": ".",
     "noEmit": true
   },
-  "include": ["src"],
+  "include": ["src", "native/ts"],
   "references": [
     { "path": "../../packages/app-host" },
     { "path": "../../packages/asset" },

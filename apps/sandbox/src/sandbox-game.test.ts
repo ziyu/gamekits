@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 import { createEventBus } from "@gamekits/event-bus";
 import { GasAttributes } from "@gamekits/gas";
 import { createMemorySaveStore, createSaveManager } from "@gamekits/save";
@@ -12,8 +12,8 @@ import {
   Selectable,
   SANDBOX_SAVE_CONTRIBUTOR_ID,
   SANDBOX_SAVE_SLOT_ID
-} from "./sandbox-game";
-import type { SandboxSaveData } from "./sandbox-game";
+} from "./scenes/tiny-camp/game";
+import type { SandboxSaveData } from "./scenes/tiny-camp/game";
 
 type TestSandboxRuntimeOptions = Omit<
   Parameters<typeof createSandboxRuntime>[0],
@@ -23,11 +23,15 @@ type TestSandboxRuntimeOptions = Omit<
 function createTestSandboxRuntime(seedOrOptions: string | TestSandboxRuntimeOptions) {
   const options = typeof seedOrOptions === "string" ? { seed: seedOrOptions } : seedOrOptions;
   let timestamp = 0;
-  return createSandboxRuntime({
+  const world = createKootaWorld();
+  onTestFinished(world.dispose);
+  const sandbox = createSandboxRuntime({
     ...options,
-    world: createKootaWorld(),
+    world,
     eventBus: createEventBus({ clock: () => timestamp++ })
   });
+  onTestFinished(sandbox.runtime.dispose);
+  return sandbox;
 }
 
 describe("sandbox runtime", () => {

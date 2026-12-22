@@ -4,8 +4,7 @@ import {
   navigationDependencyKey,
   type NavigationAgentProfileDefinition,
   type NavigationObstacleTarget,
-  type NavigationPoint,
-  type NavigationProjection
+  type NavigationPoint
 } from "@gamekits/navigation-core";
 import type { NavigationBackendRouteSample } from "@gamekits/navigation-core/backend";
 import { createRecastFieldMinHeap } from "./min-heap";
@@ -36,6 +35,8 @@ export type RecastRouteField = {
 };
 
 export type RecastRouteTree = Pick<RecastRouteField, "distances" | "nextByPolygon">;
+
+export type RecastRouteFieldProjection = { polygonRef: number; point: NavigationPoint };
 
 export function buildRecastRouteField(
   key: string,
@@ -170,19 +171,15 @@ export function sampleRecastRouteField(
   revision: number,
   topology: RecastNavigationTopology,
   traversal: RecastRouteFieldTraversal,
-  projectPoint: (
-    point: NavigationPoint,
-    profile: NavigationAgentProfileDefinition
-  ) => NavigationProjection | undefined
+  projection: RecastRouteFieldProjection | undefined
 ): NavigationBackendRouteSample {
   if (field.revision !== revision) {
     return { status: "stale", routeRevision: field.revision, revision };
   }
-  const projection = projectPoint(point, field.profile);
-  const polygonRef = projectionPolyRef(projection);
-  if (projection === undefined || polygonRef === undefined || !field.distances.has(polygonRef)) {
-    return { status: "missing", revision };
-  }
+  if (projection === undefined) return { status: "missing", revision };
+  const { polygonRef, point: projected } = projection;
+  const distance = field.distances.get(polygonRef);
+  if (distance === undefined) return { status: "missing", revision };
   const polygon = topology.polygons.get(polygonRef);
   const arc = field.nextByPolygon.get(polygonRef);
   const routeTraversal =
@@ -201,16 +198,14 @@ export function sampleRecastRouteField(
   if (polygon === undefined || nextPoint === undefined) {
     return { status: "missing", revision };
   }
-  const segmentDistance = pointDistance(projection.point, nextPoint);
+  const segmentDistance = pointDistance(projected, nextPoint);
   const direction =
     segmentDistance === 0
-      ? { x: 0, y: 0, ...(hasZ(projection.point, nextPoint) ? { z: 0 } : {}) }
+      ? { x: 0, y: 0, z: 0 }
       : {
-          x: (nextPoint.x - projection.point.x) / segmentDistance,
-          y: (nextPoint.y - projection.point.y) / segmentDistance,
-          ...(hasZ(projection.point, nextPoint)
-            ? { z: ((nextPoint.z ?? 0) - (projection.point.z ?? 0)) / segmentDistance }
-            : {})
+          x: (nextPoint.x - projected.x) / segmentDistance,
+          y: (nextPoint.y - projected.y) / segmentDistance,
+          z: ((nextPoint.z ?? 0) - (projected.z ?? 0)) / segmentDistance
         };
   const localCost =
     polygonRef === field.goalPolygonRef && polygon.areaId !== undefined
@@ -219,11 +214,11 @@ export function sampleRecastRouteField(
   return {
     status: "valid",
     revision,
-    point: cloneNavigationPoint(projection.point),
+    point: projected,
     nextPoint: cloneNavigationPoint(nextPoint),
     direction,
-    distanceToRoute: projection.distance,
-    remainingDistance: (field.distances.get(polygonRef) ?? 0) + localCost,
+    distanceToRoute: pointDistance(point, projected),
+    remainingDistance: distance + localCost,
     ...(routeTraversal === undefined ? {} : { traversal: routeTraversal })
   };
 }
@@ -291,13 +286,6 @@ function polygonSupportsProfile(
   return polygon.areaId === undefined || traversal.isAreaTraversable(polygon.areaId, profile);
 }
 
-function projectionPolyRef(projection: NavigationProjection | undefined): number | undefined {
-  const value = projection?.backendNodeId?.startsWith("poly:")
-    ? Number(projection.backendNodeId.slice(5))
-    : NaN;
-  return Number.isSafeInteger(value) && value > 0 ? value : undefined;
-}
-
 function addDependency(
   dependencies: Map<string, NavigationObstacleTarget>,
   dependency: NavigationObstacleTarget
@@ -311,8 +299,4 @@ function compareArc(left: RecastNavigationArc, right: RecastNavigationArc): numb
 
 function pointDistance(left: NavigationPoint, right: NavigationPoint): number {
   return Math.hypot(left.x - right.x, left.y - right.y, (left.z ?? 0) - (right.z ?? 0));
-}
-
-function hasZ(left: NavigationPoint, right: NavigationPoint): boolean {
-  return left.z !== undefined || right.z !== undefined;
 }

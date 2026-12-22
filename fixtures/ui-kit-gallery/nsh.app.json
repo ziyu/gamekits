@@ -1,0 +1,10 @@
+{
+  "name": "UiKitGallery",
+  "id": "org.gamekits.uikitgallery",
+  "version": "0.1.0",
+  "build": 1,
+  "entry": "./App.tsx",
+  "testEntry": "./controls.test.tsx",
+  "window": { "title": "GameKits UI Gallery", "width": 1160, "height": 800 },
+  "capabilities": { "windows": true }
+}

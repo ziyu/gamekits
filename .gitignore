@@ -35,6 +35,9 @@ Thumbs.db
 tmp/
 temp/
 .cache/
+/.nsh-cache/
+/.gitnexus/
+fixtures/nsh-conformance/*/.nsh/
 
 # Rust build output
 apps/wgpu-native-demo/native/target/

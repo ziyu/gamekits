@@ -1,14 +1,19 @@
 import { clientToViewportPoint } from "@gamekits/camera-core";
 import type { InputBinding, InputRouter, NormalizedInputEvent } from "@gamekits/input-core";
-import { SANDBOX_RENDER_SIZE, type SandboxRuntime } from "./game";
-import type { SandboxUiHandles } from "./ui/render-sandbox";
-import { updateInputStatus } from "./ui/render-sandbox";
+import { SANDBOX_RENDER_SIZE, type SandboxRuntime } from "./scenes/tiny-camp/game";
+import type { UiRuntime } from "@gamekits/ui-core";
 
 export const SANDBOX_SCENE_CLICK_ACTION_ID = "scene.click";
 const INPUT_ACTION_HELD_EVENT_INTERVAL_MS = 250;
 
 export type SandboxInputContext = {
-  ui: SandboxUiHandles;
+  ui: {
+    rendererRoot: HTMLElement;
+    stage: HTMLElement;
+    uiRuntime: Pick<UiRuntime, "setFocus">;
+    inputAction: HTMLElement;
+    inputContext: HTMLElement;
+  };
   activeInputScope: SandboxInputScope;
   sandbox?: SandboxRuntime | undefined;
   inputRouter?: InputRouter | undefined;
@@ -144,13 +149,11 @@ export function configureSandboxInputRouter(
         "sandbox.input"
       );
     }
-    updateInputStatus(context.ui, {
-      action:
-        input.x === undefined || input.y === undefined
-          ? event.actionId
-          : `${event.actionId} ${Math.round(input.x)},${Math.round(input.y)}`,
-      context: event.contextId
-    });
+    context.ui.inputAction.textContent =
+      input.x === undefined || input.y === undefined
+        ? event.actionId
+        : `${event.actionId} ${Math.round(input.x)},${Math.round(input.y)}`;
+    context.ui.inputContext.textContent = event.contextId;
   });
 }
 

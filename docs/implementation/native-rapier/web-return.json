@@ -1,0 +1,6400 @@
+{
+  "seed": "f3-rapier-lab/1",
+  "dt": 16.666666666666668,
+  "implementation": "WebAssembly",
+  "runs": [
+    {
+      "dim": "2d",
+      "initial": [
+        {
+          "tick": 1,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.10030388832092285,
+              "y": 0.19500002264976501
+            },
+            "linearVelocity": {
+              "x": 0,
+              "y": -150.16351318359375
+            },
+            "sleeping": false,
+            "rotation": 0.0024050280917435884,
+            "angularVelocity": 0.20000000298023224,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.605001926422119,
+              "normal": {
+                "x": -9.313225746154785e-10,
+                "y": 1.0000001192092896
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 2,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.10008075088262558,
+              "y": 0.1818607896566391
+            },
+            "linearVelocity": {
+              "x": -0.01338841300457716,
+              "y": 0
+            },
+            "sleeping": false,
+            "rotation": 0.003534851362928748,
+            "angularVelocity": 0.06778942048549652,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [["enter", "contact", "ground", "weight.shell", "floor", "weight"]],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.618141174316406,
+              "normal": {
+                "x": 3.259629011154175e-9,
+                "y": 1
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 3,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.0998576208949089,
+              "y": 0.18645606935024261
+            },
+            "linearVelocity": {
+              "x": -0.01338841300457716,
+              "y": -1.4901161193847656e-8
+            },
+            "sleeping": false,
+            "rotation": 0.0046646748669445515,
+            "angularVelocity": 0.06778942048549652,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.613532543182373,
+              "normal": {
+                "x": -6.51925802230835e-9,
+                "y": 1
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 4,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.09963449090719223,
+              "y": 0.18988263607025146
+            },
+            "linearVelocity": {
+              "x": -0.01338841300457716,
+              "y": 0
+            },
+            "sleeping": false,
+            "rotation": 0.0057944986037909985,
+            "angularVelocity": 0.06778942048549652,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.610110282897949,
+              "normal": {
+                "x": 2.3283064365386963e-9,
+                "y": 1
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 5,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.09941136091947556,
+              "y": 0.19243767857551575
+            },
+            "linearVelocity": {
+              "x": -0.01338841300457716,
+              "y": 0
+            },
+            "sleeping": false,
+            "rotation": 0.0069243209436535835,
+            "angularVelocity": 0.06778942048549652,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.607564449310303,
+              "normal": {
+                "x": 2.7939677238464355e-9,
+                "y": 0.9999999403953552
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 6,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.09918823093175888,
+              "y": 0.1943427324295044
+            },
+            "linearVelocity": {
+              "x": -0.01338841300457716,
+              "y": 0
+            },
+            "sleeping": false,
+            "rotation": 0.008054145611822605,
+            "angularVelocity": 0.06778942048549652,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.605646133422852,
+              "normal": {
+                "x": -1.7695128917694092e-8,
+                "y": 0.9999999403953552
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 7,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.0989651009440422,
+              "y": 0.1957630217075348
+            },
+            "linearVelocity": {
+              "x": -0.01338841300457716,
+              "y": 0
+            },
+            "sleeping": false,
+            "rotation": 0.009183969348669052,
+            "angularVelocity": 0.06778942048549652,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.6042304039001465,
+              "normal": {
+                "x": 1.3969838619232178e-8,
+                "y": 1
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 8,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.09874182194471359,
+              "y": 0.19682294130325317
+            },
+            "linearVelocity": {
+              "x": -0.013397155329585075,
+              "y": -3.725290298461914e-9
+            },
+            "sleeping": false,
+            "rotation": 0.01031235046684742,
+            "angularVelocity": 0.06770291179418564,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.603174686431885,
+              "normal": {
+                "x": -1.4901161193847656e-8,
+                "y": 1
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 9,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.09851854294538498,
+              "y": 0.19761328399181366
+            },
+            "linearVelocity": {
+              "x": -0.013397155329585075,
+              "y": -3.725290298461914e-9
+            },
+            "sleeping": false,
+            "rotation": 0.011440734378993511,
+            "angularVelocity": 0.06770291179418564,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.602389335632324,
+              "normal": {
+                "x": -2.0489096641540527e-8,
+                "y": 1
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 10,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.09829526394605637,
+              "y": 0.19820253551006317
+            },
+            "linearVelocity": {
+              "x": -0.013397155329585075,
+              "y": 0
+            },
+            "sleeping": false,
+            "rotation": 0.012569115497171879,
+            "angularVelocity": 0.06770291179418564,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.601795196533203,
+              "normal": {
+                "x": -1.862645149230957e-9,
+                "y": 1.0000001192092896
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 11,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.09807198494672775,
+              "y": 0.19864177703857422
+            },
+            "linearVelocity": {
+              "x": -0.013397155329585075,
+              "y": 0
+            },
+            "sleeping": false,
+            "rotation": 0.013697496615350246,
+            "angularVelocity": 0.06770291179418564,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.60136079788208,
+              "normal": {
+                "x": 2.0489096641540527e-8,
+                "y": 1
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 12,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.09784870594739914,
+              "y": 0.19896911084651947
+            },
+            "linearVelocity": {
+              "x": -0.013397155329585075,
+              "y": 0
+            },
+            "sleeping": false,
+            "rotation": 0.014825878664851189,
+            "angularVelocity": 0.06770291179418564,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.601033687591553,
+              "normal": {
+                "x": -1.955777406692505e-8,
+                "y": 1
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        }
+      ],
+      "checkpointBytes": 3855,
+      "checkpointBackend": "rapier2d",
+      "branch": [
+        {
+          "tick": 13,
+          "input": {
+            "bodyId": "weight",
+            "type": "linear-impulse",
+            "impulse": {
+              "x": 0.025,
+              "y": 0.85
+            }
+          },
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.10094114392995834,
+              "y": 0.3100007474422455
+            },
+            "linearVelocity": {
+              "x": 0.18554651737213135,
+              "y": 6.600585460662842
+            },
+            "sleeping": false,
+            "rotation": 0.015954257920384407,
+            "angularVelocity": 0.06770291179418564,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.489996910095215,
+              "normal": {
+                "x": -2.7939677238464355e-8,
+                "y": 1.0000001192092896
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 14,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.10403358191251755,
+              "y": 0.4183073937892914
+            },
+            "linearVelocity": {
+              "x": 0.18554651737213135,
+              "y": 6.4370856285095215
+            },
+            "sleeping": false,
+            "rotation": 0.017082642763853073,
+            "angularVelocity": 0.06770291179418564,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [["exit", "contact", "ground", "weight.shell", "floor", "weight"]],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.381681442260742,
+              "normal": {
+                "x": -1.4901161193847656e-8,
+                "y": 1
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 15,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.10712601989507675,
+              "y": 0.5238890051841736
+            },
+            "linearVelocity": {
+              "x": 0.18554651737213135,
+              "y": 6.273585796356201
+            },
+            "sleeping": false,
+            "rotation": 0.01821102574467659,
+            "angularVelocity": 0.06770291179418564,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.276103973388672,
+              "normal": {
+                "x": 0,
+                "y": 1
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 16,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.11021845787763596,
+              "y": 0.6267456412315369
+            },
+            "linearVelocity": {
+              "x": 0.18554651737213135,
+              "y": 6.110085964202881
+            },
+            "sleeping": false,
+            "rotation": 0.019339406862854958,
+            "angularVelocity": 0.06770291179418564,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.173247814178467,
+              "normal": {
+                "x": -1.1175870895385742e-8,
+                "y": 0.9999999403953552
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 17,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.11331089586019516,
+              "y": 0.7268773317337036
+            },
+            "linearVelocity": {
+              "x": 0.18554651737213135,
+              "y": 5.9465861320495605
+            },
+            "sleeping": false,
+            "rotation": 0.020467793568968773,
+            "angularVelocity": 0.06770291179418564,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.073120594024658,
+              "normal": {
+                "x": -2.2351741790771484e-8,
+                "y": 0.9999999403953552
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 18,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.11640333384275436,
+              "y": 0.8242839574813843
+            },
+            "linearVelocity": {
+              "x": 0.18554651737213135,
+              "y": 5.78308629989624
+            },
+            "sleeping": false,
+            "rotation": 0.02159617468714714,
+            "angularVelocity": 0.06770291179418564,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 3.9757046699523926,
+              "normal": {
+                "x": 2.9802322387695312e-8,
+                "y": 1
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 19,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.11949577182531357,
+              "y": 0.9189656376838684
+            },
+            "linearVelocity": {
+              "x": 0.18554651737213135,
+              "y": 5.61958646774292
+            },
+            "sleeping": false,
+            "rotation": 0.022724559530615807,
+            "angularVelocity": 0.06770291179418564,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 3.8810319900512695,
+              "normal": {
+                "x": -1.30385160446167e-8,
+                "y": 0.9999999403953552
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 20,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.12258820980787277,
+              "y": 1.0109223127365112
+            },
+            "linearVelocity": {
+              "x": 0.18554651737213135,
+              "y": 5.4560866355896
+            },
+            "sleeping": false,
+            "rotation": 0.023852944374084473,
+            "angularVelocity": 0.06770291179418564,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 3.7890756130218506,
+              "normal": {
+                "x": 5.587935447692871e-9,
+                "y": 1
+              }
+            }
+          ],
+          "all": ["antenna", "weight.shell", "ignored", "ground"]
+        },
+        {
+          "tick": 21,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.12568065524101257,
+              "y": 1.100153923034668
+            },
+            "linearVelocity": {
+              "x": 0.18554651737213135,
+              "y": 5.292586803436279
+            },
+            "sleeping": false,
+            "rotation": 0.02498132735490799,
+            "angularVelocity": 0.06770291179418564,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 3.6998438835144043,
+              "normal": {
+                "x": 5.587935447692871e-9,
+                "y": 1
+              }
+            }
+          ],
+          "all": ["antenna", "weight.shell", "ignored", "ground"]
+        },
+        {
+          "tick": 22,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.12877312302589417,
+              "y": 1.186660647392273
+            },
+            "linearVelocity": {
+              "x": 0.18554651737213135,
+              "y": 5.129086971282959
+            },
+            "sleeping": false,
+            "rotation": 0.026109710335731506,
+            "angularVelocity": 0.06770291179418564,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 3.613337278366089,
+              "normal": {
+                "x": 2.60770320892334e-8,
+                "y": 1
+              }
+            }
+          ],
+          "all": ["antenna", "weight.shell", "ignored", "ground"]
+        }
+      ],
+      "restored": [
+        {
+          "tick": 13,
+          "input": {
+            "bodyId": "weight",
+            "type": "linear-impulse",
+            "impulse": {
+              "x": 0.025,
+              "y": 0.85
+            }
+          },
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.10094114392995834,
+              "y": 0.3100007474422455
+            },
+            "linearVelocity": {
+              "x": 0.18554651737213135,
+              "y": 6.600585460662842
+            },
+            "sleeping": false,
+            "rotation": 0.015954257920384407,
+            "angularVelocity": 0.06770291179418564,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.489996910095215,
+              "normal": {
+                "x": -2.7939677238464355e-8,
+                "y": 1.0000001192092896
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 14,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.10403358191251755,
+              "y": 0.4183073937892914
+            },
+            "linearVelocity": {
+              "x": 0.18554651737213135,
+              "y": 6.4370856285095215
+            },
+            "sleeping": false,
+            "rotation": 0.017082642763853073,
+            "angularVelocity": 0.06770291179418564,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [["exit", "contact", "ground", "weight.shell", "floor", "weight"]],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.381681442260742,
+              "normal": {
+                "x": -1.4901161193847656e-8,
+                "y": 1
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 15,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.10712601989507675,
+              "y": 0.5238890051841736
+            },
+            "linearVelocity": {
+              "x": 0.18554651737213135,
+              "y": 6.273585796356201
+            },
+            "sleeping": false,
+            "rotation": 0.01821102574467659,
+            "angularVelocity": 0.06770291179418564,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.276103973388672,
+              "normal": {
+                "x": 0,
+                "y": 1
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 16,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.11021845787763596,
+              "y": 0.6267456412315369
+            },
+            "linearVelocity": {
+              "x": 0.18554651737213135,
+              "y": 6.110085964202881
+            },
+            "sleeping": false,
+            "rotation": 0.019339406862854958,
+            "angularVelocity": 0.06770291179418564,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.173247814178467,
+              "normal": {
+                "x": -1.1175870895385742e-8,
+                "y": 0.9999999403953552
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 17,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.11331089586019516,
+              "y": 0.7268773317337036
+            },
+            "linearVelocity": {
+              "x": 0.18554651737213135,
+              "y": 5.9465861320495605
+            },
+            "sleeping": false,
+            "rotation": 0.020467793568968773,
+            "angularVelocity": 0.06770291179418564,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.073120594024658,
+              "normal": {
+                "x": -2.2351741790771484e-8,
+                "y": 0.9999999403953552
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 18,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.11640333384275436,
+              "y": 0.8242839574813843
+            },
+            "linearVelocity": {
+              "x": 0.18554651737213135,
+              "y": 5.78308629989624
+            },
+            "sleeping": false,
+            "rotation": 0.02159617468714714,
+            "angularVelocity": 0.06770291179418564,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 3.9757046699523926,
+              "normal": {
+                "x": 2.9802322387695312e-8,
+                "y": 1
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 19,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.11949577182531357,
+              "y": 0.9189656376838684
+            },
+            "linearVelocity": {
+              "x": 0.18554651737213135,
+              "y": 5.61958646774292
+            },
+            "sleeping": false,
+            "rotation": 0.022724559530615807,
+            "angularVelocity": 0.06770291179418564,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 3.8810319900512695,
+              "normal": {
+                "x": -1.30385160446167e-8,
+                "y": 0.9999999403953552
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 20,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.12258820980787277,
+              "y": 1.0109223127365112
+            },
+            "linearVelocity": {
+              "x": 0.18554651737213135,
+              "y": 5.4560866355896
+            },
+            "sleeping": false,
+            "rotation": 0.023852944374084473,
+            "angularVelocity": 0.06770291179418564,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 3.7890756130218506,
+              "normal": {
+                "x": 5.587935447692871e-9,
+                "y": 1
+              }
+            }
+          ],
+          "all": ["antenna", "weight.shell", "ignored", "ground"]
+        },
+        {
+          "tick": 21,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.12568065524101257,
+              "y": 1.100153923034668
+            },
+            "linearVelocity": {
+              "x": 0.18554651737213135,
+              "y": 5.292586803436279
+            },
+            "sleeping": false,
+            "rotation": 0.02498132735490799,
+            "angularVelocity": 0.06770291179418564,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 3.6998438835144043,
+              "normal": {
+                "x": 5.587935447692871e-9,
+                "y": 1
+              }
+            }
+          ],
+          "all": ["antenna", "weight.shell", "ignored", "ground"]
+        },
+        {
+          "tick": 22,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.12877312302589417,
+              "y": 1.186660647392273
+            },
+            "linearVelocity": {
+              "x": 0.18554651737213135,
+              "y": 5.129086971282959
+            },
+            "sleeping": false,
+            "rotation": 0.026109710335731506,
+            "angularVelocity": 0.06770291179418564,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 3.613337278366089,
+              "normal": {
+                "x": 2.60770320892334e-8,
+                "y": 1
+              }
+            }
+          ],
+          "all": ["antenna", "weight.shell", "ignored", "ground"]
+        }
+      ],
+      "snapshot": {
+        "version": 1,
+        "seed": "f3-rapier-lab/1",
+        "tick": 22,
+        "dimension": "2d",
+        "body": {
+          "id": "weight",
+          "kind": "dynamic",
+          "position": {
+            "x": 0.12877312302589417,
+            "y": 1.186660647392273
+          },
+          "linearVelocity": {
+            "x": 0.18554651737213135,
+            "y": 5.129086971282959
+          },
+          "sleeping": false,
+          "rotation": 0.026109710335731506,
+          "angularVelocity": 0.06770291179418564,
+          "userData": {
+            "role": "survey-weight"
+          }
+        }
+      },
+      "continuous": [
+        {
+          "tick": 23,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.13186559081077576,
+              "y": 1.2704423666000366
+            },
+            "linearVelocity": {
+              "x": 0.18554651737213135,
+              "y": 4.965587139129639
+            },
+            "sleeping": false,
+            "rotation": 0.027238093316555023,
+            "angularVelocity": 0.06770291179418564,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 3.529553174972534,
+              "normal": {
+                "x": -2.2351741790771484e-8,
+                "y": 1
+              }
+            }
+          ],
+          "all": ["antenna", "weight.shell", "ignored", "ground"]
+        },
+        {
+          "tick": 24,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.13495805859565735,
+              "y": 1.3514989614486694
+            },
+            "linearVelocity": {
+              "x": 0.18554651737213135,
+              "y": 4.802087306976318
+            },
+            "sleeping": false,
+            "rotation": 0.02836647443473339,
+            "angularVelocity": 0.06770291179418564,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 3.4485034942626953,
+              "normal": {
+                "x": 2.421438694000244e-8,
+                "y": 1
+              }
+            }
+          ],
+          "all": ["antenna", "weight.shell", "ignored", "ground"]
+        },
+        {
+          "tick": 25,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.13805052638053894,
+              "y": 1.429830551147461
+            },
+            "linearVelocity": {
+              "x": 0.18554651737213135,
+              "y": 4.638587474822998
+            },
+            "sleeping": false,
+            "rotation": 0.02949485555291176,
+            "angularVelocity": 0.06770291179418564,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 3.3701696395874023,
+              "normal": {
+                "x": 7.450580596923828e-9,
+                "y": 1
+              }
+            }
+          ],
+          "all": ["antenna", "weight.shell", "ignored", "ground"]
+        },
+        {
+          "tick": 26,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.14114299416542053,
+              "y": 1.5054372549057007
+            },
+            "linearVelocity": {
+              "x": 0.18554651737213135,
+              "y": 4.475087642669678
+            },
+            "sleeping": false,
+            "rotation": 0.030623238533735275,
+            "angularVelocity": 0.06770291179418564,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 3.294562816619873,
+              "normal": {
+                "x": -1.30385160446167e-8,
+                "y": 1
+              }
+            }
+          ],
+          "all": ["antenna", "weight.shell", "ignored", "ground"]
+        },
+        {
+          "tick": 27,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.14423546195030212,
+              "y": 1.5783189535140991
+            },
+            "linearVelocity": {
+              "x": 0.18554651737213135,
+              "y": 4.311587810516357
+            },
+            "sleeping": false,
+            "rotation": 0.03175162151455879,
+            "angularVelocity": 0.06770291179418564,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 3.2216813564300537,
+              "normal": {
+                "x": -2.9802322387695312e-8,
+                "y": 1
+              }
+            }
+          ],
+          "all": ["antenna", "weight.shell", "ignored", "ground"]
+        },
+        {
+          "tick": 28,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.14732792973518372,
+              "y": 1.6484756469726562
+            },
+            "linearVelocity": {
+              "x": 0.18554651737213135,
+              "y": 4.148087978363037
+            },
+            "sleeping": false,
+            "rotation": 0.03288000449538231,
+            "angularVelocity": 0.06770291179418564,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 3.151524543762207,
+              "normal": {
+                "x": -1.4901161193847656e-8,
+                "y": 1.0000001192092896
+              }
+            }
+          ],
+          "all": ["antenna", "weight.shell", "ignored", "ground"]
+        },
+        {
+          "tick": 29,
+          "input": {
+            "bodyId": "weight",
+            "type": "velocity",
+            "linearVelocity": {
+              "x": 0,
+              "y": -140
+            }
+          },
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.14732792973518372,
+              "y": 0.19499987363815308
+            },
+            "linearVelocity": {
+              "x": 0,
+              "y": -140.16351318359375
+            },
+            "sleeping": false,
+            "rotation": 0.033582381904125214,
+            "angularVelocity": 0.06770291179418564,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.60499382019043,
+              "normal": {
+                "x": -4.0978193283081055e-8,
+                "y": 1
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 30,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.1472523957490921,
+              "y": 0.18281914293766022
+            },
+            "linearVelocity": {
+              "x": -0.0045321728102862835,
+              "y": 0
+            },
+            "sleeping": false,
+            "rotation": 0.033964842557907104,
+            "angularVelocity": 0.02294771559536457,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [["enter", "contact", "ground", "weight.shell", "floor", "weight"]],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.61717414855957,
+              "normal": {
+                "x": -3.3527612686157227e-8,
+                "y": 1
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 31,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.14717687666416168,
+              "y": 0.18717074394226074
+            },
+            "linearVelocity": {
+              "x": -0.0045321728102862835,
+              "y": -1.4901161193847656e-8
+            },
+            "sleeping": false,
+            "rotation": 0.03434731438755989,
+            "angularVelocity": 0.02294771559536457,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.6128129959106445,
+              "normal": {
+                "x": 4.0978193283081055e-8,
+                "y": 1
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 32,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.14710135757923126,
+              "y": 0.19041571021080017
+            },
+            "linearVelocity": {
+              "x": -0.0045321728102862835,
+              "y": -1.4901161193847656e-8
+            },
+            "sleeping": false,
+            "rotation": 0.034729767590761185,
+            "angularVelocity": 0.02294771559536457,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.609577178955078,
+              "normal": {
+                "x": 3.3527612686157227e-8,
+                "y": 1.0000001192092896
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 33,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.14702583849430084,
+              "y": 0.19283545017242432
+            },
+            "linearVelocity": {
+              "x": -0.0045321728102862835,
+              "y": 0
+            },
+            "sleeping": false,
+            "rotation": 0.035112231969833374,
+            "angularVelocity": 0.02294771559536457,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.607158184051514,
+              "normal": {
+                "x": -3.3527612686157227e-8,
+                "y": 1.0000001192092896
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 34,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.14695031940937042,
+              "y": 0.19463981688022614
+            },
+            "linearVelocity": {
+              "x": -0.0045321728102862835,
+              "y": 0
+            },
+            "sleeping": false,
+            "rotation": 0.03549470379948616,
+            "angularVelocity": 0.02294771559536457,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.605358123779297,
+              "normal": {
+                "x": -1.862645149230957e-8,
+                "y": 1
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 35,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.14687480032444,
+              "y": 0.19598528742790222
+            },
+            "linearVelocity": {
+              "x": -0.0045321728102862835,
+              "y": 0
+            },
+            "sleeping": false,
+            "rotation": 0.035877157002687454,
+            "angularVelocity": 0.02294771559536457,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.604012966156006,
+              "normal": {
+                "x": -6.705522537231445e-8,
+                "y": 1
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 36,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.14679928123950958,
+              "y": 0.19698858261108398
+            },
+            "linearVelocity": {
+              "x": -0.0045321728102862835,
+              "y": 0
+            },
+            "sleeping": false,
+            "rotation": 0.036259621381759644,
+            "angularVelocity": 0.02294771559536457,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.603009223937988,
+              "normal": {
+                "x": -7.078051567077637e-8,
+                "y": 1.0000001192092896
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 37,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.14672376215457916,
+              "y": 0.19773666560649872
+            },
+            "linearVelocity": {
+              "x": -0.0045321728102862835,
+              "y": 0
+            },
+            "sleeping": false,
+            "rotation": 0.03664208948612213,
+            "angularVelocity": 0.02294771559536457,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.602261066436768,
+              "normal": {
+                "x": -5.21540641784668e-8,
+                "y": 1
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 38,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.14664824306964874,
+              "y": 0.19829446077346802
+            },
+            "linearVelocity": {
+              "x": -0.0045321728102862835,
+              "y": 0
+            },
+            "sleeping": false,
+            "rotation": 0.037024546414613724,
+            "angularVelocity": 0.02294771559536457,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.601698398590088,
+              "normal": {
+                "x": -1.4901161193847656e-8,
+                "y": 1
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 39,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.14657272398471832,
+              "y": 0.1987103372812271
+            },
+            "linearVelocity": {
+              "x": -0.0045321728102862835,
+              "y": 0
+            },
+            "sleeping": false,
+            "rotation": 0.03740701079368591,
+            "angularVelocity": 0.02294771559536457,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.601292133331299,
+              "normal": {
+                "x": -2.2351741790771484e-8,
+                "y": 1.0000001192092896
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 40,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.1464972048997879,
+              "y": 0.1990203857421875
+            },
+            "linearVelocity": {
+              "x": -0.0045321728102862835,
+              "y": 0
+            },
+            "sleeping": false,
+            "rotation": 0.0377894751727581,
+            "angularVelocity": 0.02294771559536457,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.600977420806885,
+              "normal": {
+                "x": -1.1175870895385742e-8,
+                "y": 0.9999999403953552
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 41,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.14642168581485748,
+              "y": 0.19925150275230408
+            },
+            "linearVelocity": {
+              "x": -0.0045321728102862835,
+              "y": 0
+            },
+            "sleeping": false,
+            "rotation": 0.03817193582653999,
+            "angularVelocity": 0.02294771559536457,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.600736618041992,
+              "normal": {
+                "x": 6.705522537231445e-8,
+                "y": 1
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 42,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.14634616672992706,
+              "y": 0.19942377507686615
+            },
+            "linearVelocity": {
+              "x": -0.0045321728102862835,
+              "y": 0
+            },
+            "sleeping": false,
+            "rotation": 0.03855440020561218,
+            "angularVelocity": 0.02294771559536457,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.600583076477051,
+              "normal": {
+                "x": -7.450580596923828e-9,
+                "y": 1
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        }
+      ],
+      "portable": [
+        {
+          "tick": 23,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.13186559081077576,
+              "y": 1.2704423666000366
+            },
+            "linearVelocity": {
+              "x": 0.18554651737213135,
+              "y": 4.965587139129639
+            },
+            "sleeping": false,
+            "rotation": 0.027238091453909874,
+            "angularVelocity": 0.06770291179418564,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 3.529555559158325,
+              "normal": {
+                "x": -2.9802322387695312e-8,
+                "y": 1.0000001192092896
+              }
+            }
+          ],
+          "all": ["antenna", "weight.shell", "ignored", "ground"]
+        },
+        {
+          "tick": 24,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.13495805859565735,
+              "y": 1.3514989614486694
+            },
+            "linearVelocity": {
+              "x": 0.18554651737213135,
+              "y": 4.802087306976318
+            },
+            "sleeping": false,
+            "rotation": 0.02836647443473339,
+            "angularVelocity": 0.06770291179418564,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 3.448503255844116,
+              "normal": {
+                "x": 2.9802322387695312e-8,
+                "y": 1.0000001192092896
+              }
+            }
+          ],
+          "all": ["antenna", "weight.shell", "ignored", "ground"]
+        },
+        {
+          "tick": 25,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.13805052638053894,
+              "y": 1.429830551147461
+            },
+            "linearVelocity": {
+              "x": 0.18554651737213135,
+              "y": 4.638587474822998
+            },
+            "sleeping": false,
+            "rotation": 0.02949485555291176,
+            "angularVelocity": 0.06770291179418564,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 3.3701720237731934,
+              "normal": {
+                "x": -1.30385160446167e-8,
+                "y": 1.0000001192092896
+              }
+            }
+          ],
+          "all": ["antenna", "weight.shell", "ignored", "ground"]
+        },
+        {
+          "tick": 26,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.14114299416542053,
+              "y": 1.5054372549057007
+            },
+            "linearVelocity": {
+              "x": 0.18554651737213135,
+              "y": 4.475087642669678
+            },
+            "sleeping": false,
+            "rotation": 0.030623238533735275,
+            "angularVelocity": 0.06770291179418564,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 3.294565200805664,
+              "normal": {
+                "x": -1.862645149230957e-8,
+                "y": 1
+              }
+            }
+          ],
+          "all": ["antenna", "weight.shell", "ignored", "ground"]
+        },
+        {
+          "tick": 27,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.14423546195030212,
+              "y": 1.5783189535140991
+            },
+            "linearVelocity": {
+              "x": 0.18554651737213135,
+              "y": 4.311587810516357
+            },
+            "sleeping": false,
+            "rotation": 0.03175162523984909,
+            "angularVelocity": 0.06770291179418564,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 3.2216787338256836,
+              "normal": {
+                "x": 3.3527612686157227e-8,
+                "y": 1
+              }
+            }
+          ],
+          "all": ["antenna", "weight.shell", "ignored", "ground"]
+        },
+        {
+          "tick": 28,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.14732792973518372,
+              "y": 1.6484756469726562
+            },
+            "linearVelocity": {
+              "x": 0.18554651737213135,
+              "y": 4.148087978363037
+            },
+            "sleeping": false,
+            "rotation": 0.03288000449538231,
+            "angularVelocity": 0.06770291179418564,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 3.151524543762207,
+              "normal": {
+                "x": -1.862645149230957e-8,
+                "y": 1
+              }
+            }
+          ],
+          "all": ["antenna", "weight.shell", "ignored", "ground"]
+        },
+        {
+          "tick": 29,
+          "input": {
+            "bodyId": "weight",
+            "type": "velocity",
+            "linearVelocity": {
+              "x": 0,
+              "y": -140
+            }
+          },
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.14732792973518372,
+              "y": 0.19499987363815308
+            },
+            "linearVelocity": {
+              "x": 0,
+              "y": -140.16351318359375
+            },
+            "sleeping": false,
+            "rotation": 0.033582381904125214,
+            "angularVelocity": 0.06770291179418564,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.60499382019043,
+              "normal": {
+                "x": -4.0978193283081055e-8,
+                "y": 1
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 30,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.1472523957490921,
+              "y": 0.18281914293766022
+            },
+            "linearVelocity": {
+              "x": -0.0045321728102862835,
+              "y": 0
+            },
+            "sleeping": false,
+            "rotation": 0.033964842557907104,
+            "angularVelocity": 0.02294771559536457,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [["enter", "contact", "ground", "weight.shell", "floor", "weight"]],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.61717414855957,
+              "normal": {
+                "x": -3.3527612686157227e-8,
+                "y": 1
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 31,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.14717687666416168,
+              "y": 0.18717074394226074
+            },
+            "linearVelocity": {
+              "x": -0.0045321728102862835,
+              "y": -1.4901161193847656e-8
+            },
+            "sleeping": false,
+            "rotation": 0.03434731438755989,
+            "angularVelocity": 0.02294771559536457,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.6128129959106445,
+              "normal": {
+                "x": 4.0978193283081055e-8,
+                "y": 1
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 32,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.14710135757923126,
+              "y": 0.19041571021080017
+            },
+            "linearVelocity": {
+              "x": -0.0045321728102862835,
+              "y": -1.4901161193847656e-8
+            },
+            "sleeping": false,
+            "rotation": 0.034729767590761185,
+            "angularVelocity": 0.02294771559536457,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.609577178955078,
+              "normal": {
+                "x": 3.3527612686157227e-8,
+                "y": 1.0000001192092896
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 33,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.14702583849430084,
+              "y": 0.19283545017242432
+            },
+            "linearVelocity": {
+              "x": -0.0045321728102862835,
+              "y": 0
+            },
+            "sleeping": false,
+            "rotation": 0.035112231969833374,
+            "angularVelocity": 0.02294771559536457,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.607158184051514,
+              "normal": {
+                "x": -3.3527612686157227e-8,
+                "y": 1.0000001192092896
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 34,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.14695031940937042,
+              "y": 0.19463981688022614
+            },
+            "linearVelocity": {
+              "x": -0.0045321728102862835,
+              "y": 0
+            },
+            "sleeping": false,
+            "rotation": 0.03549470379948616,
+            "angularVelocity": 0.02294771559536457,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.605358123779297,
+              "normal": {
+                "x": -1.862645149230957e-8,
+                "y": 1
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 35,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.14687480032444,
+              "y": 0.19598528742790222
+            },
+            "linearVelocity": {
+              "x": -0.0045321728102862835,
+              "y": 0
+            },
+            "sleeping": false,
+            "rotation": 0.035877157002687454,
+            "angularVelocity": 0.02294771559536457,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.604012966156006,
+              "normal": {
+                "x": -6.705522537231445e-8,
+                "y": 1
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 36,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.14679928123950958,
+              "y": 0.19698858261108398
+            },
+            "linearVelocity": {
+              "x": -0.0045321728102862835,
+              "y": 0
+            },
+            "sleeping": false,
+            "rotation": 0.036259621381759644,
+            "angularVelocity": 0.02294771559536457,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.603009223937988,
+              "normal": {
+                "x": -7.078051567077637e-8,
+                "y": 1.0000001192092896
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 37,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.14672376215457916,
+              "y": 0.19773666560649872
+            },
+            "linearVelocity": {
+              "x": -0.0045321728102862835,
+              "y": 0
+            },
+            "sleeping": false,
+            "rotation": 0.03664208948612213,
+            "angularVelocity": 0.02294771559536457,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.602261066436768,
+              "normal": {
+                "x": -5.21540641784668e-8,
+                "y": 1
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 38,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.14664824306964874,
+              "y": 0.19829446077346802
+            },
+            "linearVelocity": {
+              "x": -0.0045321728102862835,
+              "y": 0
+            },
+            "sleeping": false,
+            "rotation": 0.037024546414613724,
+            "angularVelocity": 0.02294771559536457,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.601698398590088,
+              "normal": {
+                "x": -1.4901161193847656e-8,
+                "y": 1
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 39,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.14657272398471832,
+              "y": 0.1987103372812271
+            },
+            "linearVelocity": {
+              "x": -0.0045321728102862835,
+              "y": 0
+            },
+            "sleeping": false,
+            "rotation": 0.03740701079368591,
+            "angularVelocity": 0.02294771559536457,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.601292133331299,
+              "normal": {
+                "x": -2.2351741790771484e-8,
+                "y": 1.0000001192092896
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 40,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.1464972048997879,
+              "y": 0.1990203857421875
+            },
+            "linearVelocity": {
+              "x": -0.0045321728102862835,
+              "y": 0
+            },
+            "sleeping": false,
+            "rotation": 0.0377894751727581,
+            "angularVelocity": 0.02294771559536457,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.600977420806885,
+              "normal": {
+                "x": -1.1175870895385742e-8,
+                "y": 0.9999999403953552
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 41,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.14642168581485748,
+              "y": 0.19925150275230408
+            },
+            "linearVelocity": {
+              "x": -0.0045321728102862835,
+              "y": 0
+            },
+            "sleeping": false,
+            "rotation": 0.03817193582653999,
+            "angularVelocity": 0.02294771559536457,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.600736618041992,
+              "normal": {
+                "x": 6.705522537231445e-8,
+                "y": 1
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 42,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.14634616672992706,
+              "y": 0.19942377507686615
+            },
+            "linearVelocity": {
+              "x": -0.0045321728102862835,
+              "y": 0
+            },
+            "sleeping": false,
+            "rotation": 0.03855440020561218,
+            "angularVelocity": 0.02294771559536457,
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.600583076477051,
+              "normal": {
+                "x": -7.450580596923828e-9,
+                "y": 1
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        }
+      ],
+      "loaded": {
+        "version": 1,
+        "seed": "f3-rapier-lab/1",
+        "tick": 22,
+        "dimension": "2d",
+        "body": {
+          "id": "weight",
+          "kind": "dynamic",
+          "position": {
+            "x": 0.12877312302589417,
+            "y": 1.186660647392273
+          },
+          "linearVelocity": {
+            "x": 0.18554651737213135,
+            "y": 5.129086971282959
+          },
+          "rotation": 0.026109710335731506,
+          "angularVelocity": 0.06770291179418564,
+          "sleeping": false,
+          "userData": {
+            "role": "survey-weight"
+          }
+        }
+      },
+      "bench": [
+        {
+          "dynamicBodies": 1,
+          "bodies": 2,
+          "warmupTicks": 32,
+          "blockSize": 32,
+          "fixedMs": {
+            "p50": 0.012499995529651642,
+            "p95": 0.02499999850988388
+          },
+          "nativeCallMs": null,
+          "solverMs": null,
+          "bridgeCalls": 0,
+          "commandBytes": null,
+          "resultBytes": null,
+          "samples": {
+            "fixed": [
+              0.02499999850988388, 0.012500002980232239, 0.012500002980232239, 0.012499995529651642,
+              0.012500002980232239, 0.00937499850988388, 0.012500002980232239, 0.03437499701976776,
+              0.01874999701976776, 0.009375005960464478, 0.012499995529651642, 0.006250001490116119,
+              0.012500002980232239, 0.01874999701976776, 0.00937499850988388, 0.00937499850988388,
+              0.009375005960464478, 0.021874994039535522, 0.018750004470348358,
+              0.012499995529651642, 0.015625, 0.015625, 0.009375005960464478, 0.01874999701976776,
+              0.006250001490116119, 0.00937499850988388, 0.00937499850988388, 0.02187500149011612,
+              0.00937499850988388, 0.006250001490116119, 0.00937499850988388, 0.00937499850988388
+            ],
+            "bridge": [],
+            "solver": []
+          }
+        },
+        {
+          "dynamicBodies": 16,
+          "bodies": 17,
+          "warmupTicks": 32,
+          "blockSize": 32,
+          "fixedMs": {
+            "p50": 0.01874999701976776,
+            "p95": 0.03125
+          },
+          "nativeCallMs": null,
+          "solverMs": null,
+          "bridgeCalls": 0,
+          "commandBytes": null,
+          "resultBytes": null,
+          "samples": {
+            "fixed": [
+              0.03125, 0.02499999850988388, 0.01874999701976776, 0.018750004470348358, 0.015625,
+              0.01874999701976776, 0.015625, 0.015625, 0.018750004470348358, 0.015625, 0.015625,
+              0.01874999701976776, 0.015625, 0.015625, 0.015625, 0.015625, 0.01874999701976776,
+              0.02187500149011612, 0.02812500298023224, 0.015625, 0.015625, 0.018750004470348358,
+              0.015625, 0.04999999701976776, 0.01874999701976776, 0.015625, 0.012500002980232239,
+              0.01874999701976776, 0.015625, 0.02187500149011612, 0.03125, 0.02812500298023224
+            ],
+            "bridge": [],
+            "solver": []
+          }
+        },
+        {
+          "dynamicBodies": 64,
+          "bodies": 65,
+          "warmupTicks": 32,
+          "blockSize": 32,
+          "fixedMs": {
+            "p50": 0.04999999701976776,
+            "p95": 0.06562500447034836
+          },
+          "nativeCallMs": null,
+          "solverMs": null,
+          "bridgeCalls": 0,
+          "commandBytes": null,
+          "resultBytes": null,
+          "samples": {
+            "fixed": [
+              0.06562500447034836, 0.0625, 0.07187499850988388, 0.046875, 0.04999999701976776,
+              0.046875, 0.05312500149011612, 0.05937500298023224, 0.04374999552965164, 0.046875,
+              0.046875, 0.046875, 0.05625000596046448, 0.04374999552965164, 0.046875, 0.046875,
+              0.046875, 0.05624999850988388, 0.05000000447034836, 0.046875, 0.04999999701976776,
+              0.04375000298023224, 0.05937499552965164, 0.05000000447034836, 0.05312500149011612,
+              0.04999999701976776, 0.04999999701976776, 0.05312500149011612, 0.046875, 0.046875,
+              0.046875, 0.05312500149011612
+            ],
+            "bridge": [],
+            "solver": []
+          }
+        }
+      ]
+    },
+    {
+      "dim": "3d",
+      "initial": [
+        {
+          "tick": 1,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.10030388832092285,
+              "y": 0.19500002264976501,
+              "z": 0
+            },
+            "linearVelocity": {
+              "x": 0,
+              "y": -150.16351318359375,
+              "z": 0
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.0006012569647282362,
+              "y": 0.0012025140458717942,
+              "z": 0.0006012569647282362,
+              "w": 0.9999989867210388
+            },
+            "angularVelocity": {
+              "x": 0.10000003129243851,
+              "y": 0.20000006258487701,
+              "z": 0.10000003129243851
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.6049885749816895,
+              "normal": {
+                "x": 2.3283064365386963e-10,
+                "y": 1.000000238418579,
+                "z": 1.5133991837501526e-9
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 2,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.10020814090967178,
+              "y": 0.1818607896566391,
+              "z": 0.00009574667637934908
+            },
+            "linearVelocity": {
+              "x": -0.005744805559515953,
+              "y": 0,
+              "z": 0.005744800437241793
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.0008444860577583313,
+              "y": 0.002869177144020796,
+              "z": 0.000842818699311465,
+              "w": 0.9999951720237732
+            },
+            "angularVelocity": {
+              "x": 0.029087582603096962,
+              "y": 0.20000013709068298,
+              "z": 0.02908760868012905
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [["enter", "contact", "ground", "weight.shell", "floor", "weight"]],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.618136882781982,
+              "normal": {
+                "x": 2.2118911147117615e-9,
+                "y": 0.9999998211860657,
+                "z": -0.0004787303041666746
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 3,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.10011238604784012,
+              "y": 0.1864560842514038,
+              "z": 0.0001914933673106134
+            },
+            "linearVelocity": {
+              "x": -0.00574480602517724,
+              "y": 0,
+              "z": 0.005744801368564367
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.0010875895386561751,
+              "y": 0.004535833839327097,
+              "z": 0.0010845011565834284,
+              "w": 0.9999886155128479
+            },
+            "angularVelocity": {
+              "x": 0.02908758819103241,
+              "y": 0.20000021159648895,
+              "z": 0.0290876105427742
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.613542079925537,
+              "normal": {
+                "x": 1.3969838619232178e-9,
+                "y": 0.9999996423721313,
+                "z": -0.0009574568830430508
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 4,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.1000172570347786,
+              "y": 0.1898827999830246,
+              "z": 0.00028661880060099065
+            },
+            "linearVelocity": {
+              "x": -0.005707529839128256,
+              "y": 0,
+              "z": 0.005707526579499245
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.0013344234321266413,
+              "y": 0.006202476564794779,
+              "z": 0.0013299494748935103,
+              "w": 0.9999790191650391
+            },
+            "angularVelocity": {
+              "x": 0.02953776903450489,
+              "y": 0.20000025629997253,
+              "z": 0.029537787660956383
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.610110282897949,
+              "normal": {
+                "x": 6.05359673500061e-9,
+                "y": 0.999998927116394,
+                "z": -0.0014330458361655474
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 5,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.09992212802171707,
+              "y": 0.19243808090686798,
+              "z": 0.00038174420478753746
+            },
+            "linearVelocity": {
+              "x": -0.0057075307704508305,
+              "y": -1.4901161193847656e-8,
+              "z": 0.005707527045160532
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.0015812540659680963,
+              "y": 0.007869100198149681,
+              "z": 0.0015753930201753974,
+              "w": 0.999966561794281
+            },
+            "angularVelocity": {
+              "x": 0.02953777275979519,
+              "y": 0.20000039041042328,
+              "z": 0.02953779324889183
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.607550144195557,
+              "normal": {
+                "x": 4.6566128730773926e-9,
+                "y": 0.9999982714653015,
+                "z": -0.001908610574901104
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 6,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.09982657432556152,
+              "y": 0.19434355199337006,
+              "z": 0.00047730194637551904
+            },
+            "linearVelocity": {
+              "x": -0.0057334681041538715,
+              "y": 0,
+              "z": 0.005733463913202286
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.0018254515016451478,
+              "y": 0.009535703808069229,
+              "z": 0.0018181607592850924,
+              "w": 0.9999513030052185
+            },
+            "angularVelocity": {
+              "x": 0.02921970747411251,
+              "y": 0.20000042021274567,
+              "z": 0.0292197298258543
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.605654239654541,
+              "normal": {
+                "x": 2.3283064365386963e-9,
+                "y": 0.9999973177909851,
+                "z": -0.00238646543584764
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 7,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.09973102807998657,
+              "y": 0.1957644373178482,
+              "z": 0.0005728596588596702
+            },
+            "linearVelocity": {
+              "x": -0.0057334695011377335,
+              "y": 0,
+              "z": 0.005733465310186148
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.002069643000140786,
+              "y": 0.011202280409634113,
+              "z": 0.002060923259705305,
+              "w": 0.9999330639839172
+            },
+            "angularVelocity": {
+              "x": 0.029219718649983406,
+              "y": 0.2000005692243576,
+              "z": 0.0292197372764349
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.604233741760254,
+              "normal": {
+                "x": -5.587935447692871e-9,
+                "y": 0.9999960064888,
+                "z": -0.0028642555698752403
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 8,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.09963524341583252,
+              "y": 0.19682401418685913,
+              "z": 0.0006686524720862508
+            },
+            "linearVelocity": {
+              "x": -0.005747568793594837,
+              "y": -3.725290298461914e-9,
+              "z": 0.005747565068304539
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.0023123917635530233,
+              "y": 0.012868822552263737,
+              "z": 0.0023022100795060396,
+              "w": 0.9999118447303772
+            },
+            "angularVelocity": {
+              "x": 0.02904537506401539,
+              "y": 0.20000076293945312,
+              "z": 0.02904539369046688
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.603183269500732,
+              "normal": {
+                "x": -1.5366822481155396e-8,
+                "y": 0.9999942779541016,
+                "z": -0.0033433595672249794
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 9,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.09953945875167847,
+              "y": 0.19761411845684052,
+              "z": 0.0007644452853128314
+            },
+            "linearVelocity": {
+              "x": -0.005747567862272263,
+              "y": 0,
+              "z": 0.005747564602643251
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.002555134240537882,
+              "y": 0.0145353302359581,
+              "z": 0.0025434913113713264,
+              "w": 0.9998878836631775
+            },
+            "angularVelocity": {
+              "x": 0.02904537320137024,
+              "y": 0.20000073313713074,
+              "z": 0.029045389965176582
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.602397918701172,
+              "normal": {
+                "x": -2.0023435354232788e-8,
+                "y": 0.9999927282333374,
+                "z": -0.0038223955780267715
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 10,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.09944353252649307,
+              "y": 0.19820331037044525,
+              "z": 0.0008603670867159963
+            },
+            "linearVelocity": {
+              "x": -0.005755309015512466,
+              "y": -3.725290298461914e-9,
+              "z": 0.005755305755883455
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.0027970802038908005,
+              "y": 0.0162018034607172,
+              "z": 0.0027839525137096643,
+              "w": 0.999860942363739
+            },
+            "angularVelocity": {
+              "x": 0.028949202969670296,
+              "y": 0.2000007927417755,
+              "z": 0.02894921787083149
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.601790428161621,
+              "normal": {
+                "x": -3.725290298461914e-9,
+                "y": 0.999990701675415,
+                "z": -0.004301655571907759
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 11,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.09934759885072708,
+              "y": 0.19864265620708466,
+              "z": 0.0009562888881191611
+            },
+            "linearVelocity": {
+              "x": -0.005755309481173754,
+              "y": 0,
+              "z": 0.005755306221544743
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.0030390170868486166,
+              "y": 0.017868226394057274,
+              "z": 0.0030244055669754744,
+              "w": 0.9998312592506409
+            },
+            "angularVelocity": {
+              "x": 0.028949204832315445,
+              "y": 0.2000008225440979,
+              "z": 0.028949221596121788
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.601350784301758,
+              "normal": {
+                "x": -4.6566128730773926e-9,
+                "y": 0.9999886751174927,
+                "z": -0.00478123314678669
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 12,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.09925160557031631,
+              "y": 0.1989702731370926,
+              "z": 0.0010522818192839622
+            },
+            "linearVelocity": {
+              "x": -0.005759585648775101,
+              "y": 0,
+              "z": 0.005759581923484802
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.003280509263277054,
+              "y": 0.01953459158539772,
+              "z": 0.0032643969170749187,
+              "w": 0.9997984766960144
+            },
+            "angularVelocity": {
+              "x": 0.02889595367014408,
+              "y": 0.20000094175338745,
+              "z": 0.028895972296595573
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.601018905639648,
+              "normal": {
+                "x": -2.0489096641540527e-8,
+                "y": 0.9999861717224121,
+                "z": -0.005261011887341738
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        }
+      ],
+      "checkpointBytes": 4594,
+      "checkpointBackend": "rapier3d",
+      "branch": [
+        {
+          "tick": 13,
+          "input": {
+            "bodyId": "weight",
+            "type": "linear-impulse",
+            "impulse": {
+              "x": 0.025,
+              "y": 0.23,
+              "z": 0
+            }
+          },
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.11158958822488785,
+              "y": 0.3116597831249237,
+              "z": 0.0011482747504487634
+            },
+            "linearVelocity": {
+              "x": 0.7402791976928711,
+              "y": 6.700057029724121,
+              "z": 0.005759581923484802
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.0035219911951571703,
+              "y": 0.02120090089738369,
+              "z": 0.0035043784882873297,
+              "w": 0.9997628927230835
+            },
+            "angularVelocity": {
+              "x": 0.028895964846014977,
+              "y": 0.20000103116035461,
+              "z": 0.02889598347246647
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.488337993621826,
+              "normal": {
+                "x": -8.847564458847046e-9,
+                "y": 0.999983549118042,
+                "z": -0.005741220898926258
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 14,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.12392757087945938,
+              "y": 0.4216242730617523,
+              "z": 0.0012442675651982427
+            },
+            "linearVelocity": {
+              "x": 0.7402791976928711,
+              "y": 6.536557197570801,
+              "z": 0.005759581923484802
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.0037634647451341152,
+              "y": 0.02286716178059578,
+              "z": 0.0037443521432578564,
+              "w": 0.9997245073318481
+            },
+            "angularVelocity": {
+              "x": 0.028895966708660126,
+              "y": 0.200001060962677,
+              "z": 0.028895990923047066
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [["exit", "contact", "ground", "weight.shell", "floor", "weight"]],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.378387451171875,
+              "normal": {
+                "x": 1.4901161193847656e-8,
+                "y": 0.9999808073043823,
+                "z": -0.006221596617251635
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 15,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.1362655609846115,
+              "y": 0.5288637280464172,
+              "z": 0.001340260379947722
+            },
+            "linearVelocity": {
+              "x": 0.7402791976928711,
+              "y": 6.3730573654174805,
+              "z": 0.005759581923484802
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.004004926886409521,
+              "y": 0.02453335002064705,
+              "z": 0.003984313923865557,
+              "w": 0.9996830224990845
+            },
+            "angularVelocity": {
+              "x": 0.028895992785692215,
+              "y": 0.20000125467777252,
+              "z": 0.028896015137434006
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.271142959594727,
+              "normal": {
+                "x": -7.450580596923828e-9,
+                "y": 0.9999774694442749,
+                "z": -0.006701385136693716
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 16,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.14860354363918304,
+              "y": 0.633378267288208,
+              "z": 0.0014362531946972013
+            },
+            "linearVelocity": {
+              "x": 0.7402791976928711,
+              "y": 6.20955753326416,
+              "z": 0.005759581923484802
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.004246377851814032,
+              "y": 0.0261994618922472,
+              "z": 0.004224263597279787,
+              "w": 0.9996388554573059
+            },
+            "angularVelocity": {
+              "x": 0.028896013274788857,
+              "y": 0.20000135898590088,
+              "z": 0.02889602817595005
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.166624069213867,
+              "normal": {
+                "x": 2.7939677238464355e-9,
+                "y": 0.9999743103981018,
+                "z": -0.007181169465184212
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 17,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.16094152629375458,
+              "y": 0.7351677417755127,
+              "z": 0.0015322460094466805
+            },
+            "linearVelocity": {
+              "x": 0.7402791976928711,
+              "y": 6.04605770111084,
+              "z": 0.005759581923484802
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.00448781531304121,
+              "y": 0.027865497395396233,
+              "z": 0.004464201629161835,
+              "w": 0.9995916485786438
+            },
+            "angularVelocity": {
+              "x": 0.028896033763885498,
+              "y": 0.2000015676021576,
+              "z": 0.028896048665046692
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.064821243286133,
+              "normal": {
+                "x": 2.60770320892334e-8,
+                "y": 0.9999706745147705,
+                "z": -0.007660587318241596
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 18,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.1732795089483261,
+              "y": 0.8342322707176208,
+              "z": 0.0016282388241961598
+            },
+            "linearVelocity": {
+              "x": 0.7402791976928711,
+              "y": 5.8825578689575195,
+              "z": 0.005759581923484802
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.004729242995381355,
+              "y": 0.02953146956861019,
+              "z": 0.004704127553850412,
+              "w": 0.9995415806770325
+            },
+            "angularVelocity": {
+              "x": 0.02889605052769184,
+              "y": 0.20000173151493073,
+              "z": 0.028896059840917587
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 3.965770721435547,
+              "normal": {
+                "x": -1.4901161193847656e-8,
+                "y": 0.9999668002128601,
+                "z": -0.00814102217555046
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 19,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.18561749160289764,
+              "y": 0.9305717945098877,
+              "z": 0.0017242316389456391
+            },
+            "linearVelocity": {
+              "x": 0.7402791976928711,
+              "y": 5.719058036804199,
+              "z": 0.005759581923484802
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.004970655310899019,
+              "y": 0.031197352334856987,
+              "z": 0.004944039974361658,
+              "w": 0.9994886517524719
+            },
+            "angularVelocity": {
+              "x": 0.028896067291498184,
+              "y": 0.2000018060207367,
+              "z": 0.02889608033001423
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 3.8694357872009277,
+              "normal": {
+                "x": 6.51925802230835e-9,
+                "y": 0.9999628663063049,
+                "z": -0.008621168322861195
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 20,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.19795547425746918,
+              "y": 1.024186372756958,
+              "z": 0.0018202244536951184
+            },
+            "linearVelocity": {
+              "x": 0.7402791976928711,
+              "y": 5.555558204650879,
+              "z": 0.005759581923484802
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.005212053656578064,
+              "y": 0.032863132655620575,
+              "z": 0.005183937959372997,
+              "w": 0.9994328618049622
+            },
+            "angularVelocity": {
+              "x": 0.02889607660472393,
+              "y": 0.20000189542770386,
+              "z": 0.028896087780594826
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 3.7758233547210693,
+              "normal": {
+                "x": 1.7695128917694092e-8,
+                "y": 0.9999585747718811,
+                "z": -0.00910121574997902
+              }
+            }
+          ],
+          "all": ["antenna", "weight.shell", "ignored", "ground"]
+        },
+        {
+          "tick": 21,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.2102934569120407,
+              "y": 1.1150758266448975,
+              "z": 0.0019162172684445977
+            },
+            "linearVelocity": {
+              "x": 0.7402791976928711,
+              "y": 5.392058372497559,
+              "z": 0.005759581923484802
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.005453437566757202,
+              "y": 0.03452882170677185,
+              "z": 0.005423821043223143,
+              "w": 0.9993741512298584
+            },
+            "angularVelocity": {
+              "x": 0.028896085917949677,
+              "y": 0.20000191032886505,
+              "z": 0.028896084055304527
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 3.684931516647339,
+              "normal": {
+                "x": 1.0244548320770264e-8,
+                "y": 0.9999541640281677,
+                "z": -0.009580987505614758
+              }
+            }
+          ],
+          "all": ["antenna", "weight.shell", "ignored", "ground"]
+        },
+        {
+          "tick": 22,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.22263143956661224,
+              "y": 1.2032402753829956,
+              "z": 0.0020122104324400425
+            },
+            "linearVelocity": {
+              "x": 0.7402791976928711,
+              "y": 5.228558540344238,
+              "z": 0.005759581923484802
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.0056948051787912846,
+              "y": 0.036194413900375366,
+              "z": 0.005663688760250807,
+              "w": 0.9993124604225159
+            },
+            "angularVelocity": {
+              "x": 0.028896111994981766,
+              "y": 0.2000020295381546,
+              "z": 0.02889610454440117
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 3.5967719554901123,
+              "normal": {
+                "x": -2.2351741790771484e-8,
+                "y": 0.9999492168426514,
+                "z": -0.010061104781925678
+              }
+            }
+          ],
+          "all": ["antenna", "weight.shell", "ignored", "ground"]
+        }
+      ],
+      "restored": [
+        {
+          "tick": 13,
+          "input": {
+            "bodyId": "weight",
+            "type": "linear-impulse",
+            "impulse": {
+              "x": 0.025,
+              "y": 0.23,
+              "z": 0
+            }
+          },
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.11158958822488785,
+              "y": 0.3116597831249237,
+              "z": 0.0011482747504487634
+            },
+            "linearVelocity": {
+              "x": 0.7402791976928711,
+              "y": 6.700057029724121,
+              "z": 0.005759581923484802
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.0035219911951571703,
+              "y": 0.02120090089738369,
+              "z": 0.0035043784882873297,
+              "w": 0.9997628927230835
+            },
+            "angularVelocity": {
+              "x": 0.028895964846014977,
+              "y": 0.20000103116035461,
+              "z": 0.02889598347246647
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.488337993621826,
+              "normal": {
+                "x": -8.847564458847046e-9,
+                "y": 0.999983549118042,
+                "z": -0.005741220898926258
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 14,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.12392757087945938,
+              "y": 0.4216242730617523,
+              "z": 0.0012442675651982427
+            },
+            "linearVelocity": {
+              "x": 0.7402791976928711,
+              "y": 6.536557197570801,
+              "z": 0.005759581923484802
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.0037634647451341152,
+              "y": 0.02286716178059578,
+              "z": 0.0037443521432578564,
+              "w": 0.9997245073318481
+            },
+            "angularVelocity": {
+              "x": 0.028895966708660126,
+              "y": 0.200001060962677,
+              "z": 0.028895990923047066
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [["exit", "contact", "ground", "weight.shell", "floor", "weight"]],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.378387451171875,
+              "normal": {
+                "x": 1.4901161193847656e-8,
+                "y": 0.9999808073043823,
+                "z": -0.006221596617251635
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 15,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.1362655609846115,
+              "y": 0.5288637280464172,
+              "z": 0.001340260379947722
+            },
+            "linearVelocity": {
+              "x": 0.7402791976928711,
+              "y": 6.3730573654174805,
+              "z": 0.005759581923484802
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.004004926886409521,
+              "y": 0.02453335002064705,
+              "z": 0.003984313923865557,
+              "w": 0.9996830224990845
+            },
+            "angularVelocity": {
+              "x": 0.028895992785692215,
+              "y": 0.20000125467777252,
+              "z": 0.028896015137434006
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.271142959594727,
+              "normal": {
+                "x": -7.450580596923828e-9,
+                "y": 0.9999774694442749,
+                "z": -0.006701385136693716
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 16,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.14860354363918304,
+              "y": 0.633378267288208,
+              "z": 0.0014362531946972013
+            },
+            "linearVelocity": {
+              "x": 0.7402791976928711,
+              "y": 6.20955753326416,
+              "z": 0.005759581923484802
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.004246377851814032,
+              "y": 0.0261994618922472,
+              "z": 0.004224263597279787,
+              "w": 0.9996388554573059
+            },
+            "angularVelocity": {
+              "x": 0.028896013274788857,
+              "y": 0.20000135898590088,
+              "z": 0.02889602817595005
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.166624069213867,
+              "normal": {
+                "x": 2.7939677238464355e-9,
+                "y": 0.9999743103981018,
+                "z": -0.007181169465184212
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 17,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.16094152629375458,
+              "y": 0.7351677417755127,
+              "z": 0.0015322460094466805
+            },
+            "linearVelocity": {
+              "x": 0.7402791976928711,
+              "y": 6.04605770111084,
+              "z": 0.005759581923484802
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.00448781531304121,
+              "y": 0.027865497395396233,
+              "z": 0.004464201629161835,
+              "w": 0.9995916485786438
+            },
+            "angularVelocity": {
+              "x": 0.028896033763885498,
+              "y": 0.2000015676021576,
+              "z": 0.028896048665046692
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.064821243286133,
+              "normal": {
+                "x": 2.60770320892334e-8,
+                "y": 0.9999706745147705,
+                "z": -0.007660587318241596
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 18,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.1732795089483261,
+              "y": 0.8342322707176208,
+              "z": 0.0016282388241961598
+            },
+            "linearVelocity": {
+              "x": 0.7402791976928711,
+              "y": 5.8825578689575195,
+              "z": 0.005759581923484802
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.004729242995381355,
+              "y": 0.02953146956861019,
+              "z": 0.004704127553850412,
+              "w": 0.9995415806770325
+            },
+            "angularVelocity": {
+              "x": 0.02889605052769184,
+              "y": 0.20000173151493073,
+              "z": 0.028896059840917587
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 3.965770721435547,
+              "normal": {
+                "x": -1.4901161193847656e-8,
+                "y": 0.9999668002128601,
+                "z": -0.00814102217555046
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 19,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.18561749160289764,
+              "y": 0.9305717945098877,
+              "z": 0.0017242316389456391
+            },
+            "linearVelocity": {
+              "x": 0.7402791976928711,
+              "y": 5.719058036804199,
+              "z": 0.005759581923484802
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.004970655310899019,
+              "y": 0.031197352334856987,
+              "z": 0.004944039974361658,
+              "w": 0.9994886517524719
+            },
+            "angularVelocity": {
+              "x": 0.028896067291498184,
+              "y": 0.2000018060207367,
+              "z": 0.02889608033001423
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 3.8694357872009277,
+              "normal": {
+                "x": 6.51925802230835e-9,
+                "y": 0.9999628663063049,
+                "z": -0.008621168322861195
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 20,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.19795547425746918,
+              "y": 1.024186372756958,
+              "z": 0.0018202244536951184
+            },
+            "linearVelocity": {
+              "x": 0.7402791976928711,
+              "y": 5.555558204650879,
+              "z": 0.005759581923484802
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.005212053656578064,
+              "y": 0.032863132655620575,
+              "z": 0.005183937959372997,
+              "w": 0.9994328618049622
+            },
+            "angularVelocity": {
+              "x": 0.02889607660472393,
+              "y": 0.20000189542770386,
+              "z": 0.028896087780594826
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 3.7758233547210693,
+              "normal": {
+                "x": 1.7695128917694092e-8,
+                "y": 0.9999585747718811,
+                "z": -0.00910121574997902
+              }
+            }
+          ],
+          "all": ["antenna", "weight.shell", "ignored", "ground"]
+        },
+        {
+          "tick": 21,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.2102934569120407,
+              "y": 1.1150758266448975,
+              "z": 0.0019162172684445977
+            },
+            "linearVelocity": {
+              "x": 0.7402791976928711,
+              "y": 5.392058372497559,
+              "z": 0.005759581923484802
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.005453437566757202,
+              "y": 0.03452882170677185,
+              "z": 0.005423821043223143,
+              "w": 0.9993741512298584
+            },
+            "angularVelocity": {
+              "x": 0.028896085917949677,
+              "y": 0.20000191032886505,
+              "z": 0.028896084055304527
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 3.684931516647339,
+              "normal": {
+                "x": 1.0244548320770264e-8,
+                "y": 0.9999541640281677,
+                "z": -0.009580987505614758
+              }
+            }
+          ],
+          "all": ["antenna", "weight.shell", "ignored", "ground"]
+        },
+        {
+          "tick": 22,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.22263143956661224,
+              "y": 1.2032402753829956,
+              "z": 0.0020122104324400425
+            },
+            "linearVelocity": {
+              "x": 0.7402791976928711,
+              "y": 5.228558540344238,
+              "z": 0.005759581923484802
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.0056948051787912846,
+              "y": 0.036194413900375366,
+              "z": 0.005663688760250807,
+              "w": 0.9993124604225159
+            },
+            "angularVelocity": {
+              "x": 0.028896111994981766,
+              "y": 0.2000020295381546,
+              "z": 0.02889610454440117
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 3.5967719554901123,
+              "normal": {
+                "x": -2.2351741790771484e-8,
+                "y": 0.9999492168426514,
+                "z": -0.010061104781925678
+              }
+            }
+          ],
+          "all": ["antenna", "weight.shell", "ignored", "ground"]
+        }
+      ],
+      "snapshot": {
+        "version": 1,
+        "seed": "f3-rapier-lab/1",
+        "tick": 22,
+        "dimension": "3d",
+        "body": {
+          "id": "weight",
+          "kind": "dynamic",
+          "position": {
+            "x": 0.22263143956661224,
+            "y": 1.2032402753829956,
+            "z": 0.0020122104324400425
+          },
+          "linearVelocity": {
+            "x": 0.7402791976928711,
+            "y": 5.228558540344238,
+            "z": 0.005759581923484802
+          },
+          "sleeping": false,
+          "rotation": {
+            "x": 0.0056948051787912846,
+            "y": 0.036194413900375366,
+            "z": 0.005663688760250807,
+            "w": 0.9993124604225159
+          },
+          "angularVelocity": {
+            "x": 0.028896111994981766,
+            "y": 0.2000020295381546,
+            "z": 0.02889610454440117
+          },
+          "userData": {
+            "role": "survey-weight"
+          }
+        }
+      },
+      "continuous": [
+        {
+          "tick": 23,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.23496942222118378,
+              "y": 1.288679838180542,
+              "z": 0.002108203712850809
+            },
+            "linearVelocity": {
+              "x": 0.7402791976928711,
+              "y": 5.065058708190918,
+              "z": 0.005759581923484802
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.005936157424002886,
+              "y": 0.03785992041230202,
+              "z": 0.00590354111045599,
+              "w": 0.9992480874061584
+            },
+            "angularVelocity": {
+              "x": 0.028896110132336617,
+              "y": 0.2000020444393158,
+              "z": 0.028896106407046318
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 3.5113370418548584,
+              "normal": {
+                "x": 3.725290298461914e-9,
+                "y": 0.9999445676803589,
+                "z": -0.01054134126752615
+              }
+            }
+          ],
+          "all": ["antenna", "weight.shell", "ignored", "ground"]
+        },
+        {
+          "tick": 24,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.2473074048757553,
+              "y": 1.371394395828247,
+              "z": 0.0022041969932615757
+            },
+            "linearVelocity": {
+              "x": 0.7402791976928711,
+              "y": 4.901558876037598,
+              "z": 0.005759581923484802
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.00617749011144042,
+              "y": 0.03952530771493912,
+              "z": 0.006143372971564531,
+              "w": 0.9991806149482727
+            },
+            "angularVelocity": {
+              "x": 0.02889612503349781,
+              "y": 0.20000214874744415,
+              "z": 0.028896119445562363
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 3.4286179542541504,
+              "normal": {
+                "x": -2.8870999813079834e-8,
+                "y": 0.9999391436576843,
+                "z": -0.011020959354937077
+              }
+            }
+          ],
+          "all": ["antenna", "weight.shell", "ignored", "ground"]
+        },
+        {
+          "tick": 25,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.2596454322338104,
+              "y": 1.4513839483261108,
+              "z": 0.0023001902736723423
+            },
+            "linearVelocity": {
+              "x": 0.7402791976928711,
+              "y": 4.738059043884277,
+              "z": 0.005759581923484802
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.006418804172426462,
+              "y": 0.041190579533576965,
+              "z": 0.006383186671882868,
+              "w": 0.9991102814674377
+            },
+            "angularVelocity": {
+              "x": 0.0288961473852396,
+              "y": 0.2000022679567337,
+              "z": 0.028896143659949303
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 3.348625898361206,
+              "normal": {
+                "x": 1.3969838619232178e-8,
+                "y": 0.9999338388442993,
+                "z": -0.011500772088766098
+              }
+            }
+          ],
+          "all": ["antenna", "weight.shell", "ignored", "ground"]
+        },
+        {
+          "tick": 26,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.27198347449302673,
+              "y": 1.5286483764648438,
+              "z": 0.002396183554083109
+            },
+            "linearVelocity": {
+              "x": 0.7402791976928711,
+              "y": 4.574559211730957,
+              "z": 0.005759581923484802
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.006660101935267448,
+              "y": 0.042855747044086456,
+              "z": 0.006622985936701298,
+              "w": 0.9990370869636536
+            },
+            "angularVelocity": {
+              "x": 0.028896154835820198,
+              "y": 0.2000022828578949,
+              "z": 0.0288961473852396
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 3.2713613510131836,
+              "normal": {
+                "x": -1.862645149230957e-9,
+                "y": 0.9999282360076904,
+                "z": -0.011980642564594746
+              }
+            }
+          ],
+          "all": ["antenna", "weight.shell", "ignored", "ground"]
+        },
+        {
+          "tick": 27,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.28432151675224304,
+              "y": 1.603187918663025,
+              "z": 0.0024921768344938755
+            },
+            "linearVelocity": {
+              "x": 0.7402791976928711,
+              "y": 4.411059379577637,
+              "z": 0.005759581923484802
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.006901380605995655,
+              "y": 0.0445207878947258,
+              "z": 0.006862766109406948,
+              "w": 0.9989610910415649
+            },
+            "angularVelocity": {
+              "x": 0.028896156698465347,
+              "y": 0.20000231266021729,
+              "z": 0.02889614924788475
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 3.196828842163086,
+              "normal": {
+                "x": -1.1175870895385742e-8,
+                "y": 0.9999223947525024,
+                "z": -0.012460979633033276
+              }
+            }
+          ],
+          "all": ["antenna", "weight.shell", "ignored", "ground"]
+        },
+        {
+          "tick": 28,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.29665955901145935,
+              "y": 1.6750024557113647,
+              "z": 0.002588170114904642
+            },
+            "linearVelocity": {
+              "x": 0.7402791976928711,
+              "y": 4.247559547424316,
+              "z": 0.005759581923484802
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.0071426378563046455,
+              "y": 0.0461856871843338,
+              "z": 0.007102524396032095,
+              "w": 0.9988820552825928
+            },
+            "angularVelocity": {
+              "x": 0.028896164149045944,
+              "y": 0.20000235736370087,
+              "z": 0.028896156698465347
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 3.125014305114746,
+              "normal": {
+                "x": 3.91155481338501e-8,
+                "y": 0.9999162554740906,
+                "z": -0.012940886430442333
+              }
+            }
+          ],
+          "all": ["antenna", "weight.shell", "ignored", "ground"]
+        },
+        {
+          "tick": 29,
+          "input": {
+            "bodyId": "weight",
+            "type": "velocity",
+            "linearVelocity": {
+              "x": 0,
+              "y": -140,
+              "z": 0
+            }
+          },
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.29665955901145935,
+              "y": 0.19499993324279785,
+              "z": 0.002588170114904642
+            },
+            "linearVelocity": {
+              "x": 0,
+              "y": -140.16351318359375,
+              "z": 0
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.007295543327927589,
+              "y": 0.04724086448550224,
+              "z": 0.007254479918628931,
+              "w": 0.9988305568695068
+            },
+            "angularVelocity": {
+              "x": 0.028896188363432884,
+              "y": 0.2000024914741516,
+              "z": 0.02889617532491684
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.605017185211182,
+              "normal": {
+                "x": 1.4901161193847656e-8,
+                "y": 0.9999163150787354,
+                "z": -0.012940865941345692
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 30,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.29663190245628357,
+              "y": 0.1828191876411438,
+              "z": 0.0026158371474593878
+            },
+            "linearVelocity": {
+              "x": -0.001660028356127441,
+              "y": 0,
+              "z": 0.0016600290546193719
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.007374313194304705,
+              "y": 0.04890552535653114,
+              "z": 0.007315545808523893,
+              "w": 0.9987493753433228
+            },
+            "angularVelocity": {
+              "x": 0.008405212312936783,
+              "y": 0.2000025063753128,
+              "z": 0.008405208587646484
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [["enter", "contact", "ground", "weight.shell", "floor", "weight"]],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.617183685302734,
+              "normal": {
+                "x": 3.725290298461914e-9,
+                "y": 0.9999144077301025,
+                "z": -0.013078251853585243
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 31,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.2966042459011078,
+              "y": 0.18717077374458313,
+              "z": 0.00264350394718349
+            },
+            "linearVelocity": {
+              "x": -0.0016600288217887282,
+              "y": 0,
+              "z": 0.001660029636695981
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.007453025784343481,
+              "y": 0.050570063292980194,
+              "z": 0.007376625668257475,
+              "w": 0.998665452003479
+            },
+            "angularVelocity": {
+              "x": 0.008405214175581932,
+              "y": 0.20000258088111877,
+              "z": 0.008405210450291634
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.6128315925598145,
+              "normal": {
+                "x": 5.21540641784668e-8,
+                "y": 0.9999125599861145,
+                "z": -0.013216644525527954
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 32,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.29657673835754395,
+              "y": 0.19041574001312256,
+              "z": 0.0026710068341344595
+            },
+            "linearVelocity": {
+              "x": -0.0016501841600984335,
+              "y": -1.4901161193847656e-8,
+              "z": 0.0016501850914210081
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.007532657589763403,
+              "y": 0.052234452217817307,
+              "z": 0.007438726257532835,
+              "w": 0.9985787272453308
+            },
+            "angularVelocity": {
+              "x": 0.008524326607584953,
+              "y": 0.20000258088111877,
+              "z": 0.008524321019649506
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.609614849090576,
+              "normal": {
+                "x": 2.2351741790771484e-8,
+                "y": 0.9999107718467712,
+                "z": -0.013355894945561886
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 33,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.2965492010116577,
+              "y": 0.1928354948759079,
+              "z": 0.002698509721085429
+            },
+            "linearVelocity": {
+              "x": -0.0016501841600984335,
+              "y": 0,
+              "z": 0.00165018520783633
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.007612267974764109,
+              "y": 0.05389869213104248,
+              "z": 0.007500805426388979,
+              "w": 0.9984892010688782
+            },
+            "angularVelocity": {
+              "x": 0.008524326607584953,
+              "y": 0.2000025361776352,
+              "z": 0.008524321019649506
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.6071906089782715,
+              "normal": {
+                "x": 6.705522537231445e-8,
+                "y": 0.9999089241027832,
+                "z": -0.013493052683770657
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 34,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.29652154445648193,
+              "y": 0.1946398913860321,
+              "z": 0.002726130886003375
+            },
+            "linearVelocity": {
+              "x": -0.0016572622116655111,
+              "y": 0,
+              "z": 0.0016572632594034076
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.00769117521122098,
+              "y": 0.05556279048323631,
+              "z": 0.007562103681266308,
+              "w": 0.9983969330787659
+            },
+            "angularVelocity": {
+              "x": 0.008437441661953926,
+              "y": 0.20000268518924713,
+              "z": 0.008437436074018478
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.605381965637207,
+              "normal": {
+                "x": 7.450580596923828e-9,
+                "y": 0.9999070167541504,
+                "z": -0.01363086886703968
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 35,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.29649388790130615,
+              "y": 0.19598542153835297,
+              "z": 0.002753752050921321
+            },
+            "linearVelocity": {
+              "x": -0.001657262328080833,
+              "y": 0,
+              "z": 0.0016572632594034076
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.007770059630274773,
+              "y": 0.057226721197366714,
+              "z": 0.007623379118740559,
+              "w": 0.9983019232749939
+            },
+            "angularVelocity": {
+              "x": 0.0084374425932765,
+              "y": 0.2000027894973755,
+              "z": 0.008437437936663628
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.604027271270752,
+              "normal": {
+                "x": -2.2351741790771484e-8,
+                "y": 0.9999051690101624,
+                "z": -0.013768245466053486
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 36,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.296466201543808,
+              "y": 0.1969887912273407,
+              "z": 0.0027814374770969152
+            },
+            "linearVelocity": {
+              "x": -0.001661114627495408,
+              "y": -3.725290298461914e-9,
+              "z": 0.001661115325987339
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.007848547771573067,
+              "y": 0.05889050289988518,
+              "z": 0.007684214040637016,
+              "w": 0.9982040524482727
+            },
+            "angularVelocity": {
+              "x": 0.00838977936655283,
+              "y": 0.200002983212471,
+              "z": 0.008389775641262531
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.603023529052734,
+              "normal": {
+                "x": -3.3527612686157227e-8,
+                "y": 0.9999033212661743,
+                "z": -0.013906694948673248
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 37,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.2964385449886322,
+              "y": 0.19773699343204498,
+              "z": 0.0028091229032725096
+            },
+            "linearVelocity": {
+              "x": -0.0016611147439107299,
+              "y": 0,
+              "z": 0.001661115325987339
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.00792701542377472,
+              "y": 0.06055412441492081,
+              "z": 0.007745027542114258,
+              "w": 0.9981034398078918
+            },
+            "angularVelocity": {
+              "x": 0.00838977936655283,
+              "y": 0.20000305771827698,
+              "z": 0.008389775641262531
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.602280139923096,
+              "normal": {
+                "x": -5.587935447692871e-8,
+                "y": 0.9999014139175415,
+                "z": -0.0140454126521945
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 38,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.29641079902648926,
+              "y": 0.19829492270946503,
+              "z": 0.0028368437197059393
+            },
+            "linearVelocity": {
+              "x": -0.001663231523707509,
+              "y": 0,
+              "z": 0.0016632323386147618
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.008005254901945591,
+              "y": 0.06221757084131241,
+              "z": 0.007805586326867342,
+              "w": 0.9979999661445618
+            },
+            "angularVelocity": {
+              "x": 0.00836347695440054,
+              "y": 0.2000032365322113,
+              "z": 0.008363472297787666
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.60172176361084,
+              "normal": {
+                "x": 3.725290298461914e-9,
+                "y": 0.9998993873596191,
+                "z": -0.014183989726006985
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 39,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.2963830232620239,
+              "y": 0.19871097803115845,
+              "z": 0.002864564536139369
+            },
+            "linearVelocity": {
+              "x": -0.001663231523707509,
+              "y": 0,
+              "z": 0.0016632323386147618
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.008083472959697247,
+              "y": 0.06388087570667267,
+              "z": 0.00786612555384636,
+              "w": 0.9978938698768616
+            },
+            "angularVelocity": {
+              "x": 0.008363476023077965,
+              "y": 0.20000314712524414,
+              "z": 0.008363472297787666
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.601310729980469,
+              "normal": {
+                "x": -3.166496753692627e-8,
+                "y": 0.9998975992202759,
+                "z": -0.014322901144623756
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 40,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.2963552474975586,
+              "y": 0.19902123510837555,
+              "z": 0.0028923049103468657
+            },
+            "linearVelocity": {
+              "x": -0.0016644009156152606,
+              "y": 0,
+              "z": 0.0016644018469378352
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.008161553181707859,
+              "y": 0.06554398685693741,
+              "z": 0.007926511578261852,
+              "w": 0.9977848529815674
+            },
+            "angularVelocity": {
+              "x": 0.008348912000656128,
+              "y": 0.20000328123569489,
+              "z": 0.008348907344043255
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.600996017456055,
+              "normal": {
+                "x": -2.0489096641540527e-8,
+                "y": 0.999895453453064,
+                "z": -0.014461218379437923
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 41,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.29632747173309326,
+              "y": 0.19925259053707123,
+              "z": 0.0029200452845543623
+            },
+            "linearVelocity": {
+              "x": -0.001664401264861226,
+              "y": 0,
+              "z": 0.001664401963353157
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.00823961105197668,
+              "y": 0.06720688194036484,
+              "z": 0.007986876182258129,
+              "w": 0.9976730346679688
+            },
+            "angularVelocity": {
+              "x": 0.008348912000656128,
+              "y": 0.20000337064266205,
+              "z": 0.008348909206688404
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.600764274597168,
+              "normal": {
+                "x": 1.1175870895385742e-8,
+                "y": 0.9998933672904968,
+                "z": -0.01459992490708828
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 42,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.29629969596862793,
+              "y": 0.1994251012802124,
+              "z": 0.0029477961361408234
+            },
+            "linearVelocity": {
+              "x": -0.0016650492325425148,
+              "y": 0,
+              "z": 0.0016650499310344458
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.008317586965858936,
+              "y": 0.06886960566043854,
+              "z": 0.008047147653996944,
+              "w": 0.99755859375
+            },
+            "angularVelocity": {
+              "x": 0.008340836502611637,
+              "y": 0.20000354945659637,
+              "z": 0.008340832777321339
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.600591659545898,
+              "normal": {
+                "x": 1.4901161193847656e-8,
+                "y": 0.999891459941864,
+                "z": -0.014738651923835278
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        }
+      ],
+      "portable": [
+        {
+          "tick": 23,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.23496942222118378,
+              "y": 1.288679838180542,
+              "z": 0.0021082034800201654
+            },
+            "linearVelocity": {
+              "x": 0.7402791976928711,
+              "y": 5.065058708190918,
+              "z": 0.005759578198194504
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.005936157424002886,
+              "y": 0.03785991668701172,
+              "z": 0.00590354623273015,
+              "w": 0.9992480874061584
+            },
+            "angularVelocity": {
+              "x": 0.028896110132336617,
+              "y": 0.20000185072422028,
+              "z": 0.02889610454440117
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 3.5113370418548584,
+              "normal": {
+                "x": -5.587935447692871e-9,
+                "y": 0.9999445676803589,
+                "z": -0.010541322641074657
+              }
+            }
+          ],
+          "all": ["antenna", "weight.shell", "ignored", "ground"]
+        },
+        {
+          "tick": 24,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.2473074048757553,
+              "y": 1.371394395828247,
+              "z": 0.002204196760430932
+            },
+            "linearVelocity": {
+              "x": 0.7402791976928711,
+              "y": 4.901558876037598,
+              "z": 0.005759578198194504
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.00617749011144042,
+              "y": 0.03952530026435852,
+              "z": 0.006143378093838692,
+              "w": 0.9991806149482727
+            },
+            "angularVelocity": {
+              "x": 0.02889612503349781,
+              "y": 0.20000192523002625,
+              "z": 0.028896117582917213
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 3.4286179542541504,
+              "normal": {
+                "x": -2.0489096641540527e-8,
+                "y": 0.9999391436576843,
+                "z": -0.011020961217582226
+              }
+            }
+          ],
+          "all": ["antenna", "weight.shell", "ignored", "ground"]
+        },
+        {
+          "tick": 25,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.2596454322338104,
+              "y": 1.4513839483261108,
+              "z": 0.0023001900408416986
+            },
+            "linearVelocity": {
+              "x": 0.7402791976928711,
+              "y": 4.738059043884277,
+              "z": 0.005759578198194504
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.0064188046380877495,
+              "y": 0.04119057208299637,
+              "z": 0.006383191794157028,
+              "w": 0.9991102814674377
+            },
+            "angularVelocity": {
+              "x": 0.02889615297317505,
+              "y": 0.2000020444393158,
+              "z": 0.028896141797304153
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 3.348628044128418,
+              "normal": {
+                "x": -3.725290298461914e-9,
+                "y": 0.9999338984489441,
+                "z": -0.011500912718474865
+              }
+            }
+          ],
+          "all": ["antenna", "weight.shell", "ignored", "ground"]
+        },
+        {
+          "tick": 26,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.27198347449302673,
+              "y": 1.5286483764648438,
+              "z": 0.0023961833212524652
+            },
+            "linearVelocity": {
+              "x": 0.7402791976928711,
+              "y": 4.574559211730957,
+              "z": 0.005759578198194504
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.006660102400928736,
+              "y": 0.04285573959350586,
+              "z": 0.006622991058975458,
+              "w": 0.9990370869636536
+            },
+            "angularVelocity": {
+              "x": 0.028896156698465347,
+              "y": 0.2000020444393158,
+              "z": 0.028896145522594452
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 3.2713613510131836,
+              "normal": {
+                "x": 5.587935447692871e-9,
+                "y": 0.9999282360076904,
+                "z": -0.011980662122368813
+              }
+            }
+          ],
+          "all": ["antenna", "weight.shell", "ignored", "ground"]
+        },
+        {
+          "tick": 27,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.28432151675224304,
+              "y": 1.603187918663025,
+              "z": 0.002492176601663232
+            },
+            "linearVelocity": {
+              "x": 0.7402791976928711,
+              "y": 4.411059379577637,
+              "z": 0.005759578198194504
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.006901381071656942,
+              "y": 0.044520776718854904,
+              "z": 0.0068627712316811085,
+              "w": 0.9989610910415649
+            },
+            "angularVelocity": {
+              "x": 0.028896164149045944,
+              "y": 0.20000207424163818,
+              "z": 0.02889615297317505
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 3.196828842163086,
+              "normal": {
+                "x": 0,
+                "y": 0.9999223947525024,
+                "z": -0.012460961006581783
+              }
+            }
+          ],
+          "all": ["antenna", "weight.shell", "ignored", "ground"]
+        },
+        {
+          "tick": 28,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.29665955901145935,
+              "y": 1.6750024557113647,
+              "z": 0.0025881698820739985
+            },
+            "linearVelocity": {
+              "x": 0.7402791976928711,
+              "y": 4.247559547424316,
+              "z": 0.005759578198194504
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.007142638321965933,
+              "y": 0.04618567228317261,
+              "z": 0.007102529518306255,
+              "w": 0.9988820552825928
+            },
+            "angularVelocity": {
+              "x": 0.028896169736981392,
+              "y": 0.20000211894512177,
+              "z": 0.028896160423755646
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 3.125014305114746,
+              "normal": {
+                "x": 2.60770320892334e-8,
+                "y": 0.9999162554740906,
+                "z": -0.012940901331603527
+              }
+            }
+          ],
+          "all": ["antenna", "weight.shell", "ignored", "ground"]
+        },
+        {
+          "tick": 29,
+          "input": {
+            "bodyId": "weight",
+            "type": "velocity",
+            "linearVelocity": {
+              "x": 0,
+              "y": -140,
+              "z": 0
+            }
+          },
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.29665955901145935,
+              "y": 0.19499993324279785,
+              "z": 0.0025881698820739985
+            },
+            "linearVelocity": {
+              "x": 0,
+              "y": -140.16351318359375,
+              "z": 0
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.007295543793588877,
+              "y": 0.04724084958434105,
+              "z": 0.007254485040903091,
+              "w": 0.9988305568695068
+            },
+            "angularVelocity": {
+              "x": 0.028896193951368332,
+              "y": 0.2000022828578949,
+              "z": 0.028896179050207138
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.605021953582764,
+              "normal": {
+                "x": -5.587935447692871e-9,
+                "y": 0.9999163150787354,
+                "z": -0.012941167689859867
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 30,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.29663190245628357,
+              "y": 0.1828191876411438,
+              "z": 0.0026158387772738934
+            },
+            "linearVelocity": {
+              "x": -0.0016600285889580846,
+              "y": 0,
+              "z": 0.0016601468669250607
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.007374318316578865,
+              "y": 0.04890551045536995,
+              "z": 0.007315551862120628,
+              "w": 0.9987493753433228
+            },
+            "angularVelocity": {
+              "x": 0.008405808359384537,
+              "y": 0.2000022679567337,
+              "z": 0.008405210450291634
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [["enter", "contact", "ground", "weight.shell", "floor", "weight"]],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.617188453674316,
+              "normal": {
+                "x": -1.4901161193847656e-8,
+                "y": 0.9999144077301025,
+                "z": -0.01307854987680912
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 31,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.2966042459011078,
+              "y": 0.18717077374458313,
+              "z": 0.0026435074396431446
+            },
+            "linearVelocity": {
+              "x": -0.00166002893820405,
+              "y": 0,
+              "z": 0.001660147332586348
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.007453036028891802,
+              "y": 0.0505700446665287,
+              "z": 0.00737663172185421,
+              "w": 0.998665452003479
+            },
+            "angularVelocity": {
+              "x": 0.00840581115335226,
+              "y": 0.20000237226486206,
+              "z": 0.008405211381614208
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.6128315925598145,
+              "normal": {
+                "x": 4.0978193283081055e-8,
+                "y": 0.9999125599861145,
+                "z": -0.013216623105108738
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 32,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.29657673835754395,
+              "y": 0.19041574001312256,
+              "z": 0.0026710121892392635
+            },
+            "linearVelocity": {
+              "x": -0.0016501843929290771,
+              "y": -1.4901161193847656e-8,
+              "z": 0.001650302205234766
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.007532672490924597,
+              "y": 0.052234433591365814,
+              "z": 0.00743873231112957,
+              "w": 0.9985787272453308
+            },
+            "angularVelocity": {
+              "x": 0.008524931035935879,
+              "y": 0.20000241696834564,
+              "z": 0.00852432195097208
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.609614849090576,
+              "normal": {
+                "x": -2.9802322387695312e-8,
+                "y": 0.9999107718467712,
+                "z": -0.01335589773952961
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 33,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.2965492010116577,
+              "y": 0.1928354948759079,
+              "z": 0.0026985169388353825
+            },
+            "linearVelocity": {
+              "x": -0.001650184509344399,
+              "y": 0,
+              "z": 0.0016503020888194442
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.00761228846386075,
+              "y": 0.05389866977930069,
+              "z": 0.007500811479985714,
+              "w": 0.9984892010688782
+            },
+            "angularVelocity": {
+              "x": 0.008524931035935879,
+              "y": 0.20000238716602325,
+              "z": 0.008524322882294655
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.6071906089782715,
+              "normal": {
+                "x": 7.450580596923828e-9,
+                "y": 0.9999088644981384,
+                "z": -0.01349311787635088
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 34,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.29652154445648193,
+              "y": 0.1946398913860321,
+              "z": 0.0027261399663984776
+            },
+            "linearVelocity": {
+              "x": -0.0016572624444961548,
+              "y": 0,
+              "z": 0.0016573806060478091
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.007691200356930494,
+              "y": 0.055562760680913925,
+              "z": 0.007562109734863043,
+              "w": 0.9983969330787659
+            },
+            "angularVelocity": {
+              "x": 0.00843803957104683,
+              "y": 0.200002521276474,
+              "z": 0.008437437936663628
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.605381965637207,
+              "normal": {
+                "x": -7.450580596923828e-9,
+                "y": 0.9999070167541504,
+                "z": -0.013630891218781471
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 35,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.29649388790130615,
+              "y": 0.19598542153835297,
+              "z": 0.0027537629939615726
+            },
+            "linearVelocity": {
+              "x": -0.0016572625609114766,
+              "y": 0,
+              "z": 0.0016573808388784528
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.007770090363919735,
+              "y": 0.05722669139504433,
+              "z": 0.007623385637998581,
+              "w": 0.9983019232749939
+            },
+            "angularVelocity": {
+              "x": 0.008438041433691978,
+              "y": 0.20000262558460236,
+              "z": 0.008437438867986202
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.604022026062012,
+              "normal": {
+                "x": -2.2351741790771484e-8,
+                "y": 0.9999052882194519,
+                "z": -0.01376799400895834
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 36,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.296466201543808,
+              "y": 0.1969887912273407,
+              "z": 0.002781450282782316
+            },
+            "linearVelocity": {
+              "x": -0.0016611147439107299,
+              "y": -3.725290298461914e-9,
+              "z": 0.0016612333711236715
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.007848584093153477,
+              "y": 0.05889047309756279,
+              "z": 0.007684220559895039,
+              "w": 0.9982040524482727
+            },
+            "angularVelocity": {
+              "x": 0.008390375413000584,
+              "y": 0.2000027596950531,
+              "z": 0.008389775641262531
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.603023529052734,
+              "normal": {
+                "x": 1.4901161193847656e-8,
+                "y": 0.9999033212661743,
+                "z": -0.013906778767704964
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 37,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.2964385449886322,
+              "y": 0.19773699343204498,
+              "z": 0.0028091375716030598
+            },
+            "linearVelocity": {
+              "x": -0.0016611147439107299,
+              "y": 0,
+              "z": 0.0016612334875389934
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.007927056401968002,
+              "y": 0.06055409088730812,
+              "z": 0.007745034527033567,
+              "w": 0.9981034398078918
+            },
+            "angularVelocity": {
+              "x": 0.008390376344323158,
+              "y": 0.20000280439853668,
+              "z": 0.008389776572585106
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.602280139923096,
+              "normal": {
+                "x": -4.284083843231201e-8,
+                "y": 0.9999014139175415,
+                "z": -0.014045479707419872
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 38,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.29641079902648926,
+              "y": 0.19829492270946503,
+              "z": 0.0028368602506816387
+            },
+            "linearVelocity": {
+              "x": -0.0016632316401228309,
+              "y": 0,
+              "z": 0.0016633503837510943
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.008005300536751747,
+              "y": 0.06221753731369972,
+              "z": 0.007805593777447939,
+              "w": 0.9979999661445618
+            },
+            "angularVelocity": {
+              "x": 0.00836407020688057,
+              "y": 0.20000296831130981,
+              "z": 0.008363473229110241
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.601716995239258,
+              "normal": {
+                "x": 1.862645149230957e-8,
+                "y": 0.9998993277549744,
+                "z": -0.014183762483298779
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 39,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.2963830232620239,
+              "y": 0.19871097803115845,
+              "z": 0.0028645829297602177
+            },
+            "linearVelocity": {
+              "x": -0.0016632314072921872,
+              "y": 0,
+              "z": 0.0016633501509204507
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.00808352418243885,
+              "y": 0.06388083845376968,
+              "z": 0.007866133004426956,
+              "w": 0.9978938698768616
+            },
+            "angularVelocity": {
+              "x": 0.008364069275557995,
+              "y": 0.20000290870666504,
+              "z": 0.008363472297787666
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.601310729980469,
+              "normal": {
+                "x": -2.2351741790771484e-8,
+                "y": 0.9998975992202759,
+                "z": -0.014322949573397636
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 40,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.2963552474975586,
+              "y": 0.19902123510837555,
+              "z": 0.0028923251666128635
+            },
+            "linearVelocity": {
+              "x": -0.0016644009156152606,
+              "y": 0,
+              "z": 0.001664519659243524
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.00816160999238491,
+              "y": 0.06554394960403442,
+              "z": 0.00792651902884245,
+              "w": 0.9977848529815674
+            },
+            "angularVelocity": {
+              "x": 0.008349502459168434,
+              "y": 0.2000030279159546,
+              "z": 0.008348907344043255
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.6009955406188965,
+              "normal": {
+                "x": -2.0489096641540527e-8,
+                "y": 0.999895453453064,
+                "z": -0.014461330138146877
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 41,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.29632747173309326,
+              "y": 0.19925259053707123,
+              "z": 0.0029200674034655094
+            },
+            "linearVelocity": {
+              "x": -0.001664401381276548,
+              "y": 0,
+              "z": 0.0016645202413201332
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.008239674381911755,
+              "y": 0.06720684468746185,
+              "z": 0.0079868845641613,
+              "w": 0.9976731538772583
+            },
+            "angularVelocity": {
+              "x": 0.008349506184458733,
+              "y": 0.20000317692756653,
+              "z": 0.008348909206688404
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.600764751434326,
+              "normal": {
+                "x": -2.0489096641540527e-8,
+                "y": 0.9998936057090759,
+                "z": -0.01459998544305563
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        },
+        {
+          "tick": 42,
+          "body": {
+            "id": "weight",
+            "kind": "dynamic",
+            "position": {
+              "x": 0.29629969596862793,
+              "y": 0.1994251161813736,
+              "z": 0.0029478201176971197
+            },
+            "linearVelocity": {
+              "x": -0.0016650496982038021,
+              "y": 0,
+              "z": 0.0016651685582473874
+            },
+            "sleeping": false,
+            "rotation": {
+              "x": 0.008317653089761734,
+              "y": 0.06886956095695496,
+              "z": 0.00804715696722269,
+              "w": 0.99755859375
+            },
+            "angularVelocity": {
+              "x": 0.008341426961123943,
+              "y": 0.20000344514846802,
+              "z": 0.008340831845998764
+            },
+            "userData": {
+              "role": "survey-weight"
+            }
+          },
+          "events": [],
+          "hits": [
+            {
+              "id": "weight.shell",
+              "bodyId": "weight",
+              "distance": 4.600591659545898,
+              "normal": {
+                "x": -2.60770320892334e-8,
+                "y": 0.999891459941864,
+                "z": -0.014738774858415127
+              }
+            }
+          ],
+          "all": ["antenna", "ignored", "weight.shell", "ground"]
+        }
+      ],
+      "loaded": {
+        "version": 1,
+        "seed": "f3-rapier-lab/1",
+        "tick": 22,
+        "dimension": "3d",
+        "body": {
+          "id": "weight",
+          "kind": "dynamic",
+          "position": {
+            "x": 0.22263143956661224,
+            "y": 1.2032402753829956,
+            "z": 0.002012210199609399
+          },
+          "linearVelocity": {
+            "x": 0.7402791976928711,
+            "y": 5.228558540344238,
+            "z": 0.005759578198194504
+          },
+          "rotation": {
+            "x": 0.005694805644452572,
+            "y": 0.036194417625665665,
+            "z": 0.0056636943481862545,
+            "w": 0.9993125796318054
+          },
+          "angularVelocity": {
+            "x": 0.028896095231175423,
+            "y": 0.20000173151493073,
+            "z": 0.028896087780594826
+          },
+          "sleeping": false,
+          "userData": {
+            "role": "survey-weight"
+          }
+        }
+      },
+      "bench": [
+        {
+          "dynamicBodies": 1,
+          "bodies": 2,
+          "warmupTicks": 32,
+          "blockSize": 32,
+          "fixedMs": {
+            "p50": 0.015625,
+            "p95": 0.06562499701976776
+          },
+          "nativeCallMs": null,
+          "solverMs": null,
+          "bridgeCalls": 0,
+          "commandBytes": null,
+          "resultBytes": null,
+          "samples": {
+            "fixed": [
+              0.018750004470348358, 0.01874999701976776, 0.05937500298023224, 0.01874999701976776,
+              0.015625, 0.06562499701976776, 0.04375000298023224, 0.03750000149011612,
+              0.08124999701976776, 0.02187500149011612, 0.05312500149011612, 0.01874999701976776,
+              0.015625, 0.015625, 0.015625, 0.03125, 0.02812500298023224, 0.02187500149011612,
+              0.01874999701976776, 0.012500002980232239, 0.012499995529651642, 0.00937499850988388,
+              0.012500002980232239, 0.015625, 0.015625, 0.01874999701976776, 0.009375005960464478,
+              0.012499995529651642, 0.0062499940395355225, 0.012500002980232239,
+              0.012500002980232239, 0.00937499850988388
+            ],
+            "bridge": [],
+            "solver": []
+          }
+        },
+        {
+          "dynamicBodies": 16,
+          "bodies": 17,
+          "warmupTicks": 32,
+          "blockSize": 32,
+          "fixedMs": {
+            "p50": 0.03125,
+            "p95": 0.05312500149011612
+          },
+          "nativeCallMs": null,
+          "solverMs": null,
+          "bridgeCalls": 0,
+          "commandBytes": null,
+          "resultBytes": null,
+          "samples": {
+            "fixed": [
+              0.05000000447034836, 0.03125, 0.06562499701976776, 0.04062499850988388,
+              0.03437500447034836, 0.03125, 0.03437499701976776, 0.02812500298023224,
+              0.03437499701976776, 0.03437499701976776, 0.03437500447034836, 0.04062499850988388,
+              0.03437499701976776, 0.046875, 0.03125, 0.03125, 0.05312500149011612,
+              0.03437500447034836, 0.03125, 0.03125, 0.03125, 0.028124995529651642, 0.03125,
+              0.03125, 0.03437500447034836, 0.028124995529651642, 0.02812500298023224,
+              0.03750000149011612, 0.028124995529651642, 0.02812500298023224, 0.03437499701976776,
+              0.02812500298023224
+            ],
+            "bridge": [],
+            "solver": []
+          }
+        },
+        {
+          "dynamicBodies": 64,
+          "bodies": 65,
+          "warmupTicks": 32,
+          "blockSize": 32,
+          "fixedMs": {
+            "p50": 0.10624999552965164,
+            "p95": 0.11250000447034836
+          },
+          "nativeCallMs": null,
+          "solverMs": null,
+          "bridgeCalls": 0,
+          "commandBytes": null,
+          "resultBytes": null,
+          "samples": {
+            "fixed": [
+              0.11249999701976776, 0.11874999850988388, 0.10000000149011612, 0.10000000149011612,
+              0.109375, 0.109375, 0.10625000298023224, 0.10624999552965164, 0.10625000298023224,
+              0.10312499850988388, 0.10312499850988388, 0.11250000447034836, 0.09687499701976776,
+              0.11250000447034836, 0.10624999552965164, 0.10625000298023224, 0.109375,
+              0.10312499850988388, 0.109375, 0.10000000149011612, 0.10000000149011612,
+              0.11249999701976776, 0.10000000149011612, 0.10625000298023224, 0.10624999552965164,
+              0.10312499850988388, 0.10625000298023224, 0.10312499850988388, 0.11250000447034836,
+              0.09999999403953552, 0.10312500596046448, 0.11249999701976776
+            ],
+            "bridge": [],
+            "solver": []
+          }
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "dim": "2d",
+      "cycle": 1,
+      "owned": [3, 4],
+      "released": [0, 0]
+    },
+    {
+      "dim": "2d",
+      "cycle": 2,
+      "owned": [3, 4],
+      "released": [0, 0]
+    },
+    {
+      "dim": "2d",
+      "cycle": 3,
+      "owned": [3, 4],
+      "released": [0, 0]
+    },
+    {
+      "dim": "2d",
+      "cycle": 4,
+      "owned": [3, 4],
+      "released": [0, 0]
+    },
+    {
+      "dim": "2d",
+      "cycle": 5,
+      "owned": [3, 4],
+      "released": [0, 0]
+    },
+    {
+      "dim": "2d",
+      "cycle": 6,
+      "owned": [3, 4],
+      "released": [0, 0]
+    },
+    {
+      "dim": "2d",
+      "cycle": 7,
+      "owned": [3, 4],
+      "released": [0, 0]
+    },
+    {
+      "dim": "2d",
+      "cycle": 8,
+      "owned": [3, 4],
+      "released": [0, 0]
+    },
+    {
+      "dim": "2d",
+      "cycle": 9,
+      "owned": [3, 4],
+      "released": [0, 0]
+    },
+    {
+      "dim": "2d",
+      "cycle": 10,
+      "owned": [3, 4],
+      "released": [0, 0]
+    },
+    {
+      "dim": "2d",
+      "cycle": 11,
+      "owned": [3, 4],
+      "released": [0, 0]
+    },
+    {
+      "dim": "2d",
+      "cycle": 12,
+      "owned": [3, 4],
+      "released": [0, 0]
+    },
+    {
+      "dim": "2d",
+      "cycle": 13,
+      "owned": [3, 4],
+      "released": [0, 0]
+    },
+    {
+      "dim": "2d",
+      "cycle": 14,
+      "owned": [3, 4],
+      "released": [0, 0]
+    },
+    {
+      "dim": "2d",
+      "cycle": 15,
+      "owned": [3, 4],
+      "released": [0, 0]
+    },
+    {
+      "dim": "2d",
+      "cycle": 16,
+      "owned": [3, 4],
+      "released": [0, 0]
+    },
+    {
+      "dim": "2d",
+      "cycle": 17,
+      "owned": [3, 4],
+      "released": [0, 0]
+    },
+    {
+      "dim": "2d",
+      "cycle": 18,
+      "owned": [3, 4],
+      "released": [0, 0]
+    },
+    {
+      "dim": "2d",
+      "cycle": 19,
+      "owned": [3, 4],
+      "released": [0, 0]
+    },
+    {
+      "dim": "2d",
+      "cycle": 20,
+      "owned": [3, 4],
+      "released": [0, 0]
+    },
+    {
+      "dim": "3d",
+      "cycle": 1,
+      "owned": [3, 4],
+      "released": [0, 0]
+    },
+    {
+      "dim": "3d",
+      "cycle": 2,
+      "owned": [3, 4],
+      "released": [0, 0]
+    },
+    {
+      "dim": "3d",
+      "cycle": 3,
+      "owned": [3, 4],
+      "released": [0, 0]
+    },
+    {
+      "dim": "3d",
+      "cycle": 4,
+      "owned": [3, 4],
+      "released": [0, 0]
+    },
+    {
+      "dim": "3d",
+      "cycle": 5,
+      "owned": [3, 4],
+      "released": [0, 0]
+    },
+    {
+      "dim": "3d",
+      "cycle": 6,
+      "owned": [3, 4],
+      "released": [0, 0]
+    },
+    {
+      "dim": "3d",
+      "cycle": 7,
+      "owned": [3, 4],
+      "released": [0, 0]
+    },
+    {
+      "dim": "3d",
+      "cycle": 8,
+      "owned": [3, 4],
+      "released": [0, 0]
+    },
+    {
+      "dim": "3d",
+      "cycle": 9,
+      "owned": [3, 4],
+      "released": [0, 0]
+    },
+    {
+      "dim": "3d",
+      "cycle": 10,
+      "owned": [3, 4],
+      "released": [0, 0]
+    },
+    {
+      "dim": "3d",
+      "cycle": 11,
+      "owned": [3, 4],
+      "released": [0, 0]
+    },
+    {
+      "dim": "3d",
+      "cycle": 12,
+      "owned": [3, 4],
+      "released": [0, 0]
+    },
+    {
+      "dim": "3d",
+      "cycle": 13,
+      "owned": [3, 4],
+      "released": [0, 0]
+    },
+    {
+      "dim": "3d",
+      "cycle": 14,
+      "owned": [3, 4],
+      "released": [0, 0]
+    },
+    {
+      "dim": "3d",
+      "cycle": 15,
+      "owned": [3, 4],
+      "released": [0, 0]
+    },
+    {
+      "dim": "3d",
+      "cycle": 16,
+      "owned": [3, 4],
+      "released": [0, 0]
+    },
+    {
+      "dim": "3d",
+      "cycle": 17,
+      "owned": [3, 4],
+      "released": [0, 0]
+    },
+    {
+      "dim": "3d",
+      "cycle": 18,
+      "owned": [3, 4],
+      "released": [0, 0]
+    },
+    {
+      "dim": "3d",
+      "cycle": 19,
+      "owned": [3, 4],
+      "released": [0, 0]
+    },
+    {
+      "dim": "3d",
+      "cycle": 20,
+      "owned": [3, 4],
+      "released": [0, 0]
+    }
+  ]
+}

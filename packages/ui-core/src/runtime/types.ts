@@ -90,6 +90,8 @@ export type UiRuntime = {
   commands(): UiCommand[];
   focus(): UiFocusState;
   setFocus(focus: UiFocusState): void;
+  /** Release only this mounted owner, even when a newer owner has focus. */
+  holdFocus(focus: UiFocusState): () => void;
   emitDiagnostic(event: UiDiagnosticEvent): void;
   diagnostics(): UiDiagnosticEvent[];
   snapshot(): UiRuntimeSnapshot;

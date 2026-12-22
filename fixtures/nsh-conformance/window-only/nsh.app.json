@@ -1,0 +1,16 @@
+{
+  "name": "WindowOnly",
+  "id": "org.gamekits.windowonly",
+  "version": "0.1.0",
+  "build": 1,
+  "entry": "./App.tsx",
+  "window": {
+    "title": "Instrument",
+    "width": 440,
+    "height": 260
+  },
+  "capabilities": {
+    "windows": true
+  },
+  "testEntry": "./controls.test.tsx"
+}

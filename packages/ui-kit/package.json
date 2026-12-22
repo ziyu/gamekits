@@ -1,0 +1,36 @@
+{
+  "name": "@gamekits/ui-kit",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./controls": "./src/controls.ts",
+    "./jsx-runtime": "./src/jsx-runtime.ts",
+    "./behavior": "./src/behavior.ts",
+    "./sessions": "./src/sessions.ts",
+    "./devtools": "./src/devtools.ts",
+    "./contract": "./src/contract.ts",
+    "./theme": "./src/theme.ts"
+  },
+  "imports": {
+    "#ui-primitives": {
+      "types": "./src/primitive-host.d.ts"
+    },
+    "#ui-controls": {
+      "types": "./src/control-host.d.ts"
+    },
+    "#ui-devtools": {
+      "types": "./src/devtools-host.d.ts"
+    },
+    "#ui-sessions": {
+      "types": "./src/session-host.d.ts"
+    }
+  },
+  "dependencies": {
+    "@gamekits/app-host": "workspace:*",
+    "@gamekits/devtools": "workspace:*",
+    "@gamekits/input-core": "workspace:*",
+    "@gamekits/ui-core": "workspace:*"
+  }
+}

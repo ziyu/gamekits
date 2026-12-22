@@ -6,7 +6,10 @@ import {
   cameraRelativeCharacterMovement,
   characterControllerLabCameraCollisionDistance
 } from "./camera";
-
+import {
+  characterControllerLabCourseOcclusionDistance,
+  createCharacterControllerLabCameraController
+} from "./camera-math";
 const UNIT = 42;
 
 describe("Character Controller Lab third-person camera", () => {
@@ -90,5 +93,44 @@ describe("Character Controller Lab third-person camera", () => {
     applyCharacterControllerLabCameraGroundClearance(position);
 
     expect(position.y / UNIT).toBeCloseTo(0.28);
+  });
+
+  it("matches Three.js Raycaster occlusion distance using analytic OBB/sphere raycast", () => {
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(6 * UNIT, 4 * UNIT, 1 * UNIT));
+    wall.position.set(0, 2 * UNIT, 4 * UNIT);
+    wall.updateMatrixWorld(true);
+    const target = new THREE.Vector3(0, 1.66 * UNIT, 0);
+    const dir = new THREE.Vector3(0, 0, 1);
+    const threeDist =
+      characterControllerLabCameraCollisionDistance(
+        new THREE.Raycaster(),
+        target,
+        dir,
+        8.4 * UNIT,
+        [wall]
+      ) / UNIT;
+    const analyticDist = characterControllerLabCourseOcclusionDistance(
+      { x: 0, y: 1.66, z: 0 },
+      { x: 0, y: 0, z: 1 },
+      8.4,
+      [
+        {
+          id: "wall",
+          shape: { type: "box", width: 6, height: 4, depth: 1 },
+          position: { x: 0, y: 2, z: 4 }
+        }
+      ]
+    );
+    expect(analyticDist).toBeCloseTo(threeDist, 5);
+    expect(analyticDist).toBeLessThan(8.4);
+
+    const ctrl = createCharacterControllerLabCameraController();
+    // Tick 0 starts at spawn (0, 0.84, 0), tick 1 moves to (0, 0.83829689, 0) matching baseline parity.
+    ctrl.update({ x: 0, y: 0.84, z: 0 }, 1000 / 60, []);
+    const pose = ctrl.update({ x: 0, y: 0.8382968902587891, z: 0 }, 1000 / 60, []);
+    expect(pose.eye[0]).toBeCloseTo(5.1437167, 5);
+    expect(pose.eye[1]).toBeCloseTo(4.775444, 5);
+    expect(pose.eye[2]).toBeCloseTo(5.8646733, 5);
+    wall.geometry.dispose();
   });
 });

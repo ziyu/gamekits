@@ -143,6 +143,19 @@ importers:
         specifier: ^3.1.3
         version: 3.2.4(@types/debug@4.1.13)(@types/node@22.19.18)(tsx@4.21.0)
 
+  apps/field-pack:
+    dependencies:
+      '@gamekits/ui-core':
+        specifier: workspace:*
+        version: link:../../packages/ui-core
+      '@gamekits/ui-kit':
+        specifier: workspace:*
+        version: link:../../packages/ui-kit
+    devDependencies:
+      playwright-core:
+        specifier: 1.66.1
+        version: 1.66.1
+
   apps/multiplayer-demo:
     dependencies:
       '@gamekits/event-bus':
@@ -528,15 +541,9 @@ importers:
       '@gamekits/devtools':
         specifier: workspace:*
         version: link:../../packages/devtools
-      '@gamekits/devtools-ui':
-        specifier: workspace:*
-        version: link:../../packages/devtools-ui
       '@gamekits/driver-core':
         specifier: workspace:*
         version: link:../../packages/driver-core
-      '@gamekits/driver-phaser':
-        specifier: workspace:*
-        version: link:../../packages/driver-phaser
       '@gamekits/driver-three':
         specifier: workspace:*
         version: link:../../packages/driver-three
@@ -552,9 +559,6 @@ importers:
       '@gamekits/input-core':
         specifier: workspace:*
         version: link:../../packages/input-core
-      '@gamekits/input-dom':
-        specifier: workspace:*
-        version: link:../../packages/input-dom
       '@gamekits/multiplayer-core':
         specifier: workspace:*
         version: link:../../packages/multiplayer-core
@@ -588,18 +592,9 @@ importers:
       '@gamekits/platform-core':
         specifier: workspace:*
         version: link:../../packages/platform-core
-      '@gamekits/platform-web':
-        specifier: workspace:*
-        version: link:../../packages/platform-web
-      '@gamekits/react-ui':
-        specifier: workspace:*
-        version: link:../../packages/react-ui
       '@gamekits/renderer-core':
         specifier: workspace:*
         version: link:../../packages/renderer-core
-      '@gamekits/renderer-phaser':
-        specifier: workspace:*
-        version: link:../../packages/renderer-phaser
       '@gamekits/save':
         specifier: workspace:*
         version: link:../../packages/save
@@ -609,31 +604,31 @@ importers:
       '@gamekits/ui-core':
         specifier: workspace:*
         version: link:../../packages/ui-core
+      '@gamekits/ui-kit':
+        specifier: workspace:*
+        version: link:../../packages/ui-kit
       '@gamekits/world':
         specifier: workspace:*
         version: link:../../packages/world
       '@gamekits/world-koota':
         specifier: workspace:*
         version: link:../../packages/world-koota
-      react:
-        specifier: ^18.3.1
-        version: 18.3.1
-      react-dom:
-        specifier: ^18.3.1
-        version: 18.3.1(react@18.3.1)
       three:
         specifier: ^0.181.2
         version: 0.181.2
     devDependencies:
+      '@gamekits/driver-wgpu':
+        specifier: workspace:*
+        version: link:../../packages/driver-wgpu
+      '@gamekits/nsh-ui':
+        specifier: workspace:*
+        version: link:../../packages/nsh-ui
+      '@gamekits/platform-web':
+        specifier: workspace:*
+        version: link:../../packages/platform-web
       '@gamekits/test-utils':
         specifier: workspace:*
         version: link:../../packages/test-utils
-      '@types/react':
-        specifier: ^18.3.12
-        version: 18.3.28
-      '@types/react-dom':
-        specifier: ^18.3.1
-        version: 18.3.7(@types/react@18.3.28)
       '@types/three':
         specifier: ^0.184.1
         version: 0.184.1
@@ -1218,6 +1213,25 @@ importers:
         specifier: ^0.43.1
         version: 0.43.1
 
+  packages/nsh-ui:
+    dependencies:
+      '@gamekits/app-host':
+        specifier: workspace:*
+        version: link:../app-host
+      '@gamekits/input-core':
+        specifier: workspace:*
+        version: link:../input-core
+      '@gamekits/ui-core':
+        specifier: workspace:*
+        version: link:../ui-core
+      '@gamekits/ui-kit':
+        specifier: workspace:*
+        version: link:../ui-kit
+    devDependencies:
+      '@gamekits/platform-nsh':
+        specifier: workspace:*
+        version: link:../platform-nsh
+
   packages/physics-core:
     dependencies:
       '@gamekits/core':
@@ -1235,6 +1249,12 @@ importers:
       '@gamekits/world':
         specifier: workspace:*
         version: link:../world
+
+  packages/physics-rapier-native:
+    dependencies:
+      '@gamekits/physics-core':
+        specifier: workspace:*
+        version: link:../physics-core
 
   packages/physics-rapier2d:
     dependencies:
@@ -1273,6 +1293,12 @@ importers:
       '@gamekits/core':
         specifier: workspace:*
         version: link:../core
+
+  packages/platform-nsh:
+    dependencies:
+      '@gamekits/platform-core':
+        specifier: workspace:*
+        version: link:../platform-core
 
   packages/platform-tauri:
     dependencies:
@@ -1424,6 +1450,21 @@ importers:
       '@gamekits/core':
         specifier: workspace:*
         version: link:../core
+
+  packages/ui-kit:
+    dependencies:
+      '@gamekits/app-host':
+        specifier: workspace:*
+        version: link:../app-host
+      '@gamekits/devtools':
+        specifier: workspace:*
+        version: link:../devtools
+      '@gamekits/input-core':
+        specifier: workspace:*
+        version: link:../input-core
+      '@gamekits/ui-core':
+        specifier: workspace:*
+        version: link:../ui-core
 
   packages/workspace:
     dependencies:
@@ -2811,6 +2852,7 @@ packages:
   dts-resolver@3.0.0:
     resolution: {integrity: sha512-1T1f+z+4tl9XD+m+0HBgWoL/nm0bOIffyWaUuUSBlFg/86IWvfx+wjNaO/ybU0AJzG9/Mi5hBUgGV6zCmWEN7Q==}
     engines: {node: ^22.18.0 || >=24.0.0}
+    deprecated: 'Deprecated: oxc-resolver now has a built-in .d.ts resolver. Use ResolverFactory#resolveDtsSync from oxc-resolver >= 11.25.0 instead. See https://github.com/sxzz/dts-resolver#migration'
     peerDependencies:
       oxc-resolver: '>=11.0.0'
     peerDependenciesMeta:
@@ -3250,6 +3292,11 @@ packages:
   pify@4.0.1:
     resolution: {integrity: sha512-uB80kBFb/tfd68bVleG9T5GGsGPjJrLAUpR5PZIrhBnIaRTQRjqdJSsIKkOP6OAIFbj7GOrcudc5pNjZ+geV2g==}
     engines: {node: '>=6'}
+
+  playwright-core@1.66.1:
+    resolution: {integrity: sha512-lP5efAl+gYWinAxY57w9Nmrx84KG5xTxwNkMp+wygEFVXHLLjSIoVqRqW0DgJlLcTdr4qOKjyiyMb3tLHxJBAg==}
+    engines: {node: '>=20'}
+    hasBin: true
 
   postcss@8.5.14:
     resolution: {integrity: sha512-SoSL4+OSEtR99LHFZQiJLkT59C5B1amGO1NzTwj7TT1qCUgUO6hxOvzkOYxD+vMrXBM3XJIKzokoERdqQq/Zmg==}
@@ -5196,6 +5243,8 @@ snapshots:
   picomatch@4.0.4: {}
 
   pify@4.0.1: {}
+
+  playwright-core@1.66.1: {}
 
   postcss@8.5.14:
     dependencies:

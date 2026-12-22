@@ -30,7 +30,7 @@ export type NavigationProgress = {
 };
 
 export type NavigationProgressTracker = {
-  update(input: NavigationProgressInput): NavigationProgress;
+  update(input: NavigationProgressInput, sample?: NavigationRouteSample): NavigationProgress;
   remove(agentId: string): void;
   clear(): void;
   size(): number;
@@ -47,8 +47,7 @@ export function createNavigationProgressTracker(
 ): NavigationProgressTracker {
   const states = new Map<string, ProgressState>();
   return {
-    update(input) {
-      const sample = navigation.sampleRoute(input.routeId, input.position);
+    update(input, sample = navigation.sampleRoute(input.routeId, input.position)) {
       if (sample.status !== "valid") {
         states.delete(input.agentId);
         return {

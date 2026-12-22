@@ -10,9 +10,8 @@ import {
   type PhysicsBackendAdapter
 } from "@gamekits/physics-core";
 import type { PlatformRuntime } from "@gamekits/platform-core";
-import { createWebPlatform } from "@gamekits/platform-web";
 import type { UiRuntime } from "@gamekits/ui-core";
-import { createKootaWorld } from "@gamekits/world-koota";
+import type { GameWorld } from "@gamekits/world";
 import { createCombatRangeDataRegistry } from "./data";
 import {
   combatRangeRelationshipResolver,
@@ -30,13 +29,15 @@ export type CombatRangeAppContext = {
   devtools?: DevToolsRuntime | undefined;
 };
 
-export function createCombatRangeWebProfile(options: {
+export function createCombatRangeProfile(options: {
+  world: GameWorld;
   backend: PhysicsBackendAdapter;
+  platform: PlatformRuntime;
   uiRuntime: UiRuntime;
 }): AppProfile<CombatRangeAppContext> {
-  const platform = createWebPlatform({ appName: "GameKits Combat Range" });
+  const { platform } = options;
   const dataRegistry = createCombatRangeDataRegistry();
-  const world = createKootaWorld();
+  const { world } = options;
   const eventBus = createEventBus({ clock: () => Math.round(performance.now()) });
   const gas = createGasHandle({ id: "sandbox.combat-range.gas" });
   const physics = createPhysicsHandle({ id: "sandbox.combat-range.physics" });
@@ -48,7 +49,7 @@ export function createCombatRangeWebProfile(options: {
   const refs: { scene?: CombatRangeController } = {};
 
   return createStandardAppProfile({
-    id: "sandbox.combat-range.web",
+    id: "sandbox.combat-range.profile",
     adapters: { platform },
     expose({ context, state }) {
       context.platform = state.platform;

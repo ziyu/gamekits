@@ -1,0 +1,20 @@
+{
+  "name": "Physics2D",
+  "id": "org.gamekits.physics2d",
+  "version": "0.1.0",
+  "build": 1,
+  "entry": "./App.tsx",
+  "window": {
+    "title": "Instrument",
+    "width": 440,
+    "height": 260
+  },
+  "capabilities": {
+    "windows": true
+  },
+  "testEntry": "./controls.test.tsx",
+  "domain": "./drop.ts",
+  "runtime": {
+    "physics": ["2d"]
+  }
+}

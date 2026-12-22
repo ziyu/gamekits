@@ -11,7 +11,8 @@ import {
 import {
   createMultiplayerPredictedSpawnRegistry,
   createMultiplayerRuntime,
-  type MultiplayerRuntime
+  type MultiplayerRuntime,
+  type MultiplayerSnapshot
 } from "@gamekits/multiplayer-core";
 import { createMemoryMultiplayerBackend } from "@gamekits/multiplayer-memory";
 import {
@@ -41,7 +42,8 @@ import {
   createMultiplayerPhysicsProjectileRuntime,
   type MultiplayerPhysicsProjectileContactFact,
   type MultiplayerPhysicsProjectileFireCommand,
-  type MultiplayerPhysicsProjectileReconciliation
+  type MultiplayerPhysicsProjectileReconciliation,
+  type MultiplayerPhysicsProjectileShotSample
 } from "./physics-projectile-runtime";
 
 export type MultiplayerProjectileLabLaneSample = {
@@ -131,6 +133,19 @@ export type MultiplayerProjectileLabSnapshot = {
   };
 };
 
+export type MultiplayerProjectileEventExport = {
+  generation: number;
+  tick: number;
+  shots: MultiplayerProjectileLabShotSnapshot[];
+  records: Array<{
+    correlationId: string;
+    owner?: CombatKinematicProjectileRecord | undefined;
+    authority?: CombatKinematicProjectileRecord | undefined;
+    remote?: CombatKinematicProjectileRecord | undefined;
+    island?: MultiplayerPhysicsProjectileShotSample | undefined;
+  }>;
+};
+
 export type MultiplayerProjectileLabRuntime = {
   fire(): Promise<string>;
   update(deltaMs: number): void;
@@ -142,7 +157,9 @@ export type MultiplayerProjectileLabRuntime = {
   setFaultInjection(enabled: boolean): void;
   reset(): void;
   snapshot(): MultiplayerProjectileLabSnapshot;
+  exportProjectileEvents(): MultiplayerProjectileEventExport;
   dispose(): Promise<void>;
+  multiplayerSnapshot(): MultiplayerSnapshot;
 };
 
 export type CreateMultiplayerProjectileLabRuntimeOptions = {
@@ -411,6 +428,30 @@ export async function createMultiplayerProjectileLabRuntime(
     },
     update(deltaMs) {
       updateRuntime(deltaMs);
+    },
+    multiplayerSnapshot() {
+      return authorityNetwork.snapshot();
+    },
+    exportProjectileEvents() {
+      return {
+        generation,
+        tick,
+        shots: shotOrder.map(createShotSnapshot),
+        records: shotOrder.map((correlationId) => {
+          if (shotMetadata.get(correlationId)?.simulation === "physics-island") {
+            return { correlationId, island: physicsProjectileRuntime.sample(correlationId) };
+          }
+          const localId = localProjectileByCorrelation.get(correlationId);
+          const authorityId = authorityProjectileByCorrelation.get(correlationId);
+          return {
+            correlationId,
+            owner: localId === undefined ? undefined : ownerSimulation.getRecord(localId),
+            authority:
+              authorityId === undefined ? undefined : authoritySimulation.getRecord(authorityId),
+            remote: authorityId === undefined ? undefined : remoteRecords.get(authorityId)
+          };
+        })
+      };
     },
     snapshot() {
       const shots = shotOrder.slice(-96).map(createShotSnapshot);

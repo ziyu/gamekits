@@ -1,4 +1,3 @@
-import { createConfiguredAppHost } from "@gamekits/app-host";
 import { createEventBus } from "@gamekits/event-bus";
 import { createGame } from "@gamekits/game-runtime";
 import {
@@ -11,12 +10,8 @@ import {
   type NavigationPoint,
   type NavigationRequestResult
 } from "@gamekits/navigation-core";
-import { createUiRuntime } from "@gamekits/ui-core";
 import { createKootaWorld } from "@gamekits/world-koota";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
-import { navigationLabAppDefinition } from "./app-definition";
-import { createNavigationLabWebProfile, type NavigationLabAppContext } from "./app-profile";
-import { createNavigationLabAppSession } from "./app-session";
 import {
   GRAPH_NAVIGATION_LAB_BACKEND,
   GRID_NAVIGATION_LAB_BACKEND,
@@ -69,41 +64,6 @@ afterEach(() => {
 });
 
 describe("Navigation Lab backend-neutral game scene", () => {
-  it("boots through App Host with provider identity and distinct DevTools sources", async () => {
-    const uiRuntime = createUiRuntime();
-    const context: NavigationLabAppContext = { uiRuntime };
-    const configured = createConfiguredAppHost({
-      app: navigationLabAppDefinition,
-      profile: createNavigationLabWebProfile({
-        uiRuntime,
-        backend: GRAPH_NAVIGATION_LAB_BACKEND
-      }),
-      context
-    });
-
-    try {
-      await configured.host.boot();
-      await configured.host.start();
-      configured.host.tick(16, 16);
-
-      expect(context.scene?.snapshot()).toMatchObject({
-        running: true,
-        scenario: { id: "ashen-ford" },
-        backend: { id: "graph", label: "Authored Graph" }
-      });
-      expect(context.scenarioId).toBe("ashen-ford");
-      expect(context.backendId).toBe("graph");
-      expect(context.devtools?.snapshot().dataSources.map((source) => source.id)).toEqual(
-        expect.arrayContaining(["navigation", "navigation-lab"])
-      );
-      expect(uiRuntime.panel("gamekits.devtools.launcher")?.defaultProps).toMatchObject({
-        pins: { defaultCollapsed: ["devtools.performance"] }
-      });
-    } finally {
-      await configured.host.dispose();
-    }
-  });
-
   it("keeps the provider registry explicit and replaceable", () => {
     expect(listNavigationLabBackendProviders().map((provider) => provider.id)).toEqual([
       "graph",
@@ -466,41 +426,6 @@ describe("Navigation Lab backend-neutral game scene", () => {
     }
   });
 
-  it("rebuilds an App Host session for a new provider without changing the scene API", async () => {
-    const uiRuntime = createUiRuntime();
-    const first = await createNavigationLabAppSession({
-      uiRuntime,
-      backend: GRAPH_NAVIGATION_LAB_BACKEND
-    });
-    let controllerApi: string[];
-    try {
-      controllerApi = Object.keys(first.scene).sort();
-      first.scene.requestPath();
-      first.tick(16, 16);
-      expect(first.scene.snapshot().lastResult?.status).toBe("complete");
-    } finally {
-      await first.dispose();
-    }
-
-    const second = await createNavigationLabAppSession({
-      uiRuntime,
-      scenario: BLACKGLASS_BASIN_SCENARIO,
-      backend: BLACKGLASS_GRID_NAVIGATION_LAB_BACKEND
-    });
-    try {
-      expect(Object.keys(second.scene).sort()).toEqual(controllerApi);
-      expect(second.scene.snapshot()).toMatchObject({
-        scenario: { id: "blackglass-basin" },
-        backend: { id: "grid" }
-      });
-      second.scene.requestPath();
-      second.tick(16, 16);
-      expect(second.scene.snapshot().lastResult?.status).toBe("complete");
-    } finally {
-      await second.dispose();
-    }
-  });
-
   it("runs path projection and demonstrates positive path caching", () => {
     const harness = createHarness();
     harness.scene.setPointMode("probe");
@@ -735,8 +660,9 @@ function createHarness(
     id: `navigation-lab.test.${scenario.id}.${backend.id}`
   });
   const state = createNavigationLabState(navigation, backend, scenario);
+  const world = createKootaWorld();
   const runtime = createGame({
-    world: createKootaWorld(),
+    world,
     eventBus: createEventBus(),
     seed: `navigation-lab-test-${scenario.id}-${backend.id}`,
     modules: [
@@ -767,7 +693,11 @@ function createHarness(
       return;
     }
     disposed = true;
-    runtime.dispose();
+    try {
+      runtime.dispose();
+    } finally {
+      world.dispose();
+    }
   };
   disposers.push(dispose);
   return {

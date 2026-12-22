@@ -7,7 +7,6 @@ export const navigationLabAppDefinition = defineGameApp({
       id: "sandbox.navigation-lab.defaults",
       priority: 0,
       values: {
-        platform: { profile: "web" },
         navigation: { requestsPerTick: 2 }
       }
     }

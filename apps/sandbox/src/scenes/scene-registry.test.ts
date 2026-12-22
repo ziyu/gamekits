@@ -4,7 +4,7 @@ import {
   requireSandboxScene,
   resolveSandboxScene,
   sandboxSceneCatalog
-} from "./registry";
+} from "./catalog";
 
 describe("Sandbox scene registry", () => {
   it("resolves each scene independently and falls back without coupling the scene modules", () => {
