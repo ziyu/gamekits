@@ -20,7 +20,8 @@ import type {
   SelectProps as SelectContract,
   UiValue
 } from "@gamekits/ui-kit/contract";
-import type { UiFocusState, UiRuntime } from "@gamekits/ui-core";
+import type { UiRuntime } from "@gamekits/ui-core";
+import { useFocusTargets } from "./focus-targets";
 import { Button, IconButton } from "./buttons";
 import { useNshTheme } from "./theme";
 import { clampStep, readValue } from "./values";
@@ -51,28 +52,18 @@ export type TextFieldProps = FieldProps & {
 export type TextAreaProps = Omit<TextFieldProps, "multiline" | "password">;
 
 function fieldFocus(props: FieldProps) {
-  let previous: UiFocusState | undefined;
+  const target = useFocusTargets()?.track();
+  let releaseOwner: (() => void) | undefined;
   const release = () => {
-    const ui = props.uiRuntime;
-    if (
-      previous &&
-      ui?.focus().scope === "text-input" &&
-      ui.focus().target === (props.testID ?? "text-field")
-    ) {
-      ui.setFocus(
-        previous.scope === "modal" || previous.scope === "devtools"
-          ? previous
-          : { scope: "none", reason: "blur" }
-      );
-    }
-    previous = undefined;
+    releaseOwner?.();
+    releaseOwner = undefined;
   };
   cleanup(release);
   return {
+    ref: (node: { focus(): void }) => target?.ref(node),
     onFocus() {
-      const ui = props.uiRuntime;
-      previous = ui?.focus();
-      ui?.setFocus({ scope: "text-input", target: props.testID ?? "text-field", reason: "focus" });
+      target?.focus();
+      releaseOwner ??= props.uiRuntime?.holdFocus({ scope: "text-input", reason: "focus" });
       props.onFocusChange?.(true);
     },
     onBlur() {
@@ -119,6 +110,7 @@ function field(props: TextFieldProps, area: boolean) {
         <Input
           ref={(node) => {
             input = node;
+            focus.ref(node);
             props.inputRef?.(node);
           }}
           testID={props.testID ?? ""}
@@ -137,7 +129,8 @@ function field(props: TextFieldProps, area: boolean) {
             if (!disabled()) props.onChange(value);
           }}
           {...(props.onSubmit ? { onSubmit: () => props.onSubmit?.() } : {})}
-          {...focus}
+          onFocus={focus.onFocus}
+          onBlur={focus.onBlur}
           style={{
             flex: 1,
             minWidth: 0,

@@ -74,7 +74,7 @@ export function Table<Row>(props: TableProps<Row>) {
   }
   return (
     <View
-      role={props.onSelect ? "grid" : "table"}
+      role="grid"
       accessibilityLabel={props.label}
       testID={props.testID ?? ""}
       style={{
@@ -86,32 +86,42 @@ export function Table<Row>(props: TableProps<Row>) {
     >
       <View role="row" style={{ flexDirection: "row", backgroundColor: t.colors.bgRail }}>
         <Each of={props.columns} key={(c) => c.id}>
-          {(column) => (
-            <View
-              role="columnheader"
-              accessibilityLabel={column().label}
-              focusable={!!column().sortable}
-              style={{
-                ...(column().width ? { width: column().width! } : { flex: 1 }),
-                padding: t.space.sm
-              }}
-              focusVisibleStyle={{ borderColor: t.colors.borderFocus, borderWidth: 1 }}
-              onPress={() => behavior.sortBy(column().id)}
-            >
-              <Text
+          {(column) => {
+            let header: ViewRef | undefined;
+            return (
+              <View
+                ref={(node) => {
+                  header = node;
+                }}
+                role="columnheader"
+                accessibilityLabel={column().label}
+                focusable={!!column().sortable}
                 style={{
-                  numberOfLines: 1,
-                  fontSize: t.fontSize.sm,
-                  fontWeight: "600",
-                  color: t.colors.textSecondary,
-                  textAlign: column().align ?? "left"
+                  ...(column().width ? { width: column().width! } : { flex: 1 }),
+                  padding: t.space.sm
+                }}
+                focusVisibleStyle={{ borderColor: t.colors.borderFocus, borderWidth: 1 }}
+                onPress={() => {
+                  if (!column().sortable) return;
+                  header?.focus();
+                  behavior.sortBy(column().id);
                 }}
               >
-                {column().label}
-                {sort()?.id === column().id ? (sort()?.direction === 1 ? " ↑" : " ↓") : ""}
-              </Text>
-            </View>
-          )}
+                <Text
+                  style={{
+                    numberOfLines: 1,
+                    fontSize: t.fontSize.sm,
+                    fontWeight: "600",
+                    color: t.colors.textSecondary,
+                    textAlign: column().align ?? "left"
+                  }}
+                >
+                  {column().label}
+                  {sort()?.id === column().id ? (sort()?.direction === 1 ? " ↑" : " ↓") : ""}
+                </Text>
+              </View>
+            );
+          }}
         </Each>
       </View>
       <If when={!rows().length}>
@@ -136,14 +146,14 @@ export function Table<Row>(props: TableProps<Row>) {
               }}
               role="row"
               testID={`${props.testID ?? "row"}-${id}`}
-              focusable={!!props.onSelect && id === active()}
+              focusable={!disabled() && id === active()}
               onFocus={() => behavior.focus(id)}
               disabled={disabled()}
               accessibilityState={{ selected: selected(), disabled: disabled() }}
-              {...(props.onSelect ? { onPress: () => behavior.select(row()) } : {})}
-              captureKeys={props.onSelect ? tableNavigationKeys : []}
+              onPress={() => behavior.select(row())}
+              captureKeys={tableNavigationKeys}
               onKeyDown={({ key }) => {
-                if (props.onSelect) navigate(key);
+                navigate(key);
               }}
               style={{
                 flexDirection: "row",

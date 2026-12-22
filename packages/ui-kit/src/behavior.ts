@@ -91,7 +91,7 @@ export function createTableBehavior<Row>(
       return sort.direction * (left < right ? -1 : left > right ? 1 : 0);
     });
   }
-  function activeId(list: readonly Row[] = options.rows) {
+  function activeId(list: readonly Row[] = rows()) {
     const enabled = (row: Row) => !options.disabled?.(row);
     for (const id of [focusId, selected()]) {
       if (id !== null && list.some((row) => options.rowKey(row) === id && enabled(row))) return id;

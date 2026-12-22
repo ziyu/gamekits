@@ -270,6 +270,8 @@ UI focus、modal、text input 会影响 Input Context 和 Input Scope。
 
 UI Core 按窗口维护逻辑焦点的占用和恢复顺序。适配器同步真实焦点、捕获与可访问性状态，应用将生效的 scope 交给 Input 路由。
 
+`ui.holdFocus(state)` 返回与该次占用绑定的释放函数。弹窗和输入框各自持有它，关闭、失焦或卸载时调用。面板由 `open`、`close` 和 `unregisterPanel` 管理。宿主按窗口保存存活的焦点引用，嵌套弹窗乱序卸载时继续跟踪外层触发器。
+
 - 打开临时界面时记录先前的有效目标。关闭、卸载或注销时只释放本次占用，重复释放无副作用。已移除的目标不能重新获得焦点，较早组件的迟到失焦事件不能清除新焦点。
 - 例如从背包打开确认弹窗，再进入文本输入。退出输入时返回弹窗，关闭弹窗时返回背包。若背包已经被卸载，跳过该目标。没有有效目标时回到 `none`，由应用决定何时重新激活视口。
 - 窗口失焦或切入阻断玩法的交互域时取消已有的按键与指针操作。恢复焦点不会重放旧输入。宿主释放真实捕获，Input 处理持续动作的取消，UI Core 无需持有原生节点。
@@ -346,7 +348,7 @@ App Host 可以在 snapshot 中展示 UI shell 状态、已注册 panel、打开
 
 `@gamekits/ui-kit` 提供布局、文本、图片、绘图、受控输入、键控列表、信号与清理。共享 TSX 使用 `jsxImportSource: "@gamekits/ui-kit"`，从包导入 `If`、`Each` 和组件所需的 Props、事件或引用类型。应用本地组件无需登记。`/controls` 提供默认控件，`/theme` 与 `/behavior` 可独立使用。`/sessions` 和 `/devtools` 的运行绑定按窗口清单装配。见 [ADR 0078](../adr/0078-ui-kit-public-entry.md)。
 
-`ThemeProvider` 的 `value` 接受 `GAMEKITS_LIGHT_THEME`、`GAMEKITS_DARK_THEME` 或同结构主题。未提供时使用暗色。`useTheme()` 返回当前上下文的稳定对象，在样式绑定内读取 `colors`、`space`、`radius`、`fontSize`、`controlHeight` 和 `disabledOpacity`。只替换主题值，保留窗口、会话、焦点和控件本地状态。`ThemeContext.Provider` 可用于静态上下文。
+`ThemeProvider.value` 接受主题对象或返回主题的访问器。未提供时使用 `GAMEKITS_DARK_THEME`。`ThemeContext.Provider.value` 接受已解析的 `ThemeTokens`。`useTheme()` 返回当前上下文的稳定对象，在样式绑定内读取 `colors`、`space`、`radius`、`fontSize`、`controlHeight` 和 `disabledOpacity`。替换主题值时保留窗口、会话、焦点和控件本地状态。
 
 `Button.renderRoot` 将焦点、激活、忙碌和禁用绑定交给自定义根，独立控件也可直接使用 `createPressBehavior`。`Panel` 可分别组合 `header`、`actions`、子内容和 `footer`。`Table` 接受 `renderRow`、`renderCell` 和 `renderEmpty`，排序读取列值，选择和键盘焦点按行 ID 保留。自定义布局可直接使用 `createTableBehavior`。`Select` 与 `ComboBox` 支持渲染选项，弹窗的 `renderHeader` 接受关闭函数。
 
@@ -355,6 +357,8 @@ App Host 可以在 snapshot 中展示 UI shell 状态、已注册 panel、打开
 ### NSH 会话与视口
 
 目标入口在窗口内绑定平台观察接口与表面组件。应用在窗口内提供一个 `AppSessions`，只传入可选的 UI Runtime 与子视图。`SessionView` 和 `useAppSession` 共用它的驱动器。驱动器等待旧会话释放后创建新会话，启动成功才交给视图。失焦取消游戏输入，后台暂停帧并停止服务，恢复时重新计算首帧时间。视口布局变化只更新输入坐标和渲染尺寸。
+
+会话窗口可以只使用 `SessionView`。使用 `GameViewport` 或 `ViewportImage` 的窗口须同时声明 `runtime.viewport`，由所选图形实现创建对应表面。目标构建通过实际绑定检查包契约，普通消费项目直接使用包内类型。
 
 NSH 编译器只将直接从 SDK 导入的原语编译为内建节点。目标绑定 `View`、`Text`、`Image` 和 `Scroll` 时，属性展开须保留响应式访问器并排除 `children`。子树只由内建节点插入一次，否则读取属性时也会挂载会话，切换后可见视图和活动会话可能分离。
 

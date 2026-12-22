@@ -175,17 +175,20 @@ writeFileSync(
     ? [
         'import { mount } from "nsh";',
         'import { Window } from "nsh/desktop";',
+        "import { FocusWindow } from " +
+          JSON.stringify(rel("packages/nsh-ui/src/focus-targets.tsx")) +
+          ";",
         "import App from " + appImport + ";",
         ...(runtime.sessions ? ['import { WindowRoot } from "@gamekits/nsh-profile/window";'] : []),
         'mount(() => <Window id="main" title={' +
           JSON.stringify(windowSpec.title) +
           "} defaultSize={" +
           JSON.stringify({ width: windowSpec.width, height: windowSpec.height }) +
-          "}>" +
+          "}><FocusWindow>" +
           (runtime.sessions
             ? "<WindowRoot render={context => <App {...context} />} />"
             : "<App />") +
-          "</Window>);"
+          "</FocusWindow></Window>);"
       ].join("\n")
     : "import " + appImport + ";\n"
 );
@@ -219,6 +222,14 @@ const nativeConfig =
       };
 write("nsh.json", {
   ...manifest,
+  ...(windowSpec
+    ? {
+        window: {
+          title: windowSpec.title,
+          defaultSize: { width: windowSpec.width, height: windowSpec.height }
+        }
+      }
+    : {}),
   nsh: "=" + pins.version,
   resolve: { alias },
   ...nativeConfig,

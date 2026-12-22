@@ -24,7 +24,15 @@ export function createUiRuntime(options: CreateUiRuntimeOptions = {}): UiRuntime
   const subscribers = new Set<UiRuntimeSubscriber>();
   const commandHistoryLimit = options.commandHistoryLimit ?? 100;
   const diagnosticLimit = options.diagnosticLimit ?? 100;
-  let focus: UiFocusState = { scope: "none" };
+  let baseFocus: UiFocusState = { scope: "none" };
+  const owners: { state: UiFocusState; panel?: UiPanelId }[] = [];
+  let nextFocusId = 0;
+  const currentFocus = () => owners.at(-1)?.state ?? baseFocus;
+  function forgetPanel(id: UiPanelId) {
+    const index = owners.findIndex((owner) => owner.panel === id);
+    if (index >= 0) owners.splice(index, 1);
+    if (baseFocus.target === id) baseFocus = { scope: "none" };
+  }
   let cachedSnapshot: UiRuntimeSnapshot | undefined;
 
   const notify = (): void => {
@@ -34,6 +42,8 @@ export function createUiRuntime(options: CreateUiRuntimeOptions = {}): UiRuntime
   };
 
   const commit = (): void => {
+    const focus = currentFocus();
+    for (const panel of openPanels.values()) panel.focused = panel.id === focus.target;
     cachedSnapshot = undefined;
     notify();
   };
@@ -63,6 +73,7 @@ export function createUiRuntime(options: CreateUiRuntimeOptions = {}): UiRuntime
     },
     unregisterPanel(id) {
       panels.delete(id);
+      forgetPanel(id);
       openPanels.delete(id);
       commit();
     },
@@ -74,9 +85,7 @@ export function createUiRuntime(options: CreateUiRuntimeOptions = {}): UiRuntime
     },
     open(id, props) {
       const panel = requirePanel(id);
-      for (const entry of openPanels.values()) {
-        entry.focused = false;
-      }
+      forgetPanel(id);
       openPanels.set(id, {
         id,
         title: panel.title,
@@ -85,19 +94,22 @@ export function createUiRuntime(options: CreateUiRuntimeOptions = {}): UiRuntime
         props: props ?? panel.defaultProps,
         focused: true
       });
-      focus = {
+      const state: UiFocusState = {
         scope: panel.kind === "modal" ? "modal" : panel.kind === "devtools" ? "devtools" : "ui",
         target: id,
         reason: "ui.open"
       };
+      const modal = owners.findIndex((owner) => owner.state.scope === "modal");
+      owners.splice(state.scope !== "modal" && modal >= 0 ? modal : owners.length, 0, {
+        state,
+        panel: id
+      });
       pushCommand({ type: "ui.open", target: id, payload: props, source: "ui-runtime" });
       commit();
     },
     close(id) {
       openPanels.delete(id);
-      if (focus.target === id) {
-        focus = { scope: "none", reason: "ui.close" };
-      }
+      forgetPanel(id);
       pushCommand({ type: "ui.close", target: id, source: "ui-runtime" });
       commit();
     },
@@ -131,14 +143,27 @@ export function createUiRuntime(options: CreateUiRuntimeOptions = {}): UiRuntime
       return [...commands];
     },
     focus() {
-      return focus;
+      return currentFocus();
     },
     setFocus(nextFocus) {
-      focus = nextFocus;
-      for (const entry of openPanels.values()) {
-        entry.focused = entry.id === nextFocus.target;
-      }
+      if (owners.some((owner) => !owner.panel || owner.state.scope === "modal")) return;
+      owners.length = 0;
+      baseFocus = nextFocus;
       commit();
+    },
+    holdFocus(state) {
+      const owner = {
+        state: { ...state, target: state.target ?? state.scope + "-" + ++nextFocusId }
+      };
+      owners.push(owner);
+      commit();
+      return () => {
+        const index = owners.indexOf(owner);
+        if (index >= 0) {
+          owners.splice(index, 1);
+          commit();
+        }
+      };
     },
     emitDiagnostic(event) {
       diagnostics.push(event);
@@ -152,7 +177,7 @@ export function createUiRuntime(options: CreateUiRuntimeOptions = {}): UiRuntime
       cachedSnapshot ??= {
         panels: [...panels.values()],
         openPanels: [...openPanels.values()].map((panel) => ({ ...panel })),
-        focus: { ...focus },
+        focus: { ...currentFocus() },
         commands: [...commands],
         diagnostics: [...diagnostics]
       };
@@ -169,7 +194,8 @@ export function createUiRuntime(options: CreateUiRuntimeOptions = {}): UiRuntime
       openPanels.clear();
       commands.length = 0;
       diagnostics.length = 0;
-      focus = { scope: "none" };
+      owners.length = 0;
+      baseFocus = { scope: "none" };
       commit();
     }
   };

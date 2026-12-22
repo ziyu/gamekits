@@ -6,5 +6,8 @@
   "dependencies": {
     "@gamekits/ui-core": "workspace:*",
     "@gamekits/ui-kit": "workspace:*"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.1"
   }
 }

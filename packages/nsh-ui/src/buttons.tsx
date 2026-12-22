@@ -12,6 +12,7 @@ import { createPressBehavior } from "@gamekits/ui-kit/behavior";
 import { useNshTheme } from "./theme";
 import { readValue } from "./values";
 import { Spinner } from "./progress";
+import { useFocusTargets } from "./focus-targets";
 
 export type { ButtonVariant } from "@gamekits/ui-kit/contract";
 export type ButtonProps = ButtonContract<JSX.Element, StyleProp<ViewStyle>>;
@@ -31,6 +32,18 @@ export function Button(props: ButtonProps) {
 function renderButton(props: ButtonProps | IconButtonProps) {
   const t = useNshTheme();
   const press = createPressBehavior(props);
+  const target = useFocusTargets()?.track();
+  const bind = press.ref;
+  press.ref = (node) => {
+    bind(node);
+    target?.ref(node);
+  };
+  const activate = press.onPress;
+  press.onPress = () => {
+    if (press.disabled) return;
+    target?.focus();
+    activate();
+  };
   if (props.renderRoot) return props.renderRoot(press);
   const size = () => props.size ?? "md";
   const active = computed(() => readValue(props.active ?? false));
@@ -53,6 +66,7 @@ function renderButton(props: ButtonProps | IconButtonProps) {
   return (
     <View
       ref={press.ref}
+      onFocus={() => target?.focus()}
       testID={press.testID}
       role={press.role}
       focusable={press.focusable}

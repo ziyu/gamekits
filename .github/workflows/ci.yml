@@ -11,6 +11,26 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  ui-kit:
+    name: UI Kit consumers and Web interactions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: corepack enable
+      - run: corepack pnpm install --frozen-lockfile
+      - run: corepack pnpm exec tsc -b packages/app-host
+      - name: Installed consumer and independent DOM binding
+        run: node --test apps/field-pack/test/*.test.mjs
+        env:
+          CHROMIUM: /usr/bin/google-chrome
+      - name: Production TSX and target bindings
+        run: |
+          node scripts/nsh/build.mjs field-pack web test --browser /usr/bin/google-chrome
+          node scripts/nsh/build.mjs fixtures/ui-kit-gallery web test --browser /usr/bin/google-chrome
+
   verify:
     name: Test, Build, Lint, Format
     runs-on: ubuntu-latest

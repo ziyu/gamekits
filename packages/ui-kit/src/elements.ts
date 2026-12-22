@@ -29,19 +29,20 @@ export declare namespace JSX {
 }
 export type Component<P> = (props: P) => UiElement;
 export type StyleProp<T> = T | false | null | undefined | readonly StyleProp<T>[];
-type Length = number | `${number}%` | "auto";
+type Length = number | `${number}%`;
+type Dimension = Length | "auto";
 type Inset = number | `${number}%` | `env(${string})` | `calc(${string})`;
 type Align = "flex-start" | "center" | "flex-end" | "stretch" | "baseline";
 export interface ViewStyle {
   pointerEvents?: "auto" | "none" | "box-none" | "box-only";
   display?: "flex" | "grid" | "none";
   position?: "relative" | "absolute";
-  left?: Length;
-  right?: Length;
-  top?: Length;
-  bottom?: Length;
-  width?: Length;
-  height?: Length;
+  left?: Dimension;
+  right?: Dimension;
+  top?: Dimension;
+  bottom?: Dimension;
+  width?: Dimension;
+  height?: Dimension;
   minWidth?: Length;
   minHeight?: Length;
   maxWidth?: Length;
@@ -49,7 +50,7 @@ export interface ViewStyle {
   flex?: number;
   flexGrow?: number;
   flexShrink?: number;
-  flexBasis?: Length;
+  flexBasis?: Dimension;
   flexDirection?: "row" | "column" | "row-reverse" | "column-reverse";
   flexWrap?: "wrap" | "nowrap" | "wrap-reverse";
   alignItems?: Align;
@@ -87,7 +88,7 @@ export interface ViewStyle {
   backgroundColor?: string;
   borderColor?: string;
   opacity?: number;
-  overflow?: "visible" | "hidden" | "scroll";
+  overflow?: "visible" | "hidden";
   gridTemplateColumns?: string;
   gridTemplateRows?: string;
 }
@@ -169,7 +170,54 @@ export interface ViewProps<S = ViewStyle, R = ViewRef> {
   style?: StyleProp<S>;
   ref?: (ref: R) => void;
   testID?: string;
-  role?: string;
+  role?:
+    | "none"
+    | "button"
+    | "link"
+    | "search"
+    | "textbox"
+    | "image"
+    | "imagebutton"
+    | "keyboardkey"
+    | "text"
+    | "adjustable"
+    | "header"
+    | "summary"
+    | "alert"
+    | "checkbox"
+    | "combobox"
+    | "menu"
+    | "menubar"
+    | "menuitem"
+    | "progressbar"
+    | "radio"
+    | "radiogroup"
+    | "scrollbar"
+    | "spinbutton"
+    | "switch"
+    | "tab"
+    | "tablist"
+    | "timer"
+    | "toolbar"
+    | "list"
+    | "grid"
+    | "table"
+    | "row"
+    | "cell"
+    | "columnheader"
+    | "rowgroup"
+    | "listbox"
+    | "option"
+    | "group"
+    | "region"
+    | "navigation"
+    | "tree"
+    | "treeitem"
+    | "menuitemcheckbox"
+    | "menuitemradio"
+    | "dialog"
+    | "alertdialog"
+    | "tabpanel";
   accessibilityLabel?: string;
   accessibilityDescription?: string;
   accessibilityState?: {
@@ -220,7 +268,7 @@ export interface ScrollProps extends ViewProps<ViewStyle, ScrollRef> {
   scrollbar?: boolean;
   contentOffset?: Point;
   onScroll?: (event: ScrollEvent) => void;
-  onScrollEnd?: (event: ScrollEvent) => void;
+  onScrollEnd?: (event: { offset: Point }) => void;
   onScrollDragStart?: (event: { offset: Point }) => void;
   onScrollDragEnd?: (event: { offset: Point }) => void;
   onWheel?: (event: { delta: Point }) => void;
@@ -230,11 +278,15 @@ export interface CanvasGradient {
   addColorStop(offset: number, color: string): void;
 }
 export interface CanvasRenderingContext2D {
-  fillStyle: string | CanvasGradient;
-  strokeStyle: string | CanvasGradient;
-  lineWidth: number;
+  get fillStyle(): string | CanvasGradient | object;
+  set fillStyle(value: string | CanvasGradient);
+  get strokeStyle(): string | CanvasGradient | object;
+  set strokeStyle(value: string | CanvasGradient);
+  get lineWidth(): number | object;
+  set lineWidth(value: number);
   font: string;
-  globalAlpha: number;
+  get globalAlpha(): number | object;
+  set globalAlpha(value: number);
   textAlign: "left" | "right" | "center" | "start" | "end";
   shadowBlur: number;
   shadowColor: string;
@@ -296,7 +348,11 @@ export interface InputProps extends ViewProps<TextStyle, InputRef> {
   placeholder?: string;
   onChange?(event: { value: string }): void;
 }
-export interface DialogProps extends ViewProps {
+export interface DialogProps extends Pick<
+  ViewProps,
+  "testID" | "style" | "children" | "accessibilityLabel" | "accessibilityDescription"
+> {
+  role?: "dialog" | "alertdialog";
   open: boolean;
   onOpenChange?(event: { open: boolean }): void;
   backdropStyle?: StyleProp<ViewStyle>;

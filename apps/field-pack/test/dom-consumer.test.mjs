@@ -7,10 +7,13 @@ const require = createRequire(import.meta.url);
 const { build } = createRequire(require.resolve("vite/package.json"))("esbuild");
 
 test("a DOM host consumes the TSX, keyed table and press contracts without an SDK", async () => {
-  const { chromium } = await import(process.env.PLAYWRIGHT_ENTRY ?? "playwright");
+  const { chromium } = await import("playwright-core");
   const bundle = await build({
     entryPoints: [fileURLToPath(new URL("dom-consumer.tsx", import.meta.url))],
-    alias: { "#ui-controls": fileURLToPath(new URL("dom-button.ts", import.meta.url)) },
+    alias: {
+      "#ui-controls": fileURLToPath(new URL("dom-button.ts", import.meta.url)),
+      "#ui-primitives": fileURLToPath(new URL("dom-primitives.ts", import.meta.url))
+    },
     bundle: true,
     format: "iife",
     globalName: "consumer",
@@ -26,10 +29,33 @@ test("a DOM host consumes the TSX, keyed table and press contracts without an SD
     const state = await page.evaluate(() => {
       const container = document.body.appendChild(document.createElement("section"));
       const commands = [];
-      const actions = consumer.PackActions({ dispatch: (cmd) => commands.push(cmd.type) });
-      container.append(...actions);
-      for (const button of actions) button.click();
-      container.replaceChildren();
+      const actions = consumer.mountActions(container, (cmd) => commands.push(cmd.type));
+      actions.update([
+        { id: "rest", label: "Rest" },
+        { id: "sort", label: "Sort" }
+      ]);
+      const [rest, sort] = container.children;
+      rest.click();
+      sort.click();
+      actions.update([
+        { id: "rest", label: "Waiting", disabled: true },
+        { id: "sort", label: "Sort", visible: false }
+      ]);
+      rest.click();
+      sort.click();
+      const renamed =
+        rest === container.firstChild &&
+        rest.textContent === "Waiting" &&
+        rest.getAttribute("aria-label") === "Waiting" &&
+        rest.disabled &&
+        container.children.length === 1;
+      actions.update([{ id: "rest", label: "Resume" }]);
+      rest.click();
+      actions.dispose();
+      actions.dispose();
+      rest.click();
+      const actionLifetime =
+        renamed && actions.released() === 2 && container.childElementCount === 0;
       const items = [
         { id: "z", name: "Zinc" },
         { id: "locked", name: "Ash" },
@@ -56,6 +82,7 @@ test("a DOM host consumes the TSX, keyed table and press contracts without an SD
       last.click();
       return {
         commands,
+        actionLifetime,
         retained,
         navigated,
         updated,
@@ -66,7 +93,8 @@ test("a DOM host consumes the TSX, keyed table and press contracts without an SD
       };
     });
     assert.deepEqual(state, {
-      commands: ["rest", "sort"],
+      commands: ["rest", "sort", "rest"],
+      actionLifetime: true,
       retained: true,
       navigated: "b",
       updated: "Bronze",

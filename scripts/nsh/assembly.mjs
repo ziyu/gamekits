@@ -24,7 +24,22 @@ export function assembleProfile(stage, plan, web) {
   }
   modules["#ui-primitives"] = resolve("scripts/nsh/profiles/elements.tsx");
   if (runtime.sessions) {
-    modules["#ui-sessions"] = resolve("packages/nsh-ui/src/sessions.ts");
+    if (runtime.viewport) modules["#ui-sessions"] = resolve("packages/nsh-ui/src/sessions.ts");
+    else {
+      emit(
+        "#ui-sessions",
+        "sessions-without-runtime-viewport",
+        [
+          "export { AppSessions, SessionView, useAppSession } from " +
+            JSON.stringify(resolve("packages/nsh-ui/src/AppSessions")) +
+            ";",
+          "export type { AppSessionsProps, SessionViewProps } from " +
+            JSON.stringify(resolve("packages/ui-kit/src/session-host")) +
+            ";"
+        ].join("\n")
+      );
+      modules[kit.name + "/sessions"] = modules["#ui-sessions"];
+    }
     bind("window", "window.tsx");
     const factory = web ? "nativeComponent" : "gpuView";
     const view = runtime.viewport === "wgpu" ? "gamekits.wgpu" : "gamekits.viewport";

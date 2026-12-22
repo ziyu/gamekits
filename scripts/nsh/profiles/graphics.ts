@@ -19,14 +19,14 @@ function openViewport(id: string) {
     const driver = createWgpuDriver({ id, bridge });
     const { renderer, camera3D, assetLoader } = driver.adapters();
     const { flush, applyObjectState, submitDrawList2d, setLighting } = renderer.native();
-    const surface: ViewportSurface & { slot: number } = {
+    const surface: Required<ViewportSurface> = {
       kind: "viewport",
       slot: bridge.slot,
       subscribeStatus: (listener) => subscribeViewportStatus(bridge.slot, listener)
     };
     return {
       driver: driver as GameDriver,
-      surface: surface as Required<ViewportSurface>,
+      surface,
       renderer: renderer as RendererAdapter,
       camera3D,
       assetLoader,

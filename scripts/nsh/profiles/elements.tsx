@@ -21,7 +21,7 @@ function WindowView(props: ViewProps) {
   return <View {...new Proxy(props, attributes)}>{props.children}</View>;
 }
 
-export type TextProps = NativeTextProps & { numberOfLines?: number };
+type TextProps = NativeTextProps & { numberOfLines?: number };
 const textAttributes: ProxyHandler<TextProps> = {
   ownKeys: (props) =>
     Object.keys(props).filter(

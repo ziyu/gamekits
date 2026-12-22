@@ -21,7 +21,7 @@ import {
   Popover as NativePopover,
   Tooltip as NativeTooltip
 } from "nsh/base";
-import type { UiFocusState } from "@gamekits/ui-core";
+import { useFocusTargets } from "./focus-targets";
 import type {
   MenuEntry,
   ModalProps as ModalContract,
@@ -53,6 +53,7 @@ export function AlertDialog(props: AlertDialogProps) {
 }
 function dialog(props: DrawerProps, kind: "modal" | "drawer" | "alert", alert?: AlertDialogProps) {
   const t = useNshTheme();
+  const drawer = kind === "drawer";
   const id = props.testID ?? "modal";
   const open = computed(() => readValue(props.open));
   const width = () =>
@@ -63,28 +64,22 @@ function dialog(props: DrawerProps, kind: "modal" | "drawer" | "alert", alert?: 
         : props.size === "sm"
           ? 340
           : 460;
-  let previous: UiFocusState | undefined;
-  function restore() {
-    const ui = props.uiRuntime;
-    if (previous && ui?.focus().scope === "modal" && ui.focus().target === id)
-      ui.setFocus(previous);
-    previous = undefined;
-  }
+  const targets = useFocusTargets();
   effect(() => {
-    const ui = props.uiRuntime;
-    if (!open() || !ui) return;
-    // Runtime listeners can read signals while publishing the focus change. Only track open and ui.
-    untracked(() => {
-      previous = ui.focus();
-      ui.setFocus({ scope: "modal", target: id, reason: "modal.open" });
+    if (!open()) return;
+    return untracked(() => {
+      const release = props.uiRuntime?.holdFocus({ scope: "modal", reason: "modal.open" });
+      const restore = targets?.dialog();
+      return () =>
+        untracked(() => {
+          release?.();
+          restore?.();
+        });
     });
-    return () => untracked(restore);
   });
   function close() {
-    restore();
     props.onClose();
   }
-  const drawer = kind === "drawer";
   const renderHeader = props.renderHeader;
   return (
     <Dialog

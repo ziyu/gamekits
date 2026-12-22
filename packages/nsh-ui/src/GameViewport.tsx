@@ -16,6 +16,7 @@ import type { NshInputSource } from "./input/nsh-input-source";
 import { ViewportImage } from "./window";
 import { useWindowFocus } from "./AppSessions";
 import { useUiFocusScope } from "./ui-runtime";
+import { useFocusTargets } from "./focus-targets";
 
 export type GameViewportProps = {
   session: ViewportSession;
@@ -40,6 +41,8 @@ export function GameViewport(props: GameViewportProps) {
     rendererStatus.set(status);
   });
 
+  const target = interactive ? useFocusTargets()?.track(true) : undefined;
+  let hasFocus = false;
   let view: ViewRef | undefined;
   let w = 0;
   let h = 0;
@@ -52,7 +55,13 @@ export function GameViewport(props: GameViewportProps) {
 
   function clearInput() {
     sink?.cancelAll();
-    session.focus("none");
+    if (
+      hasFocus &&
+      (!target || target.current()) &&
+      (!props.uiRuntime || props.uiRuntime.focus().scope === "game")
+    )
+      session.focus("none");
+    hasFocus = false;
   }
 
   effect(() => {
@@ -69,6 +78,7 @@ export function GameViewport(props: GameViewportProps) {
       <View
         ref={(node) => {
           view = node;
+          target?.ref(node);
         }}
         testID={props.testID ?? "stage"}
         {...(interactive ? { role: "button" as const } : {})}
@@ -90,6 +100,8 @@ export function GameViewport(props: GameViewportProps) {
         }}
         onFocus={() => {
           if (interactive && !isGameInputBlocked()) {
+            hasFocus = true;
+            target?.focus();
             session.focus("game");
             sink?.setScope("game");
           }
@@ -123,7 +135,9 @@ export function GameViewport(props: GameViewportProps) {
           onTouchMove: (e: GestureResponderEvent) => {
             if (!isGameInputBlocked()) sink?.pointer("moved", e);
           },
-          onTouchEnd: (e: GestureResponderEvent) => sink?.pointer("released", e),
+          onTouchEnd: (e: GestureResponderEvent) => {
+            if (!isGameInputBlocked()) sink?.pointer("released", e);
+          },
           onTouchCancel: (e: GestureResponderEvent) => sink?.pointer("cancelled", e)
         })}
         captureKeys={props.captureKeys}
@@ -135,6 +149,7 @@ export function GameViewport(props: GameViewportProps) {
           }
         }}
         onKeyUp={(e) => {
+          if (isGameInputBlocked()) return;
           session.key(e.key, false);
           sink?.keyUp(e);
         }}

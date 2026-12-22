@@ -1,10 +1,9 @@
 import { createPressBehavior } from "@gamekits/ui-kit/behavior";
 import type { ButtonProps } from "@gamekits/ui-kit/controls";
+import { buttonNode } from "./dom-primitives";
 
-export function Button(props: ButtonProps) {
+export function updateButton(button: HTMLButtonElement, props: ButtonProps) {
   const press = createPressBehavior(props);
-  if (props.renderRoot) return props.renderRoot(press);
-  const button = document.createElement("button");
   press.ref(button);
   button.type = "button";
   button.textContent = props.label;
@@ -13,4 +12,8 @@ export function Button(props: ButtonProps) {
   button.onpointerdown = press.onPressDown;
   button.onclick = press.onPress;
   return button;
+}
+export function Button(props: ButtonProps) {
+  if (props.renderRoot) return props.renderRoot(createPressBehavior(props));
+  return updateButton(buttonNode(), props);
 }

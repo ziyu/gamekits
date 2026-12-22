@@ -2,7 +2,35 @@
 import { createTableBehavior } from "@gamekits/ui-kit/behavior";
 import type { TableColumn, TableProps } from "@gamekits/ui-kit/controls";
 import { Button as Action } from "@gamekits/ui-kit/controls";
-export { PackActions } from "../PackActions";
+import { PackActions, type PackAction } from "../PackActions";
+import type { PackCommand } from "../items";
+import { renderButtons } from "./dom-primitives";
+import { updateButton } from "./dom-button";
+
+export function mountActions(container: HTMLElement, dispatch: (command: PackCommand) => void) {
+  const buttons = new Map<unknown, HTMLButtonElement>();
+  let released = 0;
+  function update(actions: readonly PackAction[]) {
+    const content = renderButtons(buttons, () => (
+      <PackActions actions={actions} dispatch={dispatch} />
+    ));
+    if (!Array.isArray(content)) throw Error("Expected a DOM list");
+    const nodes = content.filter(
+      (node): node is HTMLButtonElement => node instanceof HTMLButtonElement
+    );
+    for (const [key, node] of buttons)
+      if (!nodes.includes(node)) {
+        node.onclick = node.onpointerdown = null;
+        node.remove();
+        buttons.delete(key);
+        released++;
+      }
+    for (const [i, node] of nodes.entries())
+      if (container.children[i] !== node)
+        container.insertBefore(node, container.children[i] ?? null);
+  }
+  return { update, dispose: () => update([]), released: () => released };
+}
 
 // A DOM consumer with its own nodes, keyed reconciliation and event lifetime.
 type Row = { id: string; name: string };
@@ -68,7 +96,11 @@ export function mountCollection(container: HTMLElement, initial: readonly Row[])
           if (to) handles.get(to)?.focus();
         };
       }
-      button.textContent = String(column.renderCell?.(() => row));
+      updateButton(button, {
+        label: String(column.renderCell?.(() => row)),
+        disabled: props.disabled?.(row) ?? false,
+        onPress: () => table.select(row)
+      });
       button.setAttribute("aria-pressed", String(table.selected() === row.id));
       button.tabIndex = table.activeId(ordered) === row.id ? 0 : -1;
       if (button !== cursor) container.insertBefore(button, cursor);

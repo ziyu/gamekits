@@ -11,7 +11,7 @@ import {
   type ViewRef
 } from "@gamekits/ui-kit";
 import { AlertDialog, Button } from "@gamekits/ui-kit/controls";
-import { createUiRuntime } from "@gamekits/ui-core";
+import { createUiRuntime, type UiRuntime } from "@gamekits/ui-core";
 import { drawItem, drawMap, drawSlot, ink } from "./art";
 import { applyCommand, stockPack, type Item, type PackCommand } from "./items";
 import { PackActions } from "./PackActions";
@@ -97,8 +97,8 @@ function Slot(props: SlotProps) {
   );
 }
 
-export default function FieldPack() {
-  const ui = createUiRuntime();
+export default function FieldPack(props: { uiRuntime?: UiRuntime } = {}) {
+  const ui = props.uiRuntime ?? createUiRuntime();
   const items = signal<readonly Item[]>(stockPack()),
     selected = signal("tonic"),
     carried = signal<string | null>(null),
@@ -129,6 +129,8 @@ export default function FieldPack() {
   function move(source: string, target: string) {
     carried.set(null);
     dispatch({ type: "move", source, target });
+    selected.set(source);
+    refs.get(source)?.focus();
   }
   function key(id: string, key: string) {
     if (key === "Escape") {
@@ -174,7 +176,17 @@ export default function FieldPack() {
           <Text style={{ ...titleStyle, fontSize: 37 }}>Field pack</Text>
         </View>
         <View style={{ flexDirection: "row", gap: 8 }}>
-          <PackActions dispatch={dispatch} />
+          <PackActions
+            actions={[
+              {
+                id: "rest",
+                label: "Rest one turn",
+                disabled: !items().some((item) => item.cooldown > 0)
+              },
+              { id: "sort", label: "Sort by name", visible: items().length > 1 }
+            ]}
+            dispatch={dispatch}
+          />
         </View>
       </View>
       <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 20 }}>

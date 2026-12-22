@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "entry": "./App.tsx",
   "testEntry": "./inventory.test.tsx",
-  "probeEntries": ["./test/PackMountProbe.tsx"],
+  "probeEntries": ["./test/PackMountProbe.tsx", "./test/ReviewProbe.tsx"],
   "window": { "title": "Field Pack", "width": 1000, "height": 720 },
   "capabilities": { "windows": true }
 }

@@ -374,7 +374,7 @@ export type SkeletonProps = { height?: number; width?: number };
 export declare function Skeleton(props: SkeletonProps): JSX.Element;
 export declare const ThemeContext: {
   (): ThemeTokens;
-  Provider(props: ThemeProviderProps): JSX.Element;
+  Provider(props: { value: ThemeTokens; children?: JSX.Element }): JSX.Element;
 };
 export declare function useTheme(): ThemeTokens;
 export declare function useUiSnapshot(ui: UiRuntime): Accessor<UiRuntimeSnapshot>;
