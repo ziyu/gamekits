@@ -33,6 +33,7 @@ function W1ParityProbe(): JSX.Element {
     try {
       // 1. Tiny Camp deterministic fixed-tick + save/load + 2D/3D parity
       const tc = await startSession(controller.openTinyCamp(), observe);
+      tc.tick(1000 / 60);
       tc.setPaused(true);
 
       const tcSteps: Record<string, unknown> = {};

@@ -82,6 +82,7 @@ export function createCharacterControllerLabSession(
   let viewWidth: number = LOGICAL_SIZE.width;
   let viewHeight: number = LOGICAL_SIZE.height;
   const renderer = createCharacterRenderer(cameraController);
+  let cameraInputPending = false;
   const renderSnapshot = (snap: CharacterControllerLabSnapshot, deltaMs: number) => {
     if (driver) renderer.renderSnapshot(driver, snap, deltaMs, viewWidth, viewHeight);
   };
@@ -190,15 +191,14 @@ export function createCharacterControllerLabSession(
             lookDeltaY: event.dy ?? 0,
             zoomDelta: 0
           });
-          if (snapshot) renderSnapshot(snapshot, FIXED_TICK_MS);
+          cameraInputPending = true;
         } else if (event.phase === "scrolled" && event.wheelDelta) {
           cameraController.applyInput({
             lookDeltaX: 0,
             lookDeltaY: 0,
             zoomDelta: event.wheelDelta
           });
-          if (snapshot) renderSnapshot(snapshot, FIXED_TICK_MS);
-          options.onChange();
+          cameraInputPending = true;
         }
       }
     }
@@ -248,8 +248,16 @@ export function createCharacterControllerLabSession(
             options.onChange();
           },
           tick(_ctx: unknown, frame: { delta: number }) {
-            if (!lab || !snapshot || snapshot.paused || loading) return;
-            const deltaMs = frame.delta > 0 ? Math.min(frame.delta, 50) : FIXED_TICK_MS;
+            if (!lab || !snapshot || loading) return;
+            const deltaMs = frame.delta > 0 ? Math.min(frame.delta, 80) : FIXED_TICK_MS;
+            if (snapshot.paused) {
+              renderSnapshot(snapshot, deltaMs);
+              if (cameraInputPending) {
+                cameraInputPending = false;
+                options.onChange();
+              }
+              return;
+            }
             const fh = options.devtools.startProfilerFrame({
               deltaMs,
               source: "sandbox.character-controller-lab",
@@ -474,21 +482,16 @@ export function createCharacterControllerLabSession(
     moveToStation(stationId) {
       if (!lab) return;
       activeStation = stationId;
-      cameraController.reset();
       commit(lab.moveToStation(stationId));
     },
     reset() {
       if (!lab) return;
       activeStation = "acceleration";
-      cameraController.reset();
       commit(lab.reset());
     },
     applyCameraInput(input) {
       cameraController.applyInput(input);
-      if (snapshot) {
-        renderSnapshot(snapshot, FIXED_TICK_MS);
-        options.onChange();
-      }
+      cameraInputPending = true;
     },
     setKeys(keys) {
       heldKeys.clear();

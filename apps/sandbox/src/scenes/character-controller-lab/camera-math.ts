@@ -50,7 +50,6 @@ export type CharacterControllerLabCameraController = {
   ): CharacterControllerLabCameraPose;
   snapshot(): CharacterControllerLabCameraSnapshot;
   pose(): CharacterControllerLabCameraPose;
-  reset(): void;
 };
 
 export function applyCharacterControllerLabCameraInput(
@@ -296,10 +295,6 @@ export function createCharacterControllerLabCameraController(): CharacterControl
     },
     pose() {
       return lastPose;
-    },
-    reset() {
-      initialized = false;
-      renderedDistance = state.distance;
     }
   };
 }

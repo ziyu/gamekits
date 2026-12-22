@@ -124,7 +124,7 @@ export function resolveTarget({ source, operation, target }) {
   );
   check(!navigation || navigation === "recast", "unsupported runtime.navigation");
   check(
-    !capabilities.audio || ["web", "linux", "macos"].includes(target),
+    !capabilities.audio || ["web", "linux", "macos", "ios", "ios-simulator"].includes(target),
     "required audio output unavailable"
   );
   check(

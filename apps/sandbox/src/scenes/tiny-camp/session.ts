@@ -58,6 +58,7 @@ function createCamp(
     .map((d) => ({ type: d.type, id: d.id, tags: [...d.tags] }));
   const sceneRenderer = profile.adapters.graphics.createScene2D("sandbox.wgpu.2d");
   const camera: CameraController = createSandboxCameraController(SANDBOX_RENDER_SIZE);
+  const displayCamera = createSandboxCameraController(SANDBOX_RENDER_SIZE);
   const initialCameraState = camera.getState();
   const tcaTraceStore = createTcaTraceStore({ limit: 20 });
   const gasTraceStore = createGasTraceStore({ limit: 30 });
@@ -245,24 +246,30 @@ function createCamp(
     );
   };
 
+  const stopFollowing = () => {
+    followedEntityId = undefined;
+    camera.stopFollow();
+    displayCamera.stopFollow();
+  };
+
   const applyCameraAndFollow = (deltaMs: number) => {
     if (heldKeys.has("w") || heldKeys.has("up")) {
-      followedEntityId = undefined;
+      stopFollowing();
       camera.pan(0, -CAMERA_PAN_STEP);
       inputAction = "camera.pan_up";
     }
     if (heldKeys.has("s") || heldKeys.has("down")) {
-      followedEntityId = undefined;
+      stopFollowing();
       camera.pan(0, CAMERA_PAN_STEP);
       inputAction = "camera.pan_down";
     }
     if (heldKeys.has("a") || heldKeys.has("left")) {
-      followedEntityId = undefined;
+      stopFollowing();
       camera.pan(-CAMERA_PAN_STEP, 0);
       inputAction = "camera.pan_left";
     }
     if (heldKeys.has("d") || heldKeys.has("right")) {
-      followedEntityId = undefined;
+      stopFollowing();
       camera.pan(CAMERA_PAN_STEP, 0);
       inputAction = "camera.pan_right";
     }
@@ -270,24 +277,30 @@ function createCamp(
     if (followedEntityId !== undefined && sandbox) {
       const pos = sandbox.resolveEntityPosition(followedEntityId);
       if (pos) {
-        const targetX = (pos.x / 100) * SANDBOX_RENDER_SIZE.width;
-        const targetY = (pos.y / 100) * SANDBOX_RENDER_SIZE.height;
-        const cur = camera.getState();
-        const alpha = 1 - Math.exp(-Math.min(80, deltaMs) * 0.012);
-        const dx = (targetX - cur.x) * alpha;
-        const dy = (targetY - cur.y) * alpha;
-        if (Math.abs(dx) > 0.1 || Math.abs(dy) > 0.1) {
-          camera.pan(dx, dy);
-        }
+        camera.setState({
+          x: (pos.x / 100) * SANDBOX_RENDER_SIZE.width,
+          y: (pos.y / 100) * SANDBOX_RENDER_SIZE.height
+        });
       }
     }
+    // Smooth presentation only. Panning the logical controller cancels follow.
+    const target = camera.getState();
+    const current = displayCamera.getState();
+    const alpha = 1 - Math.exp(-deltaMs * 0.012);
+    const x = current.x + (target.x - current.x) * alpha;
+    const y = current.y + (target.y - current.y) * alpha;
+    displayCamera.setState({
+      ...target,
+      x: Math.abs(target.x - x) <= 0.1 ? target.x : x,
+      y: Math.abs(target.y - y) <= 0.1 ? target.y : y
+    });
   };
 
   const selectedId = (snap: SandboxSnapshot) =>
     selectionCleared ? undefined : (selectedEntityId ?? snap.selected?.entityId);
   const submitMainFrame = () => {
     if (!mainDriver) return;
-    const camState = camera.getState();
+    const camState = displayCamera.getState();
     const snap = readSnapshot();
     const list = sceneRenderer.buildDrawList2D(
       {
@@ -308,7 +321,7 @@ function createCamp(
 
   const clickLogicalPoint = (x: number, y: number) => {
     const snap = readSnapshot();
-    const target = resolveSandboxSceneClickTarget(snap, { x, y }, camera.getState());
+    const target = resolveSandboxSceneClickTarget(snap, { x, y }, displayCamera.getState());
     if (target) {
       selectedEntityId = target.entityId;
       selectedActorId = target.actorId;
@@ -317,7 +330,7 @@ function createCamp(
     } else {
       selectedEntityId = undefined;
       selectedActorId = undefined;
-      followedEntityId = undefined;
+      stopFollowing();
       selectionCleared = true;
       inputAction = "scene.click:blank";
     }
@@ -461,12 +474,11 @@ function createCamp(
           start() {
             mainDriver?.driver.start?.();
             sandbox?.runtime.start();
-            if (!paused && tickCount === 0) stepOneTick(FIXED_TICK_MS);
             options.onChange();
           },
           tick(_ctx: unknown, frame: { delta: number }) {
             if (paused) return;
-            const deltaMs = frame.delta > 0 ? Math.min(frame.delta, 50) : FIXED_TICK_MS;
+            const deltaMs = Math.min(frame.delta, 64);
             const fh = options.devtools.startProfilerFrame({
               deltaMs,
               source: "sandbox.tiny-camp",
@@ -569,7 +581,7 @@ function createCamp(
       entities: snap.entities.length,
       actors: snap.gasActors.length,
       selection: activeSelection === null ? null : String(activeSelection),
-      camera: followedEntityId !== undefined ? "follow" : "free",
+      camera: camState.mode === "follow" ? "follow" : "free",
       cameraX: Math.round(camState.x * 100) / 100,
       cameraY: Math.round(camState.y * 100) / 100,
       cameraZoom: Math.round(camState.zoom * 1000) / 1000,
@@ -607,17 +619,20 @@ function createCamp(
       nodeCount: sceneRenderer.nodeCount(),
       inputAction,
       inputScope,
-      camera: {
-        ...camera.getState(),
-        mode: followedEntityId !== undefined ? "follow" : "free"
-      },
+      camera: displayCamera.getState(),
       selectedEntityId: selectionCleared
         ? undefined
         : (selectedEntityId ?? snap.selected?.entityId),
       selectedActorId: selectionCleared ? undefined : (selectedActorId ?? snap.selected?.actorId),
       followedEntityId,
       selectionCleared,
-      selectionCard: buildSelectionCard(snap, selectedId(snap), followedEntityId, sandbox, camera),
+      selectionCard: buildSelectionCard(
+        snap,
+        selectedId(snap),
+        followedEntityId,
+        sandbox,
+        displayCamera
+      ),
       inspectorTab,
       timelineFilter,
       saveStatus,
@@ -651,29 +666,27 @@ function createCamp(
     clearSelection() {
       selectedEntityId = undefined;
       selectedActorId = undefined;
-      followedEntityId = undefined;
+      stopFollowing();
       selectionCleared = true;
       options.onChange();
     },
     followEntity(entityId) {
+      if (!sandbox?.resolveEntityPosition(entityId)) return;
       followedEntityId = entityId;
       selectedEntityId = entityId;
       selectionCleared = false;
-      const pos = sandbox?.resolveEntityPosition(entityId);
-      if (pos) {
-        camera.follow(entityId);
-      }
+      camera.follow(entityId);
+      displayCamera.follow(entityId);
       options.onChange();
     },
     freeCamera() {
-      followedEntityId = undefined;
-      camera.stopFollow();
+      stopFollowing();
       options.onChange();
     },
     resetCamera() {
-      followedEntityId = undefined;
-      camera.stopFollow();
+      stopFollowing();
       camera.setState(initialCameraState);
+      displayCamera.setState(initialCameraState);
       submitMainFrame();
       options.onChange();
     },
@@ -749,9 +762,8 @@ function createCamp(
         );
         selectedActorId = undefined;
         selectedEntityId = undefined;
-        followedEntityId = undefined;
         selectionCleared = true;
-        camera.stopFollow();
+        stopFollowing();
         saveStatus = `loaded ${result.envelope.slot.label ?? result.slotId} · tick ${result.envelope.payload.runtime.clock.ticks}`;
       } catch (err) {
         saveStatus = `load failed: ${err instanceof Error ? err.message : String(err)}`;
